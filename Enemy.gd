@@ -98,6 +98,12 @@ var sprout_timer: float = 0.0 # colony: time to the next runner
 var grow: float = 1.0 # colony: new sprouts grow in from small
 var enroll_time: float = 0.0 # enroll: rolled up and untouchable
 var enroll_cooldown: float = 0.0
+# Inking (rooms/InkCloud.gd): coleoid cephalopods have an ink sac; hurt,
+# they squirt a cloud and jet off, hidden while it hangs in the water
+const INKERS = ["Syllipsimopodi"]
+const INK_COOLDOWN := 5.0
+var ink_cooldown: float = 0.0
+var ink_hide: float = 0.0
 var spray_state: String = "" # snarer: "windup" before a slime jet
 # Shooters (pacer) stop, face you, swell and gather a droplet at the mouth
 # before every shot, so the player can see it coming (SPIT_WIND seconds)
@@ -666,6 +672,10 @@ func _physics_tick(delta: float):
 		grabbed_time -= delta
 	if blind_timer > 0:
 		blind_timer -= delta
+	if ink_cooldown > 0:
+		ink_cooldown -= delta
+	if ink_hide > 0:
+		ink_hide -= delta
 
 	# Bio-Electric knockback and stun processing
 	if knockback_velocity.length_squared() > 1.0:
@@ -1613,6 +1623,8 @@ func take_damage(amount: float):
 	if enemy_type == "enroll" and health > 0 and enroll_cooldown <= 0:
 		enroll_time = 1.8
 		knockback_velocity = Vector2.ZERO
+	if health > 0 and ink_cooldown <= 0 and fauna_name in INKERS:
+		squirt_ink()
 	hit_flash_timer = 0.18
 	hit_feedback(amount)
 	
@@ -1623,6 +1635,27 @@ func take_damage(amount: float):
 		die()
 
 var dead: bool = false
+
+# Hurt coleoid: a cloud of ink where it was, and a jet the other way
+func squirt_ink():
+	ink_cooldown = INK_COOLDOWN
+	ink_hide = 1.6
+	var away = Vector2.RIGHT.rotated(randf() * TAU)
+	if player and is_instance_valid(player):
+		away = (global_position - player.global_position).normalized().rotated(randf_range(-0.6, 0.6))
+	var cloud = preload("res://rooms/InkCloud.gd").new()
+	cloud.radius = 120.0
+	cloud.life = 2.2
+	cloud.position = global_position
+	cloud.drift = -away * 60.0
+	if get_parent():
+		get_parent().add_child(cloud)
+	knockback_velocity = away * 1000.0
+	SoundManager.play_sfx("dash", 1.35, -6.0)
+	# Hunters after it lose it in the ink
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e.get("hunt_target") == self:
+			e.hunt_target = null
 
 func die():
 	if dead:
@@ -1896,7 +1929,7 @@ func is_hunter() -> bool:
 	return FoodWeb.is_hunter(fauna_name) and not is_boss()
 
 func can_be_caught() -> bool:
-	return not dead and not elder and not is_burrowed() and not is_enrolled() and is_in_group("enemies")
+	return not dead and not elder and not is_burrowed() and not is_enrolled() and ink_hide <= 0.0 and is_in_group("enemies")
 
 # Too busy with a meal (or the chase) to look round for you
 func hunt_focus() -> float:

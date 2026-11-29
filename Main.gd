@@ -278,6 +278,7 @@ func generate_floor():
     else:
         dungeon_rooms = level_gen.generate_level(floor_number, specials_seen)
         place_lair()
+        place_your_fossil()
     for pos in dungeon_rooms:
         if dungeon_rooms[pos].special != "":
             specials_seen.append(dungeon_rooms[pos].special)
@@ -519,6 +520,33 @@ func place_lair():
     var r = spots.pick_random()
     r.lair = want
     r.waves_left = 0
+
+# Your last run's creature lies fossilised in one fight room of the era it
+# died in (rooms/YourFossil.gd). Only the run just before this one, so it's
+# always a fresh body, and only once.
+func place_your_fossil():
+    if Worlds.finale or Endgame.gauntlet():
+        return
+    var history: Array = progress.history()
+    if history.is_empty():
+        return
+    var last: Dictionary = history[-1]
+    var path: Array = last.get("path", [])
+    if last.get("won", false) or last.get("fossil_found", false) or path.is_empty():
+        return
+    if int(last.get("era", 0)) != floor_number or int(last.get("world_era", floor_number)) != Worlds.era(floor_number):
+        return
+    var spots: Array = []
+    for pos in dungeon_rooms:
+        var r = dungeon_rooms[pos]
+        if r.type == 1 and r.special == "" and r.lair == "":
+            spots.append(r)
+    if spots.is_empty():
+        return
+    spots.pick_random().your_fossil = {
+        "form": String(path[-1]), "form_name": String(last.get("form", "")),
+        "killer": String(last.get("killer", "")), "era": floor_number, "index": history.size() - 1,
+    }
 
 func on_lair_cleared(id: String):
     tally("lair:" + id)

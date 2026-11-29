@@ -257,6 +257,24 @@ func setup_room(data, floor_number: int):
         add_clutch()
     for e in room_data.exuviae:
         add_exuvia(e)
+    if not room_data.your_fossil.is_empty():
+        add_your_fossil()
+
+# Your last run's creature, fossilised where it died (Main.place_your_fossil)
+func add_your_fossil():
+    var f = preload("res://rooms/YourFossil.gd").new()
+    f.name = "YourFossil"
+    f.info = room_data.your_fossil
+    f.dug = room_data.fossil_dug
+    f.room = self
+    var data = room_data
+    f.on_dug = func(): data.fossil_dug = true
+    if room_data.your_fossil.has("pos"):
+        f.position = room_data.your_fossil.pos
+    else:
+        f.position = free_spot(Vector2(960, 540) + Vector2(randf_range(-420, 420), randf_range(-200, 200)), 110.0)
+        room_data.your_fossil["pos"] = f.position
+    add_child(f)
 
 func add_exuvia(e: Dictionary):
     if e.eaten:
