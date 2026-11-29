@@ -873,6 +873,8 @@ func past_run_row(r: Dictionary) -> Control:
 		bits.append("%d eaten" % int(r.kills))
 	if r.has("parts"):
 		bits.append("%d parts grown" % int(r.parts))
+	if r.get("fossil_found", false):
+		bits.append("fossil dug up")
 	if r.has("date"):
 		bits.append(String(r.date))
 	if not bits.is_empty():

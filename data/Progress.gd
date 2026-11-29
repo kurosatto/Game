@@ -91,6 +91,16 @@ static func record_run(era: int, form_name: String, won: bool, extra: Dictionary
 	config.save(SAVE_PATH)
 	return record
 
+# The fossil of a past run was dug up in a later run (rooms/YourFossil.gd)
+static func mark_fossil_found(index: int):
+	var config = _load()
+	var history: Array = config.get_value("runs", "history", [])
+	if index < 0 or index >= history.size():
+		return
+	history[index]["fossil_found"] = true
+	config.set_value("runs", "history", history)
+	config.save(SAVE_PATH)
+
 # Past runs, oldest first
 static func history() -> Array:
 	return _load().get_value("runs", "history", [])

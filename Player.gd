@@ -132,6 +132,7 @@ const ACCEL_TIME := 0.06
 const STOP_TIME := 0.045
 var shot_kick: float = 0.0
 const HitFX = preload("res://HitFX.gd")
+const InkCloud = preload("res://rooms/InkCloud.gd")
 const Difficulty = preload("res://data/Difficulty.gd")
 const TearScript = preload("res://Tear.gd")
 
@@ -669,29 +670,13 @@ func hide_from_animals(duration: float):
 func squirt_ink(duration: float):
     hide_from_animals(duration)
     popup_text(global_position, "INK", Color(0.75, 0.7, 0.95))
-    var p = CPUParticles2D.new()
-    p.position = global_position
-    p.one_shot = true
-    p.explosiveness = 0.85
-    p.amount = 40
-    p.lifetime = duration
-    p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
-    p.emission_sphere_radius = 30.0
-    p.spread = 180.0
-    p.gravity = Vector2.ZERO
-    p.initial_velocity_min = 30.0
-    p.initial_velocity_max = 110.0
-    p.damping_min = 60.0
-    p.damping_max = 90.0
-    p.scale_amount_min = 8.0
-    p.scale_amount_max = 18.0
-    var fade = Gradient.new()
-    fade.set_color(0, Color(0.06, 0.03, 0.12, 0.9))
-    fade.set_color(1, Color(0.06, 0.03, 0.12, 0.0))
-    p.color_ramp = fade
-    get_parent().add_child(p)
-    p.emitting = true
-    get_tree().create_timer(duration + 0.2).timeout.connect(p.queue_free)
+    var cloud = InkCloud.new()
+    cloud.position = global_position
+    cloud.radius = 120.0
+    cloud.life = max(0.4, duration - 0.6)
+    cloud.fade = 0.6
+    cloud.hides_animals = false
+    get_parent().add_child(cloud)
 
 func spawn_dash_smoke_cloud():
     hide_from_animals(1.2)
@@ -706,17 +691,12 @@ func spawn_dash_smoke_cloud():
     col.shape = shape
     cloud.add_child(col)
     
-    var p = CPUParticles2D.new()
-    p.amount = 24
-    p.lifetime = 2.2
-    p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
-    p.emission_sphere_radius = 45.0
-    p.color = Color(0.12, 0.05, 0.25, 0.85)
-    p.initial_velocity_min = 5.0
-    p.initial_velocity_max = 25.0
-    p.scale_amount_min = 4.0
-    p.scale_amount_max = 9.0
-    cloud.add_child(p)
+    var ink = InkCloud.new()
+    ink.radius = 90.0
+    ink.life = 1.6
+    ink.fade = 0.6
+    ink.hides_animals = false
+    cloud.add_child(ink)
     
     get_parent().add_child(cloud)
     
@@ -944,6 +924,8 @@ func aim_assist(dir: Vector2) -> Vector2:
     for e in get_tree().get_nodes_in_group("enemies"):
         if not is_instance_valid(e) or e.get("dead") or (e.has_method("is_burrowed") and e.is_burrowed()):
             continue
+        if InkCloud.covering(get_tree(), e.global_position):
+            continue # hidden in ink: you can't lock onto what you can't see
         var to_e: Vector2 = e.global_position - global_position
         var dist = to_e.length()
         if dist < 1.0 or dist > AIM_ASSIST_RANGE:

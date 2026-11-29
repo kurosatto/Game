@@ -33,6 +33,8 @@ class RoomData:
     var exuviae: Array = [] # shed skins: [{pos, rot, form, parts, eaten}] (Main.add_exuvia)
     var lair: String = "" # a secret lair's boss (data/Endgame.gd LAIRS), "" if none
     var special: String = "" # data/SpecialRooms.gd kind, run by rooms/SpecialRoom.gd
+    var your_fossil: Dictionary = {} # last run's fossil (Main.place_your_fossil), {} if none
+    var fossil_dug: bool = false
     var special_state: Dictionary = {} # what happened there, kept for revisits
     var shop_inventory: Array = [] # [{ "item_id": String, "price": int, "pos": Vector2, "bought": bool }]
 
