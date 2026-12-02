@@ -325,10 +325,10 @@ func _initialize():
 	lcov.position = Vector2(1300, 300)
 	room.add_child(lcov)
 	var had5 = get_nodes_in_group("enemies")
-	room.spawn_enemy(Vector2(1000, 300), "pacer@Pulmonoscorpius", 4)
+	room.spawn_enemy(Vector2(1120, 300), "pacer@Pulmonoscorpius", 4)
 	var lurker = get_nodes_in_group("enemies").filter(func(e): return not had5.has(e))[0]
 	lurker.hunger_cd = 0.0
-	for i in 240:
+	for i in 600: # scorpions are slow walkers
 		p.global_position = room.global_position + Vector2(200, 900)
 		await physics_frame
 		if lurker.lurk_settled:

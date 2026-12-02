@@ -2438,7 +2438,11 @@ func find_prey(radius: float) -> Node2D:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e == self or not is_instance_valid(e) or e.get_parent() != get_parent():
 			continue
-		if not FoodWeb.eats(fauna_name, e.get("fauna_name")) or not e.can_be_caught():
+		if not FoodWeb.eats(fauna_name, e.get("fauna_name")):
+			continue
+		# Prey hiding in the very patch a hunter lies in wait in is no safer
+		var in_my_patch = lurk_in != null and e.get("in_cover") == lurk_in and not e.dead
+		if not e.can_be_caught() and not in_my_patch:
 			continue
 		var d = e.global_position.distance_to(global_position)
 		if d > radius:
@@ -2459,7 +2463,7 @@ func process_hunt(delta: float) -> bool:
 	if not is_hunter() or meals >= MAX_MEALS:
 		return false
 	hunger_cd -= delta
-	if not is_instance_valid(hunt_target) or not hunt_target.can_be_caught():
+	if not is_instance_valid(hunt_target) or not (hunt_target.can_be_caught() or (lurk_burst > 0.0 and hunt_target.get("in_cover") != null and hunt_target.in_cover == burst_patch and not hunt_target.dead)):
 		hunt_target = null
 		if hunger_cd > 0.0:
 			return false
@@ -2473,6 +2477,7 @@ func process_hunt(delta: float) -> bool:
 		if hunt_target == null:
 			return false
 		if lurk_in != null:
+			burst_patch = lurk_in
 			leave_lurk()
 			lurk_burst = 1.2
 			note_behaviour("lurk")
@@ -2562,6 +2567,7 @@ const LURK_STRIKE := 230.0
 var lurk_in: Node2D = null
 var lurk_cd: float = 0.0
 var lurk_burst: float = 0.0
+var burst_patch: Node2D = null # the patch it burst out of
 
 func process_lurk(delta: float) -> bool:
 	if not LURKERS.has(fauna_name) or not is_hunter() or meals >= MAX_MEALS or is_boss():
@@ -2588,7 +2594,8 @@ func process_lurk(delta: float) -> bool:
 			return false
 		lurk_in = best
 		lurk_settled = false
-		lurk_walk = 0.0
+		# Time enough to walk there at its own pace, plus a little
+		lurk_walk = -(best_d / max(1.0, speed * 0.3)) - 4.0 # arthropods walk stop-and-go
 	# You coming close spoils it
 	if player and is_instance_valid(player) and player.global_position.distance_to(global_position) < FLUSH_NEAR:
 		leave_lurk()
@@ -2599,7 +2606,7 @@ func process_lurk(delta: float) -> bool:
 		if to.length() > 40.0:
 			# Blocked by rock on the way: give that patch up for now
 			lurk_walk += delta
-			if lurk_walk > 6.0:
+			if lurk_walk > 0.0:
 				leave_lurk()
 				lurk_cd = 8.0
 				return false

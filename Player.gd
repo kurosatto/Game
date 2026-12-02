@@ -259,6 +259,9 @@ func _physics_process(delta: float):
     if cover_time > 0.0:
         cover_hidden += delta
         if cover_hidden > 0.8 and is_ambusher():
+            if ambush_ready <= 0.0:
+                # Tell the player the strike is ready, once per wait
+                popup_text(global_position + Vector2(0, -70), "POISED", Color(1.0, 0.8, 0.4))
             ambush_ready = 1.0
     else:
         cover_hidden = 0.0
