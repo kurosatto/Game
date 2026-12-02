@@ -1382,7 +1382,7 @@ func show_item_banner(title: String, desc: String, near_top: bool = false, hold_
     item_desc.visible = short != ""
     item_banner.modulate.a = 1.0
     last_banner = [title, desc]
-    note_journal(title, desc)
+    note_journal(title, desc, pic_sheet)
     if banner_tween and banner_tween.is_valid():
         banner_tween.kill()
     var hold = clamp(2.2 + short.length() / 22.0, 2.2, 5.0) if hold_for < 0.0 else hold_for
@@ -1396,13 +1396,13 @@ var last_banner: Array = []
 var journal: Array = []
 const JOURNAL_MAX := 24
 
-func note_journal(title: String, desc: String):
+func note_journal(title: String, desc: String, pic_sheet: String = ""):
     if desc == "":
         return
     for i in range(journal.size() - 1, -1, -1):
         if journal[i][0] == title:
             journal.remove_at(i)
-    journal.append([title, desc])
+    journal.append([title, desc, pic_sheet])
     if journal.size() > JOURNAL_MAX:
         journal.pop_front()
 
@@ -2069,6 +2069,23 @@ func show_pause_info():
         b.custom_minimum_size = Vector2(0, 44)
         for state in ["normal", "hover", "pressed", "disabled", "focus"]:
             b.add_theme_stylebox_override(state, UI.button_box("pressed" if state == "focus" else state, UI.MEMBRANE))
+        # The animal it is about, inked small at the left (pictures first)
+        var sheet_path: String = entry[2] if entry.size() > 2 else ""
+        if sheet_path != "" and ResourceLoader.exists(sheet_path):
+            var sheet: Texture2D = load(sheet_path)
+            var frame = AtlasTexture.new()
+            frame.atlas = sheet
+            frame.region = Rect2(0, 0, sheet.get_height(), sheet.get_height())
+            var pic = TextureRect.new()
+            pic.texture = frame
+            pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+            pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+            pic.material = UI.sepia_material()
+            pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            pic.position = Vector2(8, 4)
+            pic.size = Vector2(36, 36)
+            b.add_child(pic)
+            b.text = "       " + entry[0]
         b.pressed.connect(func():
             for t in pause_tiles:
                 if is_instance_valid(t):

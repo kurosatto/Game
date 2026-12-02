@@ -21,6 +21,9 @@ func _initialize():
 	var it = items.get_item("nematocysts")
 	hud.show_item_banner(it.name.to_upper(), it.effect + "\n" + it.fact, false, -1.0, it.effect)
 	hud.show_item_banner("BRINE POOL", "Brine pools are lakes of super-salty water on the seafloor, so dense they have shores and waves.\nWading through it slows you down.", true, -1.0, "Slows you down")
+	var B = preload("res://data/Behaviours.gd")
+	for id in ["flash", "lurk"]:
+		hud.show_item_banner(B.ALL[id].title, B.ALL[id].fact, false, 3.0, B.ALL[id].short, B.sheet(id))
 	for i in 20: await process_frame
 	await snap("1_tag_in_play")
 	hud.toggle_settings()
