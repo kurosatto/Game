@@ -68,7 +68,12 @@ func setup(kind: String, f: int):
 		main.get_node("VisionFog").set_vision(3, true)
 	p.max_health = 12
 	p.health = 12
+	# A field sketch made in an earlier test would change the damage numbers
+	if p.get("sketched") != null:
+		p.sketched.clear()
 	await frames(20, Vector2(300, 540))
+	if p.get("sketched") != null:
+		p.sketched.clear()
 	return data
 
 func feature(script_name: String) -> Node:
@@ -105,7 +110,7 @@ func _initialize():
 	p = main.player
 	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "deal", "run"]
 	for t in tests:
-		if only != "" and t != only:
+		if only != "" and not (t in only.split(",")):
 			continue
 		print("SPECIALTEST --- ", t)
 		await call("t_" + t)
