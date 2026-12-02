@@ -292,6 +292,25 @@ func _initialize():
 	p.current_character_id = "jawless_fish"
 	check(not C.is_carrion_feeder(p), "a plain jawless fish isn't")
 	p.current_character_id = was_form
+	# Ambush lineages: a blow out of hiding lands double
+	var was_form2 = p.current_character_id
+	p.current_character_id = "octopus_line"
+	var had4 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1500, 300), "pacer@Sanctacaris", 2)
+	var amb = get_nodes_in_group("enemies").filter(func(e): return not had4.has(e))[0]
+	for i in 70:
+		p.cover_time = 0.15
+		p.global_position = room.global_position + Vector2(200, 900)
+		await physics_frame
+	amb.max_health = 100.0
+	amb.health = 100.0
+	amb.mood = "hostile"
+	amb.take_damage(1.0)
+	var first = 100.0 - amb.health
+	amb.take_damage(1.0)
+	var second = 100.0 - amb.health - first
+	check(first > second * 1.5 and not p.take_ambush(), "an octopus striking from hiding hits double (%.2f then %.2f)" % [first, second])
+	p.current_character_id = was_form2
 	check(main.behaviours_seen.size() >= 1 and main.hud.journal.any(func(j): return main.behaviours_seen.keys().any(func(k): return preload("res://data/Behaviours.gd").ALL[k].title == j[0])), "seen behaviours go in the field journal (%s)" % str(main.behaviours_seen.keys()))
 	print("SHOAL DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

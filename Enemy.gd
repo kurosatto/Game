@@ -1476,6 +1476,7 @@ const KIN = {"Arandaspis": "jawless_fish", "Sacabambaspis": "jawless_fish",
 	"Syllipsimopodi": "coleoid", "Goniatites": "cephalopod", "Waagenoceras": "cephalopod",
 	"Euphoberia": "millipede", "Permocupes": "beetle", "Lystrosaurus": "synapsid"}
 const KIN_WARY := 8.0
+const AMBUSH_MULT := 2.0
 const KIN_JOIN := 420.0
 var kin_wary: float = 0.0
 static var _kin_cache: Dictionary = {}
@@ -1953,6 +1954,12 @@ func take_damage(amount: float):
 		SoundManager.play_sfx("hit_glance", randf_range(0.8, 0.95))
 	if enemy_type == "swarm":
 		scatter_swarm()
+	# Struck from a hiding place by an ambush hunter (octopus, scorpion,
+	# mantis shrimp): the first blow out of cover lands very hard
+	if player and is_instance_valid(player) and player.has_method("take_ambush") and player.take_ambush():
+		amount *= AMBUSH_MULT
+		player.popup_text(global_position, "AMBUSH", Color(1.0, 0.8, 0.4))
+		note_behaviour("ambush")
 	# Caught with its head down in a meal: the first blow lands hard
 	if feed_timer > 0.0:
 		if mood != "hostile":

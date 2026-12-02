@@ -254,6 +254,15 @@ func _physics_process(delta: float):
         cover_time -= delta
     if shoal_time > 0.0:
         shoal_time -= delta
+    # Ambush hunters: a while hidden in growth readies a strike, which keeps
+    # for a moment after you burst out
+    if cover_time > 0.0:
+        cover_hidden += delta
+        if cover_hidden > 0.8 and is_ambusher():
+            ambush_ready = 1.0
+    else:
+        cover_hidden = 0.0
+        ambush_ready = max(0.0, ambush_ready - delta)
     if invincibility_time > 0:
         invincibility_time -= delta
         $Sprite2D.visible = sin(invincibility_time * 32.0) > 0.0
@@ -650,6 +659,26 @@ func spawn_escape_ring(radius: float, col: Color):
 # Seconds left hidden in a patch of growth (Cover.gd refreshes it)
 var cover_time: float = 0.0
 var shoal_time: float = 0.0 # among a shoal of your own kind (Enemy.KIN)
+var cover_hidden: float = 0.0 # seconds in cover so far
+var ambush_ready: float = 0.0 # a strike from hiding is ready (ambush lineages)
+const AMBUSHERS = ["octopus_line", "scorpion", "mantis_shrimp_line"]
+var _ambusher_form := ""
+var _ambusher := false
+
+func is_ambusher() -> bool:
+    if current_character_id != _ambusher_form:
+        _ambusher_form = current_character_id
+        var line: Array = preload("res://data/Reproduction.gd").ancestry(current_character_id)
+        _ambusher = AMBUSHERS.any(func(c): return line.has(c))
+    return _ambusher
+
+# Spent on the first blow that lands
+func take_ambush() -> bool:
+    if ambush_ready <= 0.0:
+        return false
+    ambush_ready = 0.0
+    cover_hidden = 0.0
+    return true
 
 func notice_mult() -> float:
     var m = stealth
