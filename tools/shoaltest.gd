@@ -54,7 +54,7 @@ func _initialize():
 		room.active_enemies.erase(e)
 		e.damage = 0
 		shoal.append(e)
-	room.spawn_enemy(Vector2(500, 260), "skittish@Marrella", 2)
+	room.spawn_enemy(Vector2(-200, 260), "skittish@Marrella", 2)
 	var lone = room.active_enemies.back()
 	room.active_enemies.erase(lone)
 	lone.damage = 0
@@ -116,7 +116,7 @@ func _initialize():
 		var e = room.active_enemies.back()
 		room.active_enemies.erase(e)
 		fresh.append(e)
-	room.spawn_enemy(Vector2(500, 540), "skittish@Marrella", 2)
+	room.spawn_enemy(Vector2(580, 540), "skittish@Marrella", 2)
 	var odd = room.active_enemies.back()
 	room.active_enemies.erase(odd)
 	var had = get_nodes_in_group("enemies")
@@ -222,6 +222,30 @@ func _initialize():
 			p.global_position = room.global_position + Vector2(760, 520)
 			await physics_frame
 		root.get_texture().get_image().save_png(out + "/carcass_scavengers.png")
+	# Hunters come to carcasses too
+	for e in get_nodes_in_group("enemies"):
+		if is_instance_valid(e):
+			e.remove_from_group("enemies")
+			e.queue_free()
+	for old_c in get_nodes_in_group("carcasses"):
+		old_c.remove_from_group("carcasses")
+		old_c.queue_free()
+	await physics_frame
+	var cc = load("res://rooms/Carcass.gd").new()
+	cc.radius = 30.0
+	cc.position = Vector2(1300, 500)
+	room.add_child(cc)
+	var had3 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1000, 500), "pacer@Sanctacaris", 2)
+	var hh = get_nodes_in_group("enemies").filter(func(e): return not had3.has(e))[0]
+	var fed := false
+	for i in 480:
+		p.global_position = room.global_position + Vector2(200, 900)
+		await physics_frame
+		if is_instance_valid(hh) and hh.feed_timer > 0.0:
+			fed = true
+			break
+	check(fed and cc.left < cc.BITES - 2.0, "a calm hunter comes to tear at the carcass")
 	check(main.behaviours_seen.size() >= 1 and main.hud.journal.any(func(j): return main.behaviours_seen.keys().any(func(k): return preload("res://data/Behaviours.gd").ALL[k].title == j[0])), "seen behaviours go in the field journal (%s)" % str(main.behaviours_seen.keys()))
 	print("SHOAL DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

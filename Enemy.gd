@@ -802,7 +802,7 @@ func process_mood(delta: float):
 			return
 		notice()
 		return
-	if flee_hunter(delta) or process_hunt(delta):
+	if flee_hunter(delta) or process_hunt(delta) or process_carrion(delta):
 		return
 	process_idle(delta, to_p)
 	# Bumping into a calm animal is rude
@@ -2396,6 +2396,46 @@ func process_feeding(delta: float):
 	if feed_timer <= 0.0 and mood == "calm":
 		home_pos = global_position
 		idle_timer = 0.0
+
+# A calm hunter with nothing to chase goes to a carcass nearby and tears at
+# it (rooms/Carcass.gd): head down and slow to notice you, so a kill is bait
+# for hunters as well as for the small scavengers
+const CARRION_HUNTER_SEEK := 520.0
+var carrion: Node2D = null
+
+func process_carrion(delta: float) -> bool:
+	if not is_hunter() or meals >= MAX_MEALS or hunger_cd > 0.0:
+		return false
+	if carrion != null and (not is_instance_valid(carrion) or not carrion.alive()):
+		carrion = null
+	if carrion == null:
+		scav_scan -= delta
+		if scav_scan > 0.0:
+			return false
+		scav_scan = 0.6
+		var best_d := CARRION_HUNTER_SEEK
+		for c in get_tree().get_nodes_in_group("carcasses"):
+			if is_instance_valid(c) and c.get_parent() == get_parent() and c.alive():
+				var d = c.global_position.distance_to(global_position)
+				if d < best_d:
+					best_d = d
+					carrion = c
+		if carrion == null:
+			return false
+	var to_c = carrion.global_position - global_position
+	if to_c.length() < carrion.radius + $CollisionShape2D.shape.radius + 6.0:
+		face_sprite(to_c, 1.0, 1.0, idle_face_offset())
+		carrion.left -= 3.0
+		carrion = null
+		feed_timer = 2.6
+		hunger_cd = HUNT_REST
+		note_behaviour("scavenge")
+		return true
+	velocity = to_c.normalized() * speed * 0.8
+	move_and_slide()
+	face_sprite(velocity, delta, 10.0, idle_face_offset())
+	$Sprite2D.frame = int(fmod(anim_timer * 10.0, 4.0))
+	return true
 
 # Who is chasing me, if they are this close
 func chasing_hunter(radius: float) -> Node2D:
