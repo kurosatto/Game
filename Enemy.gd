@@ -2046,6 +2046,11 @@ func find_prey(radius: float) -> Node2D:
 		if not FoodWeb.eats(fauna_name, e.get("fauna_name")) or not e.can_be_caught():
 			continue
 		var d = e.global_position.distance_to(global_position)
+		if d > radius:
+			continue
+		# Hunters go for the odd one out: a straggler looks much closer
+		if e.get("enemy_type") == "skittish" and e.has_method("is_straggler") and e.is_straggler():
+			d *= 0.55
 		if d < best_d:
 			best_d = d
 			best = e
@@ -2072,6 +2077,7 @@ func process_hunt(delta: float) -> bool:
 		if hunt_target == null:
 			return false
 	hunt_timer += delta
+	confuse_by_shoal(delta)
 	if hunt_timer > HUNT_GIVE_UP:
 		# It got away: rest a while before trying again
 		hunt_target = null
@@ -2093,6 +2099,28 @@ func process_hunt(delta: float) -> bool:
 	if body_art == null and idle_style == "ambush":
 		$Sprite2D.modulate = base_tint
 	return true
+
+# The confusion effect: chasing one of a crowd, the hunter keeps losing it
+# among the others and switching target, so a shoal often wears it out
+# before it catches anything. Once per chase it shows a puzzled "?".
+var confuse_cd: float = 0.0
+var confused_this_hunt: bool = false
+
+func confuse_by_shoal(delta: float):
+	if hunt_timer < delta * 1.5:
+		confused_this_hunt = false
+	confuse_cd -= delta
+	if confuse_cd > 0.0 or hunt_target == null:
+		return
+	confuse_cd = 0.6
+	var mates: Array = hunt_target.get("shoal_mates") if hunt_target.get("shoal_mates") != null else []
+	mates = mates.filter(func(m): return is_instance_valid(m) and m.can_be_caught())
+	if mates.size() < 3 or randf() > 0.1 * min(mates.size(), 6):
+		return
+	hunt_target = mates.pick_random()
+	if not confused_this_hunt:
+		confused_this_hunt = true
+		show_mood("?", Color(0.75, 0.85, 1.0))
 
 # Fighting you, a hunter still snaps up its prey if it strays into reach
 func try_snap():

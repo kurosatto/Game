@@ -104,5 +104,42 @@ func _initialize():
 	if out != "":
 		for i in 3: await process_frame
 		root.get_texture().get_image().save_png(out + "/shoal_burst.png")
+	# Hunters: the odd one out first, and a shoal confuses the chase
+	for e in shoal + [lone]:
+		if is_instance_valid(e):
+			e.remove_from_group("enemies")
+			e.queue_free()
+	await physics_frame
+	var fresh: Array = []
+	for i in 6:
+		room.spawn_enemy(Vector2(1000, 540) + Vector2.from_angle(TAU * i / 6.0) * 70.0, "skittish@Marrella", 2)
+		var e = room.active_enemies.back()
+		room.active_enemies.erase(e)
+		fresh.append(e)
+	room.spawn_enemy(Vector2(500, 540), "skittish@Marrella", 2)
+	var odd = room.active_enemies.back()
+	room.active_enemies.erase(odd)
+	var had = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(760, 540), "pacer@Sanctacaris", 2)
+	var hs = get_nodes_in_group("enemies").filter(func(e): return not had.has(e) and e.fauna_name == "Sanctacaris")
+	var h = hs[0] if not hs.is_empty() else null
+	for i in 20:
+		p.global_position = room.global_position + Vector2(260, 960)
+		await physics_frame
+	check(h != null and h.find_prey(900.0) == odd, "a hunter picks the straggler over the nearer shoal")
+	odd.remove_from_group("enemies")
+	odd.queue_free()
+	var switches := 0
+	var last = null
+	for i in 600:
+		p.global_position = room.global_position + Vector2(260, 960)
+		await physics_frame
+		if not is_instance_valid(h) or h.meals > 0:
+			break
+		if h.hunt_target != null and last != null and h.hunt_target != last:
+			switches += 1
+		if h.hunt_target != null:
+			last = h.hunt_target
+	check(switches >= 1, "chasing the shoal, the hunter keeps switching target (%d)" % switches)
 	print("SHOAL DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)
