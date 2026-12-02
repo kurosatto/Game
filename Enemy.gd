@@ -1790,6 +1790,19 @@ func taste_player():
 	home_pos = global_position + (global_position - player.global_position).normalized() * 160.0
 	show_mood("✗", Color(0.7, 0.9, 0.4))
 	player.popup_text(global_position, "SPAT OUT", Color(0.75, 0.95, 0.45))
+	# It shakes its head and spits: a few drops of foul ink fly off
+	var spr: Sprite2D = $Sprite2D
+	var r0 = spr.rotation
+	var tw = create_tween()
+	for k in 3:
+		tw.tween_property(spr, "rotation", r0 + 0.35, 0.06)
+		tw.tween_property(spr, "rotation", r0 - 0.35, 0.06)
+	tw.tween_property(spr, "rotation", r0, 0.06)
+	if get_parent():
+		var away = (global_position - player.global_position).normalized()
+		for k in 4:
+			var at = global_position - away * $CollisionShape2D.shape.radius * 0.8 + away.orthogonal() * randf_range(-14.0, 14.0)
+			HitFX.pop(get_parent(), at, Color(0.45, 0.5, 0.2), 5.0, 40.0, 0.35)
 	note_behaviour("aposematism")
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(e) and e != self and e.get("fauna_name") == fauna_name and e.get("mood") == "hostile" and e.health >= e.max_health and e.has_method("lose_track"):
