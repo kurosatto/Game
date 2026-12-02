@@ -1248,8 +1248,78 @@ func process_frond(delta: float):
 		sway -= signf(to_p.x if absf(to_p.x) > 1.0 else 1.0) * 0.35 * k
 	spr.rotation = lerp_angle(spr.rotation, sway, 1.0 - exp(-delta * 6.0))
 
-# Marrella: harmless and quick; it flees, and slips sideways when cornered
+# Marrella: harmless and quick; it flees, and slips sideways when cornered.
+# Small prey keep together as a shoal (real anti-predator behaviour): many
+# eyes spot you sooner, one bolting startles the rest in a ripple, a lunge
+# close in makes the bunch burst apart (flash expansion), then they regroup.
+# A straggler cut off from the rest is slow to notice you: easy pickings.
+const SHOAL_RANGE := 260.0
+const SHOAL_ALERT := 420.0
+const STRAGGLER_ALERT := 300.0
+var shoal_mates: Array = []
+var shoal_timer: float = 0.0
+var startle_delay: float = -1.0 # counting down to a passed-on scare
+var startled: float = 0.0 # still running from a scare it was told about
+var was_fleeing: bool = false
+
+func update_shoal(delta: float):
+	shoal_timer -= delta
+	if shoal_timer > 0.0:
+		return
+	shoal_timer = randf_range(0.22, 0.32)
+	shoal_mates.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == self or not is_instance_valid(e) or e.get("enemy_type") != "skittish" or e.dead:
+			continue
+		if not e.is_physics_processing():
+			continue
+		if e.global_position.distance_squared_to(global_position) < SHOAL_RANGE * SHOAL_RANGE:
+			shoal_mates.append(e)
+
+func is_straggler() -> bool:
+	return shoal_mates.is_empty()
+
+# Many eyes: each shoalmate nearby widens how far off you are spotted
+func shoal_alert_radius() -> float:
+	if is_straggler():
+		return STRAGGLER_ALERT
+	return SHOAL_ALERT * (1.0 + 0.07 * min(shoal_mates.size(), 5))
+
+# The scare passes along the shoal, one neighbour after another
+func pass_on_scare():
+	for m in shoal_mates:
+		if is_instance_valid(m) and not m.dead and m.startle_delay < 0.0 and m.startled <= 0.0 and not m.was_fleeing:
+			m.startle_delay = randf_range(0.08, 0.16)
+
+# Steering from shoalmates: keep a little apart, drift to the middle, swim
+# the same way. Burst says how hard to spread out instead of drawing in.
+func shoal_steer(burst: float) -> Vector2:
+	if shoal_mates.is_empty():
+		return Vector2.ZERO
+	var centre := Vector2.ZERO
+	var heading := Vector2.ZERO
+	var apart := Vector2.ZERO
+	var n := 0
+	for m in shoal_mates:
+		if not is_instance_valid(m) or m.dead:
+			continue
+		n += 1
+		var off: Vector2 = global_position - m.global_position
+		centre += m.global_position
+		heading += m.velocity
+		var d = max(off.length(), 1.0)
+		if d < 70.0:
+			apart += off / d * (70.0 - d) / 70.0
+	if n == 0:
+		return Vector2.ZERO
+	centre /= n
+	var to_centre = centre - global_position
+	var pull = to_centre.normalized() * clamp(to_centre.length() / 160.0, 0.0, 1.0) if to_centre.length() > 1.0 else Vector2.ZERO
+	var align = heading.normalized() if heading.length() > 1.0 else Vector2.ZERO
+	return apart * 1.4 + align * 0.45 + pull * (0.5 - 1.6 * burst)
+
 func process_skittish(delta: float):
+	update_shoal(delta)
 	var away = global_position - player.global_position
 	var h = chasing_hunter(300.0)
 	if h and flee_timer <= 0:
@@ -1257,21 +1327,45 @@ func process_skittish(delta: float):
 		var from_h = global_position - h.global_position
 		if from_h.length() < away.length() or away.length() > 420.0:
 			away = from_h
+	if startle_delay >= 0.0:
+		startle_delay -= delta
+		if startle_delay < 0.0:
+			startled = 1.1
+			startle_hop = 0.2
+	startled = max(0.0, startled - delta)
+	startle_hop = max(0.0, startle_hop - delta)
+	var alert: float = shoal_alert_radius()
+	var fleeing: bool = away.length() < alert or startled > 0.0
+	if fleeing and not was_fleeing:
+		pass_on_scare()
+	was_fleeing = fleeing
 	if flee_timer > 0:
 		flee_timer -= delta
 		velocity = wander_dir * speed
-	elif away.length() < 420.0:
-		velocity = away.normalized().rotated(sin(anim_timer * 5.0 + weave_phase) * 0.6) * speed * flee_pace(delta, h != null)
+	elif fleeing:
+		# Close in, the bunch bursts outward; further off they run together
+		var burst = clamp(1.0 - away.length() / 200.0, 0.0, 1.0)
+		var dir = away.normalized().rotated(sin(anim_timer * 5.0 + weave_phase) * 0.6 * (1.0 - burst * 0.5))
+		dir = (dir + shoal_steer(burst)).normalized()
+		velocity = dir * speed * flee_pace(delta, h != null) * (1.0 + 0.35 * burst)
 	else:
 		wander_timer -= delta
 		if wander_timer <= 0:
 			pick_random_wander()
-		velocity = wander_dir * speed * 0.3
+		var calm_dir = wander_dir * 0.3 + shoal_steer(0.0) * 0.6
+		velocity = calm_dir.limit_length(1.0) * speed * 0.3 if shoal_mates.size() > 0 else wander_dir * speed * 0.3
 	if move_and_slide() and get_last_slide_collision():
 		var n = get_last_slide_collision().get_normal()
 		wander_dir = n.rotated(PI / 2 * (1.0 if randf() < 0.5 else -1.0)).lerp(n, 0.3).normalized()
 		flee_timer = 0.45
 	face_sprite(velocity, delta, 12.0)
+	# A told-of scare shows as a quick startled jump before it's off
+	if startle_hop > 0.0:
+		$Sprite2D.scale = Vector2.ONE * base_scale * (1.0 + 0.25 * sin(startle_hop / 0.2 * PI))
+		if startle_hop <= delta:
+			$Sprite2D.scale = Vector2.ONE * base_scale
+
+var startle_hop: float = 0.0
 
 # Isotelus: plods toward you; a hit makes it roll up into an armoured ball
 func process_enroll(delta: float):
