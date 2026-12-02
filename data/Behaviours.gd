@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case"]
 
 static func sheet(id: String) -> String:
 	return "res://assets/%s_sheet.png" % ALL[id].pic
@@ -55,6 +55,9 @@ const ALL = {
 	"lurk": {"pic": "fauna/pulmonoscorpius", "title": "SIT AND WAIT",
 		"fact": "Many hunters don't chase at all. Scorpions and wolf spiders wait at a burrow mouth or in cover, sometimes for hours, and strike only when prey walks within reach. Spending almost no energy, a scorpion can live a year on a few meals.",
 		"short": "Growth may hide a hunter, not just prey"},
+	"egg_case": {"pic": "lineages/shark_line", "title": "SPIRAL EGG CASE",
+		"fact": "Palaeoxyris is a fossil shark egg capsule, a spindle with spiral ridges and a long stalk once wound round water plants. Horn sharks and Port Jackson sharks still lay spiral egg cases and wedge them into rocks; a fat yolk feeds the pup for months, which makes an unguarded case a meal.",
+		"short": "Rest against an egg case to tear it open"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},

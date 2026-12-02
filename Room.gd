@@ -137,6 +137,7 @@ func setup_room(data, floor_number: int):
         spawn_covers(floor_number)
         spawn_prey_swarm(floor_number)
         spawn_cloudina(floor_number)
+        spawn_egg_cases(floor_number)
         spawn_migration(floor_number)
 
     # 8. Restore or Initialize Contents based on Persistence State
@@ -1030,6 +1031,34 @@ func spawn_cloudina(floor_number: int):
     if c.is_empty():
         return
     var node = preload("res://rooms/Cloudina.gd").new()
+    node.position = c.pos
+    node.state = c
+    add_child(node)
+
+# Sea worlds: a cluster of Palaeoxyris shark egg cases on a plant stem
+# (rooms/EggCases.gd) in some fight rooms
+const EGG_CASE_CHANCE := 0.35
+
+func spawn_egg_cases(floor_number: int):
+    if not preload("res://data/Worlds.gd").era(floor_number) in [6, 7]:
+        return
+    var st: Dictionary = room_data.special_state
+    if not st.has("egg_cases"):
+        var rng = RandomNumberGenerator.new()
+        rng.seed = int(room_data.grid_pos.x * 5113 + room_data.grid_pos.y * 7703 + floor_number * 29)
+        st["egg_cases"] = {}
+        if rng.randf() < EGG_CASE_CHANCE:
+            var area = interior_rect(160.0)
+            for attempt in 30:
+                var pos = Vector2(rng.randf_range(area.position.x, area.end.x), rng.randf_range(area.position.y, area.end.y))
+                if spot_is_free(pos, 100.0) and pos.distance_to(Vector2(960, 540)) > 160.0 \
+                        and pos.distance_to(Vector2(960, 128)) > 260.0 and pos.distance_to(Vector2(960, 952)) > 260.0:
+                    st["egg_cases"] = {"pos": pos, "caps": preload("res://rooms/EggCases.gd").roll(rng)}
+                    break
+    var c: Dictionary = st["egg_cases"]
+    if c.is_empty():
+        return
+    var node = preload("res://rooms/EggCases.gd").new()
     node.position = c.pos
     node.state = c
     add_child(node)
