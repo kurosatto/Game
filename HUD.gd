@@ -1260,6 +1260,13 @@ func _on_minimap_draw():
             mm.draw_line(c + Vector2(0, -1), c + Vector2(3, -4), UI.LEAF.darkened(0.45), 1.6, true)
         elif r_data.special != "" and known[pos]: # a special place: a small ring
             mm.draw_arc(c, 3.5, 0, TAU, 12, Color(0.72, 0.45, 0.12), 1.6, true)
+        elif known[pos] and int(r_data.special_state.get("swarm", 0)) > 0:
+            # prey still about: three little inked fish, a shoal to come back for
+            for k in 3:
+                var f = c + Vector2(-5.0 + k * 4.5, (k % 2) * 3.0 - 1.5)
+                mm.draw_line(f + Vector2(-2.2, 0), f + Vector2(1.6, 0), MAP_INK, 1.6, true)
+                mm.draw_line(f + Vector2(-2.2, 0), f + Vector2(-3.4, -1.3), MAP_INK, 1.0, true)
+                mm.draw_line(f + Vector2(-2.2, 0), f + Vector2(-3.4, 1.3), MAP_INK, 1.0, true)
     # You are here: an ink dot in a ring
     var me: Vector2 = at.call(current_room_pos)
     var room_node = get_tree().get_first_node_in_group("main").current_room_node if get_tree().get_first_node_in_group("main") else null
