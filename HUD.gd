@@ -1425,6 +1425,7 @@ func show_game_over(run: Dictionary = {}):
         sub.text = how
         return
     add_lineage_strip($GameOverScreen/Center)
+    add_behaviour_strip($GameOverScreen/Center)
     # Two short lines: what ended it, and how far you got
     var era: Dictionary = ERA_INFO.get(int(run.get("era", clampi(run.get("floor", 1), 1, 5))), {})
     var era_name = str(era.get("name", "")).replace(" PERIOD", "").to_lower().capitalize()
@@ -1480,6 +1481,41 @@ func add_lineage_strip(box: VBoxContainer):
     box.add_child(strip)
     box.move_child(strip, 1)
 
+# The real behaviours seen this run (Main.note_behaviour), as a row of small
+# pictures under the lineage strip
+func add_behaviour_strip(box: VBoxContainer):
+    var old = box.get_node_or_null("BehaviourStrip")
+    if old:
+        old.queue_free()
+    var main = get_tree().get_first_node_in_group("main")
+    if main == null or not "behaviours_seen" in main or main.behaviours_seen.is_empty():
+        return
+    var B = preload("res://data/Behaviours.gd")
+    var strip = HBoxContainer.new()
+    strip.name = "Row"
+    strip.alignment = BoxContainer.ALIGNMENT_CENTER
+    strip.add_theme_constant_override("separation", 6)
+    var n := 0
+    for id in B.ORDER:
+        if not main.behaviours_seen.has(id) or n >= 10:
+            continue
+        n += 1
+        var tex: Texture2D = load(B.sheet(id)) if ResourceLoader.exists(B.sheet(id)) else null
+        var frames = max(1, int(tex.get_width() / max(1, tex.get_height()))) if tex else 1
+        var tile = PauseTile.new().setup(tex, frames, 58.0)
+        tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        strip.add_child(tile)
+    var label = _pause_label(17, UI.MUTED, true, "Behaviours seen this run")
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    var col = VBoxContainer.new()
+    col.name = "BehaviourStrip"
+    col.add_theme_constant_override("separation", 2)
+    col.add_child(label)
+    col.add_child(strip)
+    box.add_child(col)
+    var at = box.get_node_or_null("LineageStrip")
+    box.move_child(col, (at.get_index() + 1) if at else 1)
+
 func show_victory(summary: Dictionary = {}):
     end_shown_at = Time.get_ticks_msec()
     victory_screen.visible = true
@@ -1497,6 +1533,7 @@ func show_victory(summary: Dictionary = {}):
     else:
         label.text = "YOU LIVED THROUGH THE GREAT DYING!" if Worlds.finale else "APEX EVOLUTION: VICTORY!"
         add_lineage_strip($VictoryScreen/Center)
+        add_behaviour_strip($VictoryScreen/Center)
         var text = summary.get("title", "Apex Organism")
         text += "\nCodex: %d of %d lineages" % [codex.load_discovered().size(), lineages.TREE.size()]
         sublabel.text = text
