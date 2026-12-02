@@ -9,6 +9,25 @@ extends RefCounted
 # shown beside it on the BEHAVIOURS page of the fossil record
 const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras"]
 
+# The behaviours a playable form brings with it (each is checked the same
+# way in play: by the form's ancestry), named on its evolution card
+const FORM_PERKS = {
+	"ambush": ["octopus_line", "scorpion", "mantis_shrimp_line"],
+	"aposematism": ["millipede", "nudibranch", "sea_slug_line"],
+	"platyceras": ["sea_snail"],
+	"carrion_feeder": ["hagfish", "horseshoe_crab", "malacostracan", "sea_star"],
+	"pry": ["sea_star_line", "sea_star", "predatory_sea_snail", "moon_snail"],
+	"hawking": ["dragonfly_line"],
+}
+
+static func perks_for(form_id: String) -> Array:
+	var line: Array = preload("res://data/Reproduction.gd").ancestry(form_id)
+	var out: Array = []
+	for id in FORM_PERKS:
+		if FORM_PERKS[id].any(func(c): return line.has(c)):
+			out.append(id)
+	return out
+
 static func sheet(id: String) -> String:
 	return "res://assets/%s_sheet.png" % ALL[id].pic
 

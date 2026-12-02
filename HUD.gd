@@ -1559,11 +1559,11 @@ func show_evolution_modal(floor_num: int, current_path: Array = []):
                 "title": child.name,
                 "clade": ("NEW · " if is_new else "") + child.clade.get_slice(" — ", 0),
                 "desc": desc,
-                "perks": lineages.describe_perks(child),
+                "perks": _with_behaviours(lineages.describe_perks(child), child.id),
                 "color": child.color,
                 "sheet": "res://assets/lineages/%s_sheet.png" % child.id,
                 "stats": _card_stat_rows(child, form, child.get("max_health_add", 0)),
-                "attack": "Attack: " + child.get("weapon_name", "Engulf (phagocytosis)"),
+                "attack": "Attack: " + child.get("weapon_name", "Engulf (phagocytosis)") + "".join(preload("res://data/Behaviours.gd").perks_for(child.id).map(func(b): return "  ·  " + preload("res://data/Behaviours.gd").ALL[b].title)),
             }, child_paths.size())
             if not pad_set:
                 card_btn.set_meta("pad_default", true)
@@ -1573,6 +1573,16 @@ func show_evolution_modal(floor_num: int, current_path: Array = []):
     UI.reveal(evolution_modal)
     UI.deal(cards_row.get_children())
     get_tree().paused = true
+
+# Adds the real behaviours the form brings (data/Behaviours.gd FORM_PERKS)
+func _with_behaviours(perks: String, form_id: String) -> String:
+    var B = preload("res://data/Behaviours.gd")
+    var lines: Array = []
+    for id in B.perks_for(form_id):
+        lines.append(B.ALL[id].title + ": " + B.ALL[id].short)
+    if lines.is_empty():
+        return perks
+    return (perks + "\n" if perks != "" else "") + "\n".join(lines)
 
 # Stat bar rows for an evolution card: the offered form against the form you
 # are now (the tick on each bar). A refine is your form with its bonuses.
