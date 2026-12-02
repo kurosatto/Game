@@ -99,6 +99,9 @@ func _initialize():
 	for i in 24:
 		p.global_position = centre
 		await physics_frame
+		if out != "" and i == 7:
+			main.get_node("VisionFog").set_vision(10, true)
+			root.get_texture().get_image().save_png(out + "/shoal_burst_lines.png")
 	var after = spread(shoal)
 	check(after > before + 40.0, "lunge into the middle: the shoal bursts apart (%.0f -> %.0f px)" % [before, after])
 	if out != "":

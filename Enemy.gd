@@ -1531,6 +1531,8 @@ func process_skittish(delta: float):
 		if away.length() > SHOAL_ALERT and startled <= 0.0 and shoal_mates.size() >= 3:
 			note_behaviour("many_eyes")
 	was_fleeing = fleeing
+	if not fleeing:
+		was_bursting = false
 	if flee_timer > 0:
 		flee_timer -= delta
 		velocity = wander_dir * speed
@@ -1539,6 +1541,14 @@ func process_skittish(delta: float):
 		var burst = clamp(1.0 - away.length() / 200.0, 0.0, 1.0)
 		if burst > 0.5 and shoal_mates.size() >= 3:
 			note_behaviour("flash")
+			if not was_bursting:
+				var mid = global_position
+				for m in shoal_mates:
+					if is_instance_valid(m):
+						mid += m.global_position
+				mid /= shoal_mates.size() + 1
+				preload("res://rooms/BurstLines.gd").burst(get_parent(), mid, 60.0 + 12.0 * shoal_mates.size())
+		was_bursting = burst > 0.5
 		var dir = away.normalized().rotated(sin(anim_timer * 5.0 + weave_phase) * 0.6 * (1.0 - burst * 0.5))
 		dir = (dir + shoal_steer(burst)).normalized()
 		var c = seek_cover(away)
@@ -1591,6 +1601,7 @@ func process_skittish(delta: float):
 			$Sprite2D.scale = Vector2.ONE * base_scale
 
 var startle_hop: float = 0.0
+var was_bursting: bool = false
 
 # Isotelus: plods toward you; a hit makes it roll up into an armoured ball
 func process_enroll(delta: float):
