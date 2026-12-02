@@ -172,5 +172,44 @@ func _initialize():
 			flushed = true
 			break
 	check(flushed, "walk into the growth and it bursts out")
+	# A kill leaves a carcass; small prey come to scavenge it, heads down
+	for e in get_nodes_in_group("enemies"):
+		if is_instance_valid(e):
+			e.remove_from_group("enemies")
+			e.queue_free()
+	cov.queue_free()
+	await physics_frame
+	var had2 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(960, 300), "pacer@Sanctacaris", 2)
+	var big = get_nodes_in_group("enemies").filter(func(e): return not had2.has(e))[0]
+	big.take_damage(9999.0)
+	await physics_frame
+	await physics_frame
+	var carcs = get_nodes_in_group("carcasses").filter(func(c): return c.get_parent() == room)
+	check(carcs.size() == 1, "a kill leaves a carcass (%d)" % carcs.size())
+	var scav: Array = []
+	for i in 3:
+		room.spawn_enemy(Vector2(1400 + i * 50, 700), "skittish@Marrella", 2)
+		var e = room.active_enemies.back()
+		room.active_enemies.erase(e)
+		scav.append(e)
+	for i in 300:
+		p.global_position = room.global_position + Vector2(200, 960)
+		await physics_frame
+	var feeding = scav.filter(func(e): return is_instance_valid(e) and e.is_feeding_on_carcass())
+	check(feeding.size() >= 2, "small prey come to pick at it (%d of 3)" % feeding.size())
+	if not feeding.is_empty():
+		var f0 = feeding[0]
+		check(f0.shoal_alert_radius() < f0.SHOAL_ALERT * 0.75, "feeding, they hardly look up (spot you at %.0f px)" % f0.shoal_alert_radius())
+		check(f0.eaten_worth > 0.05, "fed scavengers are worth more (+%.2f)" % f0.eaten_worth)
+	if carcs.size() > 0:
+		check(carcs[0].left < carcs[0].BITES, "the carcass is being eaten away (%.1f left)" % carcs[0].left)
+	if out != "":
+		main.get_node("VisionFog").set_vision(10, true)
+		main.hud.item_banner.visible = false
+		for i in 30:
+			p.global_position = room.global_position + Vector2(760, 520)
+			await physics_frame
+		root.get_texture().get_image().save_png(out + "/carcass_scavengers.png")
 	print("SHOAL DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

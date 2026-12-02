@@ -1265,6 +1265,8 @@ var was_fleeing: bool = false
 var in_cover: Node2D = null # a growth patch it has dived into (Cover.gd)
 var cover_cd: float = 0.0
 var cover_goal: Node2D = null # the patch it is running for
+var scavenge: Node2D = null # a carcass it is going to or picking at
+var scav_scan: float = 0.0
 var mill_centre: Vector2 = Vector2.INF # a bait ball's middle: calm, it circles round it
 
 func update_shoal(delta: float):
@@ -1286,9 +1288,52 @@ func is_straggler() -> bool:
 
 # Many eyes: each shoalmate nearby widens how far off you are spotted
 func shoal_alert_radius() -> float:
-	if is_straggler():
-		return STRAGGLER_ALERT
-	return SHOAL_ALERT * (1.0 + 0.07 * min(shoal_mates.size(), 5))
+	var r = STRAGGLER_ALERT if is_straggler() else SHOAL_ALERT * (1.0 + 0.07 * min(shoal_mates.size(), 5))
+	# Head down in a meal: it hardly looks up
+	if is_feeding_on_carcass():
+		r *= CARRION_ALERT
+	return r
+
+# Scavenging: calm small prey go to a carcass nearby and pick at it
+const CARRION_SEEK := 700.0
+const CARRION_ALERT := 0.5
+const CARRION_FAT := 1.2 # extra worth from a full meal
+
+func is_feeding_on_carcass() -> bool:
+	return scavenge != null and is_instance_valid(scavenge) and global_position.distance_to(scavenge.global_position) < scavenge.radius + 30.0
+
+func process_scavenge(delta: float) -> bool:
+	if mill_centre != Vector2.INF:
+		return false
+	if scavenge != null and (not is_instance_valid(scavenge) or not scavenge.alive()):
+		scavenge = null
+	if scavenge == null:
+		scav_scan -= delta
+		if scav_scan > 0.0:
+			return false
+		scav_scan = 0.5
+		var best_d := CARRION_SEEK
+		for c in get_tree().get_nodes_in_group("carcasses"):
+			if is_instance_valid(c) and c.get_parent() == get_parent() and c.alive():
+				var d = c.global_position.distance_to(global_position)
+				if d < best_d:
+					best_d = d
+					scavenge = c
+		if scavenge == null:
+			return false
+	var to_c = scavenge.global_position - global_position
+	if is_feeding_on_carcass():
+		# Head down, picking at it, shuffling round the edge
+		scavenge.nibble(delta)
+		eaten_worth = min(CARRION_FAT, eaten_worth + delta * CARRION_FAT / 6.0)
+		velocity = to_c.orthogonal().normalized() * speed * 0.06 + to_c.normalized() * speed * 0.03
+		face_sprite(to_c, delta, 8.0)
+		$Sprite2D.frame = int(fmod(anim_timer * 6.0, 4.0))
+	else:
+		velocity = (to_c.normalized() + shoal_steer(0.0) * 0.3).normalized() * speed * 0.45
+		face_sprite(velocity, delta, 10.0)
+	move_and_slide()
+	return true
 
 # The scare passes along the shoal, one neighbour after another
 func pass_on_scare():
@@ -1443,6 +1488,8 @@ func process_skittish(delta: float):
 			cover_goal = c
 			dir = (c.global_position - global_position).normalized()
 		velocity = dir * speed * flee_pace(delta, h != null) * (1.0 + 0.35 * burst)
+	elif process_scavenge(delta):
+		return
 	else:
 		wander_timer -= delta
 		if wander_timer <= 0:
@@ -1890,8 +1937,18 @@ func die():
 	HitFX.kill_marks(get_parent(), global_position, species_burst_color(), body_material(), $CollisionShape2D.shape.radius * absf(scale.x))
 	kill_effects()
 	spawn_corpse()
+	leave_carcass()
 	enemy_died.emit()
 	queue_free()
+
+# Scraps for scavengers (rooms/Carcass.gd): from anything but small prey
+func leave_carcass():
+	if is_boss() or enemy_type in HARMLESS or get_parent() == null:
+		return
+	var c = preload("res://rooms/Carcass.gd").new()
+	c.radius = clamp($CollisionShape2D.shape.radius * absf(scale.x) * 0.9, 16.0, 48.0)
+	c.position = position
+	get_parent().add_child(c)
 
 # The body stays a beat: it jolts, curls on its side and sinks into the ink,
 # instead of vanishing on the frame it dies
