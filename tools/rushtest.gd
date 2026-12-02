@@ -67,5 +67,20 @@ func _initialize():
 	prey[6].take_damage(9999.0)
 	await physics_frame
 	check(rush.streak == 1, "the next catch starts again at one")
+	# A dragonfly-line form catching prey at speed gets extra
+	var was_form = p.current_character_id
+	p.current_character_id = "dragonfly_line"
+	room.spawn_enemy(Vector2(1300, 380), "skittish@Marrella", 2)
+	var fly_prey = room.active_enemies.back()
+	room.active_enemies.erase(fly_prey)
+	await physics_frame
+	var before = orbs(room)
+	p.velocity = Vector2(400, 0)
+	fly_prey.take_damage(9999.0)
+	await physics_frame
+	await physics_frame
+	var got = orbs(room) - before
+	p.current_character_id = was_form
+	check(got >= 2, "a dragonfly catching prey at speed gets an extra orb (%d)" % got)
 	print("RUSH DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

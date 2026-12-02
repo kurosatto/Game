@@ -68,6 +68,9 @@ func _lay() -> Array:
 # Sea stars pry shut shells open (rooms/BrachiopodBed.gd)
 const PRY_TIME := 1.6
 const PRIERS = ["sea_star_line", "sea_star"]
+# Predatory snails drill through instead: a neat round hole, Oichnus
+const DRILLERS = ["predatory_sea_snail", "moon_snail"]
+var _driller := false
 
 var _prier_form := ""
 var _prier := false
@@ -79,7 +82,8 @@ func is_prier() -> bool:
 	if form != _prier_form:
 		_prier_form = form
 		var line: Array = preload("res://data/Reproduction.gd").ancestry(form)
-		_prier = PRIERS.any(func(c): return line.has(c))
+		_driller = DRILLERS.any(func(c): return line.has(c))
+		_prier = _driller or PRIERS.any(func(c): return line.has(c))
 	return _prier
 
 func open_count() -> int:
@@ -120,11 +124,16 @@ func _physics_process(delta: float):
 		# crack, and slips its stomach inside
 		if prier and d < EAT_R + s.size * 0.5 and s.gape <= 0.35:
 			s["pry"] = s.get("pry", 0.0) + delta
-			if s.pry >= PRY_TIME:
+			if s.pry >= PRY_TIME * (1.3 if _driller else 1.0):
 				s.shut = 0.0
 				s.gape = 0.4
+				s["drilled"] = _driller
 				var m = get_tree().get_first_node_in_group("main")
-				if m and m.has_method("note_behaviour"):
+				if _driller:
+					# The bore hole is a trace fossil of its own
+					if preload("res://data/Codex.gd").note_trace("oichnus") and m and m.has_method("note_new_trace"):
+						m.note_new_trace("oichnus")
+				elif m and m.has_method("note_behaviour"):
 					m.note_behaviour("pry")
 		else:
 			s["pry"] = 0.0

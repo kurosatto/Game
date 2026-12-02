@@ -2014,6 +2014,7 @@ func die():
 		# Small fleeing prey caught one after another: a feeding rush
 		if enemy_type == "skittish" and damage <= 0 and player and is_instance_valid(player):
 			preload("res://rooms/FeedingRush.gd").caught(player, self)
+			caught_on_the_wing()
 		var m = get_tree().get_first_node_in_group("main")
 		if m and m.has_method("field_event"):
 			m.field_event("eat:" + fauna_name)
@@ -2047,6 +2048,24 @@ func die():
 	leave_carcass()
 	enemy_died.emit()
 	queue_free()
+
+# Dragonflies hawk: they snatch prey with their legs at full speed. A
+# dragonfly-line player who catches small prey on the move gets extra.
+static var _hawker_cache: Dictionary = {}
+
+func caught_on_the_wing():
+	var form = String(player.get("current_character_id"))
+	if not _hawker_cache.has(form):
+		_hawker_cache[form] = preload("res://data/Reproduction.gd").ancestry(form).has("dragonfly_line")
+	if not _hawker_cache[form] or player.velocity.length() < 250.0 or get_parent() == null:
+		return
+	var orb = biomass_orb_script.new()
+	orb.value = preload("res://data/Biominerals.gd").YIELD * 2.0
+	var els: Array = preload("res://data/Biominerals.gd").fauna_elements(fauna_name)
+	orb.element = els.pick_random() if not els.is_empty() else "P"
+	orb.position = position
+	get_parent().add_child(orb)
+	note_behaviour("hawking")
 
 # Scraps for scavengers (rooms/Carcass.gd): from anything but small prey
 func leave_carcass():

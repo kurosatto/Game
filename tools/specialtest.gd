@@ -358,6 +358,17 @@ func t_brachiopods():
 		await physics_frame
 	await frames(int(60 * (g2.PRY_TIME + 0.6)), b1)
 	check(s1.eaten, "a sea star pries a shut shell open and eats it")
+	# A moon snail drills one instead, and names the bore hole
+	p.current_character_id = "moon_snail"
+	var s2 = g2.shells[2]
+	var b2 = room().global_position + s2.pos
+	for i in 30:
+		p.global_position = b2 + Vector2(230 - i * 4.0, 0)
+		p.velocity = Vector2(-400, 0)
+		await physics_frame
+	await frames(int(60 * (g2.PRY_TIME * 1.3 + 0.6)), b2)
+	check(s2.eaten and s2.get("drilled", false), "a moon snail drills a shut shell and eats it")
+	check(preload("res://data/Codex.gd").load_traces().has("oichnus"), "drilling names Oichnus")
 	p.current_character_id = was_form
 	preload("res://data/Worlds.gd").sea = false
 
