@@ -472,6 +472,7 @@ func die():
 	if dead:
 		return
 	dead = true
+	SettingsManager.buzz(250, 1.0) # the big one going down
 	SoundManager.play_kill(body_material(), true)
 	death_burst()
 	HitFX.kill_marks(get_parent(), global_position, burst_color(), body_material(), 90.0)

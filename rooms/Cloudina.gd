@@ -70,6 +70,7 @@ func _bore(i: int):
 	t.bored = true
 	state["tubes"] = tubes
 	SoundManager.play_sfx("hit_shell", 1.3, -4.0)
+	SettingsManager.buzz(25, 0.5)
 	var orb_script = load("res://BiomassOrb.gd")
 	for el in ["Ca", "Ca", "P"]:
 		var orb = orb_script.new()

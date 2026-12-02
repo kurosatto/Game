@@ -1943,6 +1943,7 @@ func die():
 		return
 	dead = true
 	SoundManager.play_kill(body_material(), is_boss())
+	SettingsManager.buzz(14, 0.3) # a tick you feel for each catch
 	if not is_boss():
 		drop_biomass()
 		if player and is_instance_valid(player) and "kills" in player:

@@ -185,6 +185,9 @@ func setup_settings_ui():
     )
     var shake = _add_toggle("Screen shake", SettingsManager.screen_shake,
         func(on): SettingsManager.screen_shake = on, music_section)
+    if OS.has_feature("mobile") or Input.get_connected_joypads().size() > 0:
+        shake = _add_toggle("Vibration", SettingsManager.vibration,
+            func(on): SettingsManager.vibration = on, shake)
     if TouchControls.should_show() or Input.get_connected_joypads().size() > 0:
         _add_toggle("Aim assist (shots bend onto nearby animals)", SettingsManager.aim_assist,
             func(on): SettingsManager.aim_assist = on, shake)

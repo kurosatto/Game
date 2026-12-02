@@ -12,6 +12,7 @@ var music_volume: float = 0.8
 var window_mode_index: int = 1 # Default 1920x1080 (Full HD)
 var aim_assist: bool = true # touch shots bend onto a nearby animal (Player.aim_assist)
 var screen_shake: bool = true
+var vibration: bool = true # phone buzz and pad rumble (buzz())
 # The whole world's look (data/ArtStyles.gd), chosen on the main menu
 var art_style: String = "sepia"
 
@@ -46,6 +47,7 @@ func load_settings():
         window_mode_index = config.get_value("display", "window_mode_v2", default_window_mode())
         aim_assist = config.get_value("controls", "aim_assist", true)
         screen_shake = config.get_value("graphics", "screen_shake", true)
+        vibration = config.get_value("controls", "vibration", true)
         art_style = config.get_value("graphics", "art_style", "sepia")
         if not preload("res://data/ArtStyles.gd").ids().has(art_style):
             art_style = "sepia"
@@ -78,6 +80,17 @@ func _unhandled_input(event: InputEvent):
             toggle_fullscreen()
             get_viewport().set_input_as_handled()
 
+# A short buzz you feel: the phone's motor on touch screens, a soft rumble
+# on a pad (Xbox pad, Legion Go). strength 0..1 for the pad.
+func buzz(ms: int, strength: float = 0.4):
+    if not vibration:
+        return
+    if PadInput.using_pad:
+        for id in Input.get_connected_joypads():
+            Input.start_joy_vibration(id, strength * 0.6, strength, ms / 1000.0)
+    elif OS.has_feature("mobile"):
+        Input.vibrate_handheld(ms, strength)
+
 func save_settings():
     var config = ConfigFile.new()
     config.set_value("graphics", "brightness", brightness)
@@ -86,6 +99,7 @@ func save_settings():
     config.set_value("display", "window_mode_v2", window_mode_index)
     config.set_value("controls", "aim_assist", aim_assist)
     config.set_value("graphics", "screen_shake", screen_shake)
+    config.set_value("controls", "vibration", vibration)
     config.set_value("graphics", "art_style", art_style)
     config.save(config_path)
 
