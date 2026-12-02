@@ -675,7 +675,7 @@ func _physics_tick(delta: float):
 	if hit_flash_timer > 0:
 		hit_flash_timer -= delta
 	else:
-		$Sprite2D.modulate = base_tint
+		$Sprite2D.modulate = base_tint * Color(1, 1, 1, 0.55) if (in_cover != null or lurk_settled) else base_tint # hidden in growth: faded
 	update_health_bar(delta)
 	if elder_ring:
 		elder_ring.visible = not is_burrowed()
