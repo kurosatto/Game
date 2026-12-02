@@ -1948,7 +1948,14 @@ func die():
 
 	HitFX.kill_marks(get_parent(), global_position, species_burst_color(), body_material(), $CollisionShape2D.shape.radius * absf(scale.x))
 	kill_effects()
-	spawn_corpse()
+	# Small prey caught up close goes down whole: pulled into your mouth
+	if enemy_type == "skittish" and player and is_instance_valid(player) and player.global_position.distance_to(global_position) < GULP_REACH:
+		spawn_corpse(player)
+		var pb = player.get("body_art")
+		if pb and is_instance_valid(pb) and pb.has_method("on_attack"):
+			pb.on_attack()
+	else:
+		spawn_corpse()
 	leave_carcass()
 	enemy_died.emit()
 	queue_free()
@@ -1964,7 +1971,10 @@ func leave_carcass():
 
 # The body stays a beat: it jolts, curls on its side and sinks into the ink,
 # instead of vanishing on the frame it dies
-func spawn_corpse():
+const GULP_REACH := 170.0
+
+# into: a hunter (or you) it is swallowed by: the body is drawn into its jaws
+func spawn_corpse(into: Node2D = null):
 	var spr: Sprite2D = $Sprite2D
 	if spr.texture == null or not spr.visible or get_parent() == null:
 		return
@@ -1988,6 +1998,20 @@ func spawn_corpse():
 	mat.set_shader_parameter("waves", motion.get("waves", 1.0))
 	mat.set_shader_parameter("wphase", gait_phase)
 	c.material = mat
+	if into and is_instance_valid(into):
+		# Gulped: a flash, then it slides in, shrinking, and is gone
+		var start = c.global_position
+		var s0 = c.scale
+		var gw = c.create_tween().set_parallel(true)
+		gw.tween_method(func(v): mat.set_shader_parameter("flash", v), 0.9, 0.0, 0.1)
+		var pull = func(t: float):
+			if is_instance_valid(into):
+				c.global_position = start.lerp(into.global_position, t * t)
+			c.scale = s0 * lerp(1.0, 0.15, t)
+			c.modulate.a = 1.0 - t * 0.5
+		gw.tween_method(pull, 0.0, 1.0, 0.24)
+		gw.chain().tween_callback(c.queue_free)
+		return
 	var side = 1.0 if randf() < 0.5 else -1.0
 	var tw = c.create_tween().set_parallel(true)
 	tw.tween_method(func(v): mat.set_shader_parameter("flash", v), 0.9, 0.0, 0.14)
@@ -2392,6 +2416,6 @@ func eaten_by(hunter: Node2D):
 	spawn_death_particles()
 	HitFX.kill_marks(get_parent(), global_position, species_burst_color(), body_material(), $CollisionShape2D.shape.radius * absf(scale.x))
 	# Dragged into the hunter's jaws as it goes limp
-	spawn_corpse()
+	spawn_corpse(hunter)
 	enemy_died.emit()
 	queue_free()
