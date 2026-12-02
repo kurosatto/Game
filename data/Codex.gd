@@ -107,6 +107,32 @@ static func note_trace(id: String) -> bool:
     config.save(SAVE_PATH)
     return true
 
+# ---- Behaviours ----
+# Every behaviour (data/Behaviours.gd) seen in any run, for the BEHAVIOURS page
+static var _behaviours: Array = []
+static var _behaviours_loaded := false
+
+static func load_behaviours() -> Array:
+    if not _behaviours_loaded:
+        var config = ConfigFile.new()
+        if config.load(SAVE_PATH) == OK:
+            _behaviours = config.get_value("fossils", "behaviours", [])
+        _behaviours_loaded = true
+    return _behaviours
+
+static func note_behaviour(id: String) -> bool:
+    if load_behaviours().has(id):
+        return false
+    _behaviours.append(id)
+    var tree = Engine.get_main_loop()
+    if tree and tree.get_script() != null:
+        return true # tools/*.gd runs: remember for this run only
+    var config = ConfigFile.new()
+    config.load(SAVE_PATH)
+    config.set_value("fossils", "behaviours", _behaviours)
+    config.save(SAVE_PATH)
+    return true
+
 # ---- Food web ----
 # Every hunt the player has watched ("Pred>Prey", data/FoodWeb.gd), across
 # runs. The fossil record lists them under each animal.

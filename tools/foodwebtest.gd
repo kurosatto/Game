@@ -21,7 +21,7 @@ func _initialize():
 	for e in get_nodes_in_group("enemies"):
 		e.queue_free()
 	# Clear the floor of scenery so chases are not about walls
-	for o in get_nodes_in_group("obstacles"):
+	for o in get_nodes_in_group("obstacles") + get_nodes_in_group("covers"):
 		o.queue_free()
 	await hold(p, room, Vector2(-1400, -1400), 5)
 	# Every link names real era animals
@@ -103,7 +103,7 @@ func test_hunt(room, p, hunter: String, prey: String) -> float:
 	var eaten := false
 	var chased := false
 	var fled := false
-	while frames < 60 * 30:
+	while frames < 60 * 40: # slow amphibians like Cacops need the time
 		await hold(p, room, Vector2(-1400, -1400), 1)
 		frames += 1
 		if is_instance_valid(h) and h.hunt_target != null:

@@ -269,6 +269,7 @@ func generate_floor():
     
     if floor_number == 1:
         specials_seen = []
+        behaviours_seen = {}
     if Endgame.gauntlet():
         # FOSSIL GAUNTLET: each era is its boss and nothing else; healed
         # for every fight (data/Endgame.gd)
@@ -301,6 +302,8 @@ func generate_floor():
         complete_challenge("ordovician")
 
 var specials_seen: Array = [] # special room kinds dealt this run (LevelGenerator)
+var behaviours_seen: Dictionary = {} # data/Behaviours.gd ids shown this run
+var behaviour_quiet_until: int = 0
 
 func load_room(grid_pos: Vector2i):
     hud.hide_boss_health()
@@ -619,10 +622,30 @@ func note_new_hunt(hunter: String, prey: String, pos: Vector2):
     pos.y = clamp(pos.y, o.y + 220.0, o.y + 1000.0)
     player.popup_text(pos + Vector2(0, -40), text, Color(0.98, 0.76, 0.38))
 
+# The first time this run you see a real behaviour (data/Behaviours.gd):
+# a small tag, and the fact in the field journal. Only if it happened where
+# you could see it.
+func note_behaviour(id: String, where: Vector2 = Vector2.INF):
+    if behaviours_seen.has(id) or player == null or not is_instance_valid(player):
+        return
+    if where != Vector2.INF and where.distance_to(player.global_position) > 820.0:
+        return
+    # One at a time, so a burst of new sights doesn't stack up tags
+    var now = Time.get_ticks_msec()
+    if now < behaviour_quiet_until:
+        return
+    var b = preload("res://data/Behaviours.gd").ALL.get(id, {})
+    if b.is_empty():
+        return
+    behaviour_quiet_until = now + 6000
+    behaviours_seen[id] = true
+    preload("res://data/Codex.gd").note_behaviour(id)
+    hud.show_item_banner(b.title, b.fact, false, 3.0, b.short, preload("res://data/Behaviours.gd").sheet(id))
+
 # An animal sketched from life (rooms/FieldSketch.gd)
-func note_sketch(species: String, fact: String):
+func note_sketch(species: String, fact: String, pic: String = ""):
     tally("sketch")
-    hud.show_item_banner("FIELD SKETCH: " + species.to_upper(), fact, false, 3.0, "You know its weak spots: hits on it land harder this run")
+    hud.show_item_banner("FIELD SKETCH: " + species.to_upper(), fact, false, 3.0, "You know its weak spots: hits on it land harder this run", pic)
 
 # The first time you see a kind of trace being made (rooms/TraceLayer.gd)
 func note_new_trace(id: String):

@@ -68,7 +68,12 @@ func setup(kind: String, f: int):
 		main.get_node("VisionFog").set_vision(3, true)
 	p.max_health = 12
 	p.health = 12
+	# A field sketch made in an earlier test would change the damage numbers
+	if p.get("sketched") != null:
+		p.sketched.clear()
 	await frames(20, Vector2(300, 540))
+	if p.get("sketched") != null:
+		p.sketched.clear()
 	return data
 
 func feature(script_name: String) -> Node:
@@ -78,11 +83,13 @@ func feature(script_name: String) -> Node:
 	return null
 
 func kill_all():
-	for e in room().active_enemies.duplicate():
-		if is_instance_valid(e) and not e.dead:
-			e.enroll_time = 0.0 # a follower's bite can leave a trilobite rolled up
-			e.take_damage(9999.0)
-	await frames(30)
+	# A few passes: a kill can roll others up or bring more in
+	for pass_i in 3:
+		for e in room().active_enemies.duplicate():
+			if is_instance_valid(e) and not e.dead:
+				e.enroll_time = 0.0 # a follower's bite can leave a trilobite rolled up
+				e.take_damage(9999.0)
+		await frames(30)
 
 func doors_closed() -> bool:
 	for d in room().door_nodes:
@@ -103,9 +110,9 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "deal", "run"]
 	for t in tests:
-		if only != "" and t != only:
+		if only != "" and not (t in only.split(",")):
 			continue
 		print("SPECIALTEST --- ", t)
 		await call("t_" + t)
@@ -164,6 +171,10 @@ func t_tar():
 		if f == 5:
 			await snap("02_mud_freed_follows")
 		await kill_all()
+		if not (d.cleared and not main.in_combat()):
+			for le in room().active_enemies:
+				if is_instance_valid(le):
+					print("  left: ", le.fauna_name, " dead=", le.dead, " hp=", le.health, " enroll=", le.enroll_time, " juv=", le.juvenile)
 		check(d.cleared and not main.in_combat(), "mud room clears")
 		main.hud.show_grow_screen()
 		check(main.hud.is_grow_up(), "GROW opens once the room is clear")
@@ -194,7 +205,14 @@ func t_frenzy():
 		await snap("04_frenzy_era%d" % f, f == 2)
 		var els = total(p.elements)
 		await kill_all()
-		await frames(40)
+		# Walk over the spilled orbs to pick them all up
+		var ORB = load("res://BiomassOrb.gd")
+		for i in 120:
+			var orbs = room().get_children().filter(func(c): return c.get_script() == ORB and not c.is_queued_for_deletion())
+			if orbs.is_empty():
+				break
+			p.global_position = orbs[0].global_position
+			await physics_frame
 		var got = total(p.elements) - els
 		check(d.cleared, "frenzy clears when all are eaten")
 		check(got > 1.0, "frenzy is a feast (%.1f units)" % got)
@@ -347,6 +365,29 @@ func t_brachiopods():
 	await frames(10, Vector2(250, 250))
 	var g2 = feature("BrachiopodBed.gd")
 	check(g2 != null and g2.shells[0].eaten, "eaten shells stay eaten on a revisit")
+	# A sea star pries a shut shell open
+	var was_form = p.current_character_id
+	p.current_character_id = "sea_star"
+	var s1 = g2.shells[1]
+	var b1 = room().global_position + s1.pos
+	for i in 30:
+		p.global_position = b1 + Vector2(230 - i * 4.0, 0)
+		p.velocity = Vector2(-400, 0)
+		await physics_frame
+	await frames(int(60 * (g2.PRY_TIME + 0.6)), b1)
+	check(s1.eaten, "a sea star pries a shut shell open and eats it")
+	# A moon snail drills one instead, and names the bore hole
+	p.current_character_id = "moon_snail"
+	var s2 = g2.shells[2]
+	var b2 = room().global_position + s2.pos
+	for i in 30:
+		p.global_position = b2 + Vector2(230 - i * 4.0, 0)
+		p.velocity = Vector2(-400, 0)
+		await physics_frame
+	await frames(int(60 * (g2.PRY_TIME * 1.3 + 0.6)), b2)
+	check(s2.eaten and s2.get("drilled", false), "a moon snail drills a shut shell and eats it")
+	check(preload("res://data/Codex.gd").load_traces().has("oichnus"), "drilling names Oichnus")
+	p.current_character_id = was_form
 	preload("res://data/Worlds.gd").sea = false
 
 func t_current():
@@ -416,6 +457,81 @@ func t_cupreef():
 	await frames(10, Vector2(250, 250))
 	var g2 = feature("CupReef.gd")
 	check(g2 != null and g2.hiders.size() == 5, "one fewer on a revisit (%d)" % (g2.hiders.size() if g2 else -1))
+
+func t_dunes():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("dunes", 5)
+	check(main.in_combat(), "the dune sea is a fight")
+	var dn = feature("Dunes.gd")
+	check(dn != null and dn.crests.size() == 3, "three dune ridges")
+	for e in room().active_enemies:
+		e.stun_timer = 99.0
+	var c = dn.crests[1]
+	var start = dn.global_position + c[7] + Vector2(dn.wind * 30.0, 0.0)
+	p.global_position = start
+	p.velocity = Vector2.ZERO
+	dn.next_gust = 99.0
+	for i in 20:
+		p.health = max(p.health, 2)
+		await physics_frame
+	var slid = (p.global_position.x - start.x) * dn.wind
+	check(slid > 15.0, "the slip face slides you downwind (%.0f px)" % slid)
+	main.behaviour_quiet_until = 0
+	dn.next_gust = 0.0
+	await frames(3, Vector2(300, 540))
+	check(dn.gusting() and p.cover_time > 0.0, "a gust of sand hides you")
+	check(main.behaviours_seen.has("sandstorm"), "blowing sand goes in the journal")
+	await frames(20, Vector2(300, 540))
+	dn.gust = 1.3
+	await frames(2, Vector2(300, 540))
+	await snap("dunes_gust")
+	dn.gust = 0.0
+	dn.next_gust = 99.0
+	await frames(3, Vector2(300, 540))
+	await snap("dunes")
+
+func t_baitball():
+	for f in [3, 5]:
+		preload("res://data/Worlds.gd").sea = f == 5
+		var d = await setup("baitball", f)
+		check(not main.in_combat(), "bait ball room has open doors (floor %d)" % f)
+		var fish = room().get_children().filter(func(c): return c.get("mill_centre") != null and c.mill_centre != Vector2.INF)
+		check(fish.size() >= 14, "a shoal of %d in the ball" % fish.size())
+		var hunters = room().get_children().filter(func(c): return c.is_in_group("enemies") and c.has_method("is_hunter") and c.is_hunter())
+		check(hunters.size() == 1, "a hunter works the ball (%d)" % hunters.size())
+		# Calm, they circle the middle all one way
+		var centre: Vector2 = fish[0].mill_centre
+		var a0 := 0.0
+		var a1 := 0.0
+		for e in fish: a0 += (e.global_position - centre).angle()
+		await frames(40, Vector2(200, 950))
+		var turned := 0
+		var near := 0
+		for e in fish:
+			if not is_instance_valid(e) or e.dead:
+				continue
+			var off = e.global_position - centre
+			if off.length() < 320.0:
+				near += 1
+			var v = e.velocity
+			if v.length() > 5.0 and absf(off.normalized().cross(v.normalized())) > 0.5:
+				turned += 1
+		check(near >= fish.size() * 0.6, "the ball holds together round its middle (%d of %d)" % [near, fish.size()])
+		check(turned >= fish.size() * 0.4, "the fish circle the middle (%d moving round)" % turned)
+		await snap("23_baitball_floor%d" % f, true)
+		var spread0 := 0.0
+		for e in fish: spread0 += e.global_position.distance_to(centre)
+		await frames(20, centre)
+		var spread1 := 0.0
+		for e in fish:
+			if is_instance_valid(e): spread1 += e.global_position.distance_to(centre)
+		check(spread1 > spread0 * 1.15, "charge in and the ball bursts (%.0f -> %.0f)" % [spread0, spread1])
+		await snap("23_baitball_burst_floor%d" % f)
+		var left = int(d.special_state.fish)
+		fish[0].take_damage(9999.0)
+		await frames(5, Vector2(200, 950))
+		check(int(d.special_state.fish) == left - 1, "a caught fish stays caught")
+	preload("res://data/Worlds.gd").sea = false
 
 func t_procession():
 	var d = await setup("procession", 3)
@@ -685,7 +801,8 @@ func t_deal():
 	var SR = preload("res://data/SpecialRooms.gd")
 	var seen := {}
 	var W = preload("res://data/Worlds.gd")
-	for run in 20:
+	# Enough runs that one-era kinds (DUNE SEA, CUP REEF...) turn up too
+	for run in 60:
 		# Half the runs take the sea world on floors 4 and 5
 		W.sea = run % 2 == 1
 		for f in range(1, 6):

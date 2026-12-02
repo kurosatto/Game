@@ -58,6 +58,7 @@ func _process(delta: float):
 			push = max(push, 0.5)
 		player.cover_time = 0.15
 		want_fade = 0.62
+		_platyceras(delta)
 		if inside >= LOSE_AFTER and int((inside - LOSE_AFTER) / LOSE_EVERY) != int((inside - delta - LOSE_AFTER) / LOSE_EVERY) \
 				or (inside >= LOSE_AFTER and inside - delta < LOSE_AFTER):
 			for e in get_tree().get_nodes_in_group("enemies"):
@@ -71,6 +72,35 @@ func _process(delta: float):
 			break
 	fade = lerp(fade, want_fade, 1.0 - exp(-delta * 8.0))
 	queue_redraw()
+
+# Platyceratid snails sat on the cup of a sea lily, right over its anus,
+# and lived on what came out, for years at a time: fossil crinoids are found
+# with the snail still in place, Ordovician to Permian. A sea snail resting
+# in a sea-lily patch does the same and picks up a little phosphorus.
+const SNAIL_EVERY := 2.5
+const SNAIL_MAX := 3
+var snail_t: float = 0.0
+var snail_taken: int = 0
+
+func _platyceras(delta: float):
+	if snail_taken >= SNAIL_MAX or not preload("res://data/Worlds.gd").era(floor_num) in [3, 6]:
+		return
+	if player.velocity.length() > 60.0 or not player.has_method("is_snail") or not player.is_snail():
+		snail_t = 0.0
+		return
+	snail_t += delta
+	if snail_t < SNAIL_EVERY:
+		return
+	snail_t = 0.0
+	snail_taken += 1
+	var orb = load("res://BiomassOrb.gd").new()
+	orb.value = 0.05
+	orb.element = "P"
+	orb.position = get_parent().to_local(player.global_position) + Vector2.from_angle(randf() * TAU) * 24.0
+	get_parent().add_child(orb)
+	var m = get_tree().get_first_node_in_group("main")
+	if m and m.has_method("note_behaviour"):
+		m.note_behaviour("platyceras", player.global_position)
 
 func _draw():
 	pen.begin(self)

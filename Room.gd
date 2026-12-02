@@ -136,6 +136,9 @@ func setup_room(data, floor_number: int):
         spawn_hazards(floor_number)
         spawn_covers(floor_number)
         spawn_prey_swarm(floor_number)
+        spawn_cloudina(floor_number)
+        spawn_egg_cases(floor_number)
+        spawn_migration(floor_number)
 
     # 8. Restore or Initialize Contents based on Persistence State
     if room_data.has_initialized_contents:
@@ -925,6 +928,29 @@ func spawn_tactical_enemies(layout: Dictionary, floor_number: int):
                 n -= 1
 
     maybe_promote_elder(floor_number)
+    maybe_add_juveniles(floor_number)
+
+# Young ones: in some fight rooms a grown animal has a couple of its young
+# trailing it, smaller and weaker (Enemy.make_juvenile). Many Palaeozoic
+# animals are known from every growth stage, trilobites above all.
+const JUVENILE_CHANCE := 0.25
+
+func maybe_add_juveniles(floor_number: int):
+    if randf() > JUVENILE_CHANCE:
+        return
+    var picks = active_enemies.filter(func(e): return is_instance_valid(e) and not e.elder and e.enemy_type not in ["swarm", "frond", "colony", "skittish"] and not e.is_boss())
+    if picks.is_empty():
+        return
+    var parent = picks.pick_random()
+    var type = parent.enemy_type + ("@" + parent.species_name if parent.species_name != "" else "")
+    for i in 2:
+        var before = active_enemies.size()
+        spawn_enemy(free_spot(parent.position + Vector2.from_angle(randf() * TAU) * 70.0, 30.0), type, floor_number)
+        if active_enemies.size() > before:
+            var y = active_enemies.back()
+            y.make_juvenile()
+            y.young_of = parent
+            y.young_offset = Vector2.from_angle(PI * 0.75 + i * PI * 0.5) * 60.0
 
 # A scattering of small prey in some fight rooms: the era's swarming animal
 # (SpecialRooms.FRENZY), harmless and quick to bolt when you come near, a
@@ -960,6 +986,105 @@ func spawn_prey_swarm(floor_number: int):
         e.health = e.max_health
         e.set_meta("swarm_prey", true)
         e.enemy_died.connect(func(): st["swarm"] = max(0, int(st.get("swarm", 0)) - 1))
+
+# A crowd on the move: now and then a column of the era's travelling
+# animals crosses the basin, in one side and out the other, never stopping
+# to fight: shoals at sea, a millipede march in the coal swamp, a herd of
+# Lystrosaurus on the Permian plain. Harmless, and gone once it has passed,
+# so it is there to chase while it lasts. Once per room.
+const MIGRANTS = {2: "Waptia", 3: "Sacabambaspis", 4: "Euphoberia", 5: "Lystrosaurus", 6: "Goniatites", 7: "Waagenoceras"}
+const MIGRATION_CHANCE := 0.3
+
+func spawn_migration(floor_number: int):
+    var era = preload("res://data/Worlds.gd").era(floor_number)
+    if not MIGRANTS.has(era):
+        return
+    var st: Dictionary = room_data.special_state
+    if not st.has("migration"):
+        var rng = RandomNumberGenerator.new()
+        rng.seed = int(room_data.grid_pos.x * 6151 + room_data.grid_pos.y * 2879 + floor_number * 101)
+        st["migration"] = rng.randf() < MIGRATION_CHANCE and int(st.get("swarm", 0)) <= 0
+        st["migration_dir"] = 1.0 if rng.randf() < 0.5 else -1.0
+        st["migration_y"] = rng.randf_range(330.0, 750.0)
+    if not st.migration:
+        return
+    st["migration"] = false # it passes once
+    var dir: float = st.migration_dir
+    var area = interior_rect(70.0)
+    var x0 = area.position.x if dir > 0.0 else area.end.x
+    var x1 = area.end.x if dir > 0.0 else area.position.x
+    var y: float = st.migration_y
+    var n = 12
+    for i in n:
+        # A loose column, strung out behind the leaders
+        var at = Vector2(x0 - dir * (i / 3) * 70.0, y + ((i % 3) - 1) * 55.0 + randf_range(-15.0, 15.0))
+        at.x = clampf(at.x, area.position.x, area.end.x)
+        spawn_enemy(free_spot(at, 26.0), "skittish@" + MIGRANTS[era], floor_number)
+        var e = active_enemies.back()
+        active_enemies.erase(e)
+        e.damage = 0
+        e.speed *= 0.75
+        e.max_health = 2.0 + floor_number * 0.6
+        e.health = e.max_health
+        e.migrate_to = global_position + Vector2(x1, y)
+        e.worth_override = 1.6 # a crowd of small ones, like the frenzy
+        e.set_meta("migrant", true)
+
+# Ediacaran fight rooms: some hold a thicket of Cloudina tubes to bore into
+# (rooms/Cloudina.gd), placed on open floor away from the doors
+const CLOUDINA_CHANCE := 0.45
+
+func spawn_cloudina(floor_number: int):
+    if preload("res://data/Worlds.gd").era(floor_number) != 1:
+        return
+    var st: Dictionary = room_data.special_state
+    if not st.has("cloudina"):
+        var rng = RandomNumberGenerator.new()
+        rng.seed = int(room_data.grid_pos.x * 4271 + room_data.grid_pos.y * 9157 + floor_number * 17)
+        st["cloudina"] = {}
+        if rng.randf() < CLOUDINA_CHANCE:
+            var area = interior_rect(160.0)
+            for attempt in 30:
+                var pos = Vector2(rng.randf_range(area.position.x, area.end.x), rng.randf_range(area.position.y, area.end.y))
+                if spot_is_free(pos, 110.0) and pos.distance_to(Vector2(960, 540)) > 160.0 \
+                        and pos.distance_to(Vector2(960, 128)) > 260.0 and pos.distance_to(Vector2(960, 952)) > 260.0:
+                    st["cloudina"] = {"pos": pos, "tubes": preload("res://rooms/Cloudina.gd").roll(rng)}
+                    break
+    var c: Dictionary = st["cloudina"]
+    if c.is_empty():
+        return
+    var node = preload("res://rooms/Cloudina.gd").new()
+    node.position = c.pos
+    node.state = c
+    add_child(node)
+
+# Sea worlds: a cluster of Palaeoxyris shark egg cases on a plant stem
+# (rooms/EggCases.gd) in some fight rooms
+const EGG_CASE_CHANCE := 0.35
+
+func spawn_egg_cases(floor_number: int):
+    if not preload("res://data/Worlds.gd").era(floor_number) in [6, 7]:
+        return
+    var st: Dictionary = room_data.special_state
+    if not st.has("egg_cases"):
+        var rng = RandomNumberGenerator.new()
+        rng.seed = int(room_data.grid_pos.x * 5113 + room_data.grid_pos.y * 7703 + floor_number * 29)
+        st["egg_cases"] = {}
+        if rng.randf() < EGG_CASE_CHANCE:
+            var area = interior_rect(160.0)
+            for attempt in 30:
+                var pos = Vector2(rng.randf_range(area.position.x, area.end.x), rng.randf_range(area.position.y, area.end.y))
+                if spot_is_free(pos, 100.0) and pos.distance_to(Vector2(960, 540)) > 160.0 \
+                        and pos.distance_to(Vector2(960, 128)) > 260.0 and pos.distance_to(Vector2(960, 952)) > 260.0:
+                    st["egg_cases"] = {"pos": pos, "caps": preload("res://rooms/EggCases.gd").roll(rng)}
+                    break
+    var c: Dictionary = st["egg_cases"]
+    if c.is_empty():
+        return
+    var node = preload("res://rooms/EggCases.gd").new()
+    node.position = c.pos
+    node.state = c
+    add_child(node)
 
 # From the second era on, a fight room may hold one big old animal
 # (Enemy.make_elder): tougher, circled in ink, and it always leaves a pickup
@@ -1050,6 +1175,30 @@ func spawn_boss(floor_number: int):
     boss.enemy_died.connect(_on_enemy_died.bind(boss))
 
     get_parent().register_boss(boss)
+    spawn_boss_prey(floor_number)
+
+# A few small animals are caught in the boss's room and run from it
+# (Enemy.process_skittish); the boss eats any that blunder into it
+# (BossBase.snap_prey). They are a meal for you too, and not part of the fight.
+const BOSS_PREY := 7
+
+func spawn_boss_prey(floor_number: int):
+    if room_data.special_state.get("boss_prey_done", false):
+        return
+    room_data.special_state["boss_prey_done"] = true
+    var era = preload("res://data/Worlds.gd").era(floor_number)
+    var info = preload("res://data/SpecialRooms.gd").FRENZY.get(era, {})
+    if info.is_empty():
+        return
+    # Off to one side, between you and the giant
+    var centre = Vector2(960, 540) + Vector2(entry_dir).orthogonal() * Vector2(360.0, 250.0)
+    for i in BOSS_PREY:
+        var at = free_spot(centre + Vector2.from_angle(TAU * i / BOSS_PREY) * randf_range(40.0, 120.0), 24.0)
+        spawn_enemy(at, "skittish@" + info.species, floor_number)
+        var e = active_enemies.back()
+        active_enemies.erase(e)
+        e.damage = 0
+        e.worth_override = 1.2
 
 # FOSSIL GAUNTLET: each boss leaves an item, clear of the trapdoor
 const GAUNTLET_PRIZE_AT := Vector2(960, 300)

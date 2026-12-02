@@ -42,6 +42,9 @@ func hold(p, room, pos: Vector2, frames: int):
 		await physics_frame
 
 func test_type(room, p, floor_num: int, type: String, f: Dictionary):
+	# Hiding growth would make them lose track of you mid-test
+	for c in get_nodes_in_group("covers"):
+		c.queue_free()
 	room.spawn_enemy(Vector2(1300, 380), type, floor_num)
 	room.spawn_enemy(Vector2(1380, 640), type, floor_num)
 	var foes = get_nodes_in_group("enemies").filter(func(e): return e.enemy_type == type and not e.is_queued_for_deletion())
@@ -76,6 +79,8 @@ func test_type(room, p, floor_num: int, type: String, f: Dictionary):
 	var kin_dist = a.global_position.distance_to(b.global_position)
 	var kin_mood = b.mood
 	if kin_dist < 360.0:
+		if b.mood != "hostile":
+			print("  kin: mood=", b.mood, " alert=", b.alert_timer, " cover=", b.in_cover, " dist=", kin_dist, " hp=", b.health, "/", b.max_health, " fleeing=", b.get("flee_timer"))
 		check(b.mood == "hostile", "%s alarms kin" % f.name)
 	# Leave them alone (out of the room's reach) and see who gives up
 	var gave_up = false

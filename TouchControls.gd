@@ -94,7 +94,7 @@ func _connect_player_haptics():
 
 func _on_player_health_changed(health, _max_health):
     if last_health >= 0 and health < last_health:
-        Input.vibrate_handheld(40)
+        SettingsManager.buzz(40, 0.8)
     last_health = health
 
 func _input(event: InputEvent):
