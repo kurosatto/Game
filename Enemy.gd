@@ -1510,7 +1510,7 @@ func process_skittish(delta: float):
 		if away.length() < 220.0 and shoal_mates.size() >= 2 and "shoal_time" in player:
 			player.shoal_time = 0.2
 			note_behaviour("kin")
-		away = away.normalized() * 99999.0
+		away = (away.normalized() if away.length() > 1.0 else Vector2.RIGHT) * 99999.0
 	var h = chasing_hunter(300.0)
 	if h and flee_timer <= 0:
 		# A hunter is closer to worry about than you
