@@ -403,6 +403,17 @@ func _initialize():
 		tris[0].health = 50.0
 		tris[0].take_damage(1.0)
 		check(tris[1].is_enrolled(), "hit one and its neighbour rolls up too")
+	# Young ones: smaller, weaker, worth less
+	var had11 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1500, 500), "pacer@Sanctacaris", 2)
+	var adult = get_nodes_in_group("enemies").filter(func(e): return not had11.has(e))[0]
+	var had12 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1560, 560), "pacer@Sanctacaris", 2)
+	var young = get_nodes_in_group("enemies").filter(func(e): return not had12.has(e))[0]
+	young.make_juvenile()
+	check(young.base_scale < adult.base_scale * 0.7 and young.max_health < adult.max_health * 0.5 and young.kill_worth() < adult.kill_worth(), "a young one is smaller, weaker and worth less")
+	adult.queue_free()
+	young.queue_free()
 	# Warning taste: bite a millipede once and its kind leaves you alone
 	var was_form3 = p.current_character_id
 	p.current_character_id = "millipede"

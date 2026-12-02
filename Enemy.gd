@@ -517,6 +517,20 @@ func make_elder():
 	add_child(elder_ring)
 	move_child(elder_ring, 0) # under the animal
 
+var juvenile: bool = false
+
+func make_juvenile():
+	if elder or juvenile or is_boss():
+		return
+	juvenile = true
+	max_health *= 0.4
+	health = max_health
+	base_scale *= 0.62
+	$Sprite2D.scale = Vector2(base_scale, base_scale)
+	$CollisionShape2D.shape.radius *= 0.62
+	speed *= 1.1
+	worth_override = kill_worth() * 0.5
+
 func draw_elder_ring():
 	var r = $CollisionShape2D.shape.radius + 12.0
 	var ink = Color(0.24, 0.15, 0.08, 0.75)
@@ -2074,6 +2088,8 @@ func die():
 	dead = true
 	SoundManager.play_kill(body_material(), is_boss())
 	SettingsManager.buzz(14, 0.3) # a tick you feel for each catch
+	if juvenile:
+		note_behaviour("juvenile")
 	if not is_boss():
 		drop_biomass()
 		if player and is_instance_valid(player) and "kills" in player:

@@ -928,6 +928,26 @@ func spawn_tactical_enemies(layout: Dictionary, floor_number: int):
                 n -= 1
 
     maybe_promote_elder(floor_number)
+    maybe_add_juveniles(floor_number)
+
+# Young ones: in some fight rooms a grown animal has a couple of its young
+# trailing it, smaller and weaker (Enemy.make_juvenile). Many Palaeozoic
+# animals are known from every growth stage, trilobites above all.
+const JUVENILE_CHANCE := 0.25
+
+func maybe_add_juveniles(floor_number: int):
+    if randf() > JUVENILE_CHANCE:
+        return
+    var picks = active_enemies.filter(func(e): return is_instance_valid(e) and not e.elder and e.enemy_type not in ["swarm", "frond", "colony", "skittish"] and not e.is_boss())
+    if picks.is_empty():
+        return
+    var parent = picks.pick_random()
+    var type = parent.enemy_type + ("@" + parent.species_name if parent.species_name != "" else "")
+    for i in 2:
+        var before = active_enemies.size()
+        spawn_enemy(free_spot(parent.position + Vector2.from_angle(randf() * TAU) * 70.0, 30.0), type, floor_number)
+        if active_enemies.size() > before:
+            active_enemies.back().make_juvenile()
 
 # A scattering of small prey in some fight rooms: the era's swarming animal
 # (SpecialRooms.FRENZY), harmless and quick to bolt when you come near, a
