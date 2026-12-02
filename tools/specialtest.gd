@@ -464,6 +464,9 @@ func t_dunes():
 	check(dn.gusting() and p.cover_time > 0.0, "a gust of sand hides you")
 	check(main.behaviours_seen.has("sandstorm"), "blowing sand goes in the journal")
 	await frames(20, Vector2(300, 540))
+	dn.gust = 1.3
+	await frames(2, Vector2(300, 540))
+	await snap("dunes_gust")
 	dn.gust = 0.0
 	dn.next_gust = 99.0
 	await frames(3, Vector2(300, 540))

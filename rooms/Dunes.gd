@@ -121,8 +121,11 @@ func _physics_process(delta: float):
 	queue_redraw()
 
 func _draw():
-	pen.begin(self)
 	var g = clamp(min(gust, GUST_TIME - gust) / 0.6, 0.0, 1.0) if gusting() else 0.0
+	if gusting():
+		# Blowing sand: a pale wash over the ground, under the dunes' ink
+		draw_colored_polygon(PackedVector2Array([area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)]), Color(0.86, 0.76, 0.55, 0.12 * g))
+	pen.begin(self)
 	for c in crests:
 		var n: int = c.size()
 		# Stoss side: a gentle slope of wind ripples, upwind of the crest
@@ -155,9 +158,6 @@ func _draw():
 	for s in streaks:
 		var p: Vector2 = s[0] + Vector2(0.0, sin(s[2]) * 4.0)
 		var len = s[1] * (1.6 if gusting() else 0.6)
-		pen.draw_line(p, p - Vector2(wind * len, 0.0), Color(INK, 0.18 + 0.4 * g), 1.4 + 1.2 * g, true)
-	if gusting():
-		# Blowing sand: a pale wash over the room
-		pen.draw_colored_polygon(PackedVector2Array([area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)]), Color(0.86, 0.76, 0.55, 0.22 * g))
+		pen.draw_line(p, p - Vector2(wind * len, 0.0), Color(INK, 0.25 + 0.45 * g), 1.6 + 1.4 * g, true)
 	pen.flush()
 
