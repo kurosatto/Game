@@ -1265,6 +1265,7 @@ var was_fleeing: bool = false
 var in_cover: Node2D = null # a growth patch it has dived into (Cover.gd)
 var cover_cd: float = 0.0
 var cover_goal: Node2D = null # the patch it is running for
+var heartbeat_t: float = 0.0
 var scavenge: Node2D = null # a carcass it is going to or picking at
 var scav_scan: float = 0.0
 var migrate_time: float = 0.0
@@ -1451,6 +1452,13 @@ func process_in_cover(delta: float) -> bool:
 		hunt_target_lost_by(h)
 	velocity = Vector2.ZERO
 	flee_pace(delta, false)
+	# Electroreception: a shark or chimaera feels the hidden heart beating
+	if player.get("sense_kind") == "Electroreception" and global_position.distance_to(threat) < 600.0:
+		heartbeat_t -= delta
+		if heartbeat_t <= 0.0:
+			heartbeat_t = 0.85
+			HitFX.pop(get_parent(), global_position, Color(0.35, 0.55, 0.75, 0.8), 10.0, 46.0, 0.45)
+			note_behaviour("electro")
 	return true
 
 # A hunter after it loses it in the growth

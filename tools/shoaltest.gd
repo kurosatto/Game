@@ -163,7 +163,12 @@ func _initialize():
 		if hider.in_cover != null:
 			break
 	check(hider.in_cover == cov, "chased, a prey animal dives into the growth and freezes")
-	check(not hider.can_be_caught() and p.aim_assist(Vector2.RIGHT) == Vector2.RIGHT, "hidden: hunters can't catch it, aim assist can't see it")
+	var aim_dir = (hider.global_position - p.global_position).normalized().rotated(0.15)
+	check(not hider.can_be_caught() and p.aim_assist(aim_dir) == aim_dir, "hidden: hunters can't catch it, aim assist can't see it")
+	var was_sense = p.sense_kind
+	p.sense_kind = "Electroreception"
+	check(p.aim_assist(aim_dir) != aim_dir, "a shark feels its heartbeat and can aim at it")
+	p.sense_kind = was_sense
 	if out != "":
 		for i in 3: await process_frame
 		root.get_texture().get_image().save_png(out + "/prey_in_cover.png")
