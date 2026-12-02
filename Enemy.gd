@@ -2060,7 +2060,7 @@ func caught_on_the_wing():
 	if not _hawker_cache[form] or player.velocity.length() < 250.0 or get_parent() == null:
 		return
 	var orb = biomass_orb_script.new()
-	orb.value = preload("res://data/Biominerals.gd").YIELD * 2.0
+	orb.value = preload("res://data/Biominerals.gd").YIELD
 	var els: Array = preload("res://data/Biominerals.gd").fauna_elements(fauna_name)
 	orb.element = els.pick_random() if not els.is_empty() else "P"
 	orb.position = position

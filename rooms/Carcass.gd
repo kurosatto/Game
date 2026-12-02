@@ -13,6 +13,8 @@ extends Node2D
 const PLAYER_BITE := 1.4 # seconds of resting on it per scrap
 var player: Node2D = null
 var bite_t: float = 0.0
+var scraps: int = 0 # taken by you: a few at most, it's not a full meal
+const SCRAPS := 3
 
 const LIFE := 30.0
 const BITES := 10.0 # seconds of nibbling before it's picked clean
@@ -91,7 +93,8 @@ func _draw():
 
 # Resting on the carcass, you eat from it: a scrap every PLAYER_BITE seconds
 func _player_feeds(delta: float):
-	if player == null or not is_instance_valid(player) or player.health <= 0 or not alive():
+	var cap = SCRAPS + (2 if is_carrion_feeder(player) else 0) if player and is_instance_valid(player) else SCRAPS
+	if player == null or not is_instance_valid(player) or player.health <= 0 or not alive() or scraps >= cap:
 		bite_t = 0.0
 		return
 	if player.global_position.distance_to(global_position) > radius + 26.0 or player.velocity.length() > 90.0:
@@ -106,8 +109,9 @@ func _player_feeds(delta: float):
 			m.note_behaviour("carrion_feeder", global_position)
 	if bite_t >= PLAYER_BITE:
 		bite_t = 0.0
+		scraps += 1
 		var orb = load("res://BiomassOrb.gd").new()
-		orb.value = 0.1
+		orb.value = 0.05
 		orb.element = "P" if randf() < 0.7 else "Ca"
 		orb.position = position + Vector2.from_angle(randf() * TAU) * radius * 0.5
 		get_parent().add_child(orb)

@@ -417,6 +417,7 @@ func _baitball():
 		e.max_health = 2.0 + floor_num * 0.6
 		e.health = e.max_health
 		e.mill_centre = room.global_position + centre
+		e.worth_override = 1.6 # a crowd of small ones, like the frenzy
 		e.enemy_died.connect(func(): state["fish"] = max(0, int(state.get("fish", 0)) - 1))
 	# The hunter working the ball (it can turn on you too)
 	if not state.get("hunter_gone", false):

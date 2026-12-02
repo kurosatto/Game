@@ -1003,6 +1003,7 @@ func spawn_migration(floor_number: int):
         e.max_health = 2.0 + floor_number * 0.6
         e.health = e.max_health
         e.migrate_to = global_position + Vector2(x1, y)
+        e.worth_override = 1.6 # a crowd of small ones, like the frenzy
         e.set_meta("migrant", true)
 
 # Ediacaran fight rooms: some hold a thicket of Cloudina tubes to bore into

@@ -74,7 +74,7 @@ func _bore(i: int):
 	var orb_script = load("res://BiomassOrb.gd")
 	for el in ["Ca", "Ca", "P"]:
 		var orb = orb_script.new()
-		orb.value = 0.12
+		orb.value = 0.06
 		orb.element = el
 		orb.position = position + t.pos + Vector2.from_angle(randf() * TAU) * 10.0
 		get_parent().add_child(orb)
