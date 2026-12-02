@@ -45,6 +45,7 @@ func begin(first: bool):
 		"brachiopods": _brachiopods()
 		"current": _current(first)
 		"cupreef": _cupreef()
+		"baitball": _baitball()
 	if first and kind != "ambush":
 		introduce()
 
@@ -395,3 +396,32 @@ func _current(first: bool):
 func _cupreef():
 	peaceful()
 	add_feature("CupReef.gd", {"room": room, "state": state})
+
+# ---- Bait ball: a shoal milling in a tight circle, a hunter working it ----
+const BALL_RADIUS := 150.0
+
+func _baitball():
+	peaceful()
+	var era = preload("res://data/Worlds.gd").era(floor_num)
+	var info = SR.BAITBALL[era if era in SR.BAITBALL else 3]
+	var n = int(state.get("fish", info.count))
+	state["fish"] = n
+	var centre = room.free_spot(Vector2(1040, 520), 80.0)
+	for i in n:
+		var at = room.free_spot(centre + Vector2.from_angle(TAU * i / max(1, n)) * BALL_RADIUS * randf_range(0.7, 1.2), 24.0)
+		room.spawn_enemy(at, "skittish@" + info.species, floor_num)
+		var e = room.active_enemies.back()
+		room.active_enemies.erase(e)
+		e.speed *= 0.6
+		e.damage = 0
+		e.max_health = 2.0 + floor_num * 0.6
+		e.health = e.max_health
+		e.mill_centre = room.global_position + centre
+		e.enemy_died.connect(func(): state["fish"] = max(0, int(state.get("fish", 0)) - 1))
+	# The hunter working the ball (it can turn on you too)
+	if not state.get("hunter_gone", false):
+		room.spawn_enemy(room.free_spot(centre + Vector2(-420, 200), 50.0), info.hunter, floor_num)
+		var h = room.active_enemies.back()
+		room.active_enemies.erase(h)
+		h.hunger_cd = 0.0
+		h.enemy_died.connect(func(): state["hunter_gone"] = true)

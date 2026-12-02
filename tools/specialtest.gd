@@ -103,7 +103,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "deal", "run"]
 	for t in tests:
 		if only != "" and t != only:
 			continue
@@ -416,6 +416,49 @@ func t_cupreef():
 	await frames(10, Vector2(250, 250))
 	var g2 = feature("CupReef.gd")
 	check(g2 != null and g2.hiders.size() == 5, "one fewer on a revisit (%d)" % (g2.hiders.size() if g2 else -1))
+
+func t_baitball():
+	for f in [3, 5]:
+		preload("res://data/Worlds.gd").sea = f == 5
+		var d = await setup("baitball", f)
+		check(not main.in_combat(), "bait ball room has open doors (floor %d)" % f)
+		var fish = room().get_children().filter(func(c): return c.get("mill_centre") != null and c.mill_centre != Vector2.INF)
+		check(fish.size() >= 14, "a shoal of %d in the ball" % fish.size())
+		var hunters = room().get_children().filter(func(c): return c.is_in_group("enemies") and c.has_method("is_hunter") and c.is_hunter())
+		check(hunters.size() == 1, "a hunter works the ball (%d)" % hunters.size())
+		# Calm, they circle the middle all one way
+		var centre: Vector2 = fish[0].mill_centre
+		var a0 := 0.0
+		var a1 := 0.0
+		for e in fish: a0 += (e.global_position - centre).angle()
+		await frames(40, Vector2(200, 950))
+		var turned := 0
+		var near := 0
+		for e in fish:
+			if not is_instance_valid(e) or e.dead:
+				continue
+			var off = e.global_position - centre
+			if off.length() < 320.0:
+				near += 1
+			var v = e.velocity
+			if v.length() > 5.0 and absf(off.normalized().cross(v.normalized())) > 0.5:
+				turned += 1
+		check(near >= fish.size() * 0.6, "the ball holds together round its middle (%d of %d)" % [near, fish.size()])
+		check(turned >= fish.size() * 0.4, "the fish circle the middle (%d moving round)" % turned)
+		await snap("23_baitball_floor%d" % f, true)
+		var spread0 := 0.0
+		for e in fish: spread0 += e.global_position.distance_to(centre)
+		await frames(20, centre)
+		var spread1 := 0.0
+		for e in fish:
+			if is_instance_valid(e): spread1 += e.global_position.distance_to(centre)
+		check(spread1 > spread0 * 1.15, "charge in and the ball bursts (%.0f -> %.0f)" % [spread0, spread1])
+		await snap("23_baitball_burst_floor%d" % f)
+		var left = int(d.special_state.fish)
+		fish[0].take_damage(9999.0)
+		await frames(5, Vector2(200, 950))
+		check(int(d.special_state.fish) == left - 1, "a caught fish stays caught")
+	preload("res://data/Worlds.gd").sea = false
 
 func t_procession():
 	var d = await setup("procession", 3)

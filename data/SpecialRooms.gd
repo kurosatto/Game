@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -45,10 +45,13 @@ const ERAS = {
 	"current": [3],
 	# Archaeocyaths built the first animal reefs, in the early Cambrian
 	"cupreef": [2],
+	# Shoals milling in a ball while a hunter cuts through them: early
+	# jawless fish, the cephalopod shoals of Bear Gulch, Kupferschiefer fish
+	"baitball": [3, 6, 7],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
-const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef"]
+const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball"]
 
 const Worlds = preload("res://data/Worlds.gd")
 
@@ -91,6 +94,7 @@ static func title(kind: String, f: int) -> String:
 		"brachiopods": return "LAMP-SHELL BED"
 		"current": return "STRONG CURRENT"
 		"cupreef": return "CUP REEF"
+		"baitball": return "BAIT BALL"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -137,6 +141,8 @@ static func fact(kind: String, f: int) -> String:
 			if Worlds.era(f) == 6:
 				return "The early Carboniferous is called the Age of Crinoids: sea lilies grew in meadows so thick that whole limestones, like the Burlington Limestone of Iowa, are made almost entirely of their broken stems. Small animals hid among the stalks, and hunters stalked them there."
 			return "Ordovician sea floors grew the first great meadows of sea lilies, crinoids standing on long stalks and combing the current for food with feathery arms. Small animals sheltered among them."
+		"baitball":
+			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
 		"cupreef":
 			return "The first reefs built by animals grew in the early Cambrian, from archaeocyaths: vase-shaped sponges with two porous walls, one inside the other. They thrived for barely 15 million years and then vanished, but in their day small animals sheltered among the cups."
 		"current":
@@ -175,6 +181,7 @@ static func how(kind: String, f: int) -> String:
 		"fire": return "A fire front sweeps the room. Stay ahead of it or dash through."
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
+		"baitball": return "A shoal circles in a tight ball while a hunter picks at it. Charge in to burst it, then chase the strays."
 		"cupreef": return "Little Marrella hide in the cups. Come close and they dart out to another cup: catch them in the open."
 		"current": return "A current sweeps the room and keeps changing direction. Ride it, and catch the drifting graptolites."
 		"brachiopods": return "They feel the water move and snap shut. Creep up, wait for them to open, then lunge."
@@ -195,6 +202,13 @@ const MOLTERS = {
 	6: {"species": "Phillipsia", "count": 7, "fact": "Trilobites were nearly gone by the Carboniferous, but the last ones still gathered to molt, and their shed shells lie heaped in the limestone. A freshly molted arthropod is soft for days."},
 	7: {"species": "Ditomopyge", "count": 7, "fact": "Some of the very last trilobites, gathered to molt in the Permian reefs. They had molted this way for 270 million years, and soon there would be none."},
 	3: {"species": "Isotelus", "count": 6, "fact": "Giant Ordovician trilobites are found packed together in their hundreds, many of them empty moults: they seem to have gathered to molt and mate. A freshly molted arthropod is soft for days, and the shed shell is often eaten for its calcium."},
+}
+
+# A milling shoal and the hunter working it (rooms/SpecialRoom.gd _baitball)
+const BAITBALL = {
+	3: {"species": "Arandaspis", "hunter": "charger@Orthoceras", "count": 16, "fact": "Small fish under attack bunch together and circle as one, so tightly that a hunter can't pick out a single fish to chase. Jawless Arandaspis may have shoaled like this, with the straight-shelled nautiloid Orthoceras among their hunters."},
+	6: {"species": "Syllipsimopodi", "hunter": "fly@Falcatus", "count": 16, "fact": "Squid and their kin circle in tight shoals when hunters come, so that no single one can be singled out. Bear Gulch held both: little Syllipsimopodi and the small shark Falcatus that hunted them."},
+	7: {"species": "Palaeoniscum", "hunter": "fly@Coelacanthus", "count": 18, "fact": "Kupferschiefer slabs hold whole shoals of Palaeoniscum. Small fish under attack circle in a tight ball so no single one can be singled out; hunters like Coelacanthus had to break the ball up first."},
 }
 
 # Small prey that comes in a crowd

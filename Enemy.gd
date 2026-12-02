@@ -1256,11 +1256,13 @@ func process_frond(delta: float):
 const SHOAL_RANGE := 260.0
 const SHOAL_ALERT := 420.0
 const STRAGGLER_ALERT := 300.0
+const BALL_RING := 140.0
 var shoal_mates: Array = []
 var shoal_timer: float = 0.0
 var startle_delay: float = -1.0 # counting down to a passed-on scare
 var startled: float = 0.0 # still running from a scare it was told about
 var was_fleeing: bool = false
+var mill_centre: Vector2 = Vector2.INF # a bait ball's middle: calm, it circles round it
 
 func update_shoal(delta: float):
 	shoal_timer -= delta
@@ -1352,8 +1354,17 @@ func process_skittish(delta: float):
 		wander_timer -= delta
 		if wander_timer <= 0:
 			pick_random_wander()
-		var calm_dir = wander_dir * 0.3 + shoal_steer(0.0) * 0.6
-		velocity = calm_dir.limit_length(1.0) * speed * 0.3 if shoal_mates.size() > 0 else wander_dir * speed * 0.3
+		if mill_centre != Vector2.INF:
+			# Milling: round and round the ball's middle, all one way
+			var off = global_position - mill_centre
+			var r = max(off.length(), 1.0)
+			var tangent = off.orthogonal() / r * -1.0
+			var radial = -off / r * clamp((r - BALL_RING) / 90.0, -1.0, 1.0)
+			var mill_dir = (tangent + radial * 0.8 + shoal_steer(0.0) * 0.35).normalized()
+			velocity = mill_dir * speed * 0.55
+		else:
+			var calm_dir = wander_dir * 0.3 + shoal_steer(0.0) * 0.6
+			velocity = calm_dir.limit_length(1.0) * speed * 0.3 if shoal_mates.size() > 0 else wander_dir * speed * 0.3
 	if move_and_slide() and get_last_slide_collision():
 		var n = get_last_slide_collision().get_normal()
 		wander_dir = n.rotated(PI / 2 * (1.0 if randf() < 0.5 else -1.0)).lerp(n, 0.3).normalized()
