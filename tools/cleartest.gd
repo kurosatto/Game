@@ -40,8 +40,12 @@ func try_room(pos: Vector2i) -> String:
 	p.invincibility_time = 999.0
 	p.global_position = Vector2(960, 540)
 	Engine.time_scale = 3.0
-	for i in 360: await physics_frame
+	for i in 360:
+		p.global_position = Vector2(960, 540) # currents and slip faces can carry you out a door
+		await physics_frame
 	Engine.time_scale = 1.0
+	if not is_instance_valid(room):
+		return "room was replaced while standing still"
 	var notes: Array = []
 	for e in room.active_enemies:
 		if not is_instance_valid(e):
@@ -51,6 +55,8 @@ func try_room(pos: Vector2i) -> String:
 		if not room.interior_rect().grow(4.0).has_point(lp):
 			notes.append("%s outside floor at %s" % [e.enemy_type, lp])
 		for c in room.get_children():
+			if e.enemy_type in ["fly", "swarm"]:
+				break # fliers and tiny swarmers pass over scenery
 			if c is StaticBody2D and c.position.distance_to(lp) < 40.0:
 				notes.append("%s inside obstacle at %s" % [e.enemy_type, lp])
 	# Kill everything, retrying while burrowed / rolled up
