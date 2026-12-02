@@ -103,7 +103,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "deal", "run"]
 	for t in tests:
 		if only != "" and t != only:
 			continue
@@ -439,6 +439,35 @@ func t_cupreef():
 	await frames(10, Vector2(250, 250))
 	var g2 = feature("CupReef.gd")
 	check(g2 != null and g2.hiders.size() == 5, "one fewer on a revisit (%d)" % (g2.hiders.size() if g2 else -1))
+
+func t_dunes():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("dunes", 5)
+	check(main.in_combat(), "the dune sea is a fight")
+	var dn = feature("Dunes.gd")
+	check(dn != null and dn.crests.size() == 3, "three dune ridges")
+	for e in room().active_enemies:
+		e.stun_timer = 99.0
+	var c = dn.crests[1]
+	var start = dn.global_position + c[7] + Vector2(dn.wind * 30.0, 0.0)
+	p.global_position = start
+	p.velocity = Vector2.ZERO
+	dn.next_gust = 99.0
+	for i in 20:
+		p.health = max(p.health, 2)
+		await physics_frame
+	var slid = (p.global_position.x - start.x) * dn.wind
+	check(slid > 15.0, "the slip face slides you downwind (%.0f px)" % slid)
+	main.behaviour_quiet_until = 0
+	dn.next_gust = 0.0
+	await frames(3, Vector2(300, 540))
+	check(dn.gusting() and p.cover_time > 0.0, "a gust of sand hides you")
+	check(main.behaviours_seen.has("sandstorm"), "blowing sand goes in the journal")
+	await frames(20, Vector2(300, 540))
+	dn.gust = 0.0
+	dn.next_gust = 99.0
+	await frames(3, Vector2(300, 540))
+	await snap("dunes")
 
 func t_baitball():
 	for f in [3, 5]:

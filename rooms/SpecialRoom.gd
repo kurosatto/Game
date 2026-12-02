@@ -46,6 +46,7 @@ func begin(first: bool):
 		"current": _current(first)
 		"cupreef": _cupreef()
 		"baitball": _baitball()
+		"dunes": _dunes(first)
 	if first and kind != "ambush":
 		introduce()
 
@@ -396,6 +397,11 @@ func _current(first: bool):
 func _cupreef():
 	peaceful()
 	add_feature("CupReef.gd", {"room": room, "state": state})
+
+# ---- Dune sea: slip faces slide you downwind, gusts of sand hide you ----
+func _dunes(first: bool):
+	fight(first)
+	add_feature("Dunes.gd", {"room": room, "state": state})
 
 # ---- Bait ball: a shoal milling in a tight circle, a hunter working it ----
 const BALL_RADIUS := 150.0
