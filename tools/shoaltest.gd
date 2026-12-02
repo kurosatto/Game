@@ -332,7 +332,7 @@ func _initialize():
 		await physics_frame
 		if lurker.lurk_settled:
 			break
-	check(lurker.lurk_in == lcov and lurker.lurk_settled and lurker.mood == "calm", "a scorpion settles in the growth to wait")
+	check(lurker.lurk_in == lcov and lurker.lurk_settled and lurker.mood == "calm", "a scorpion settles in the growth to wait (mood %s, lurk %s, meals %d, hunger %.1f, carrion %s, pos %s)" % [lurker.mood, lurker.lurk_in, lurker.meals, lurker.hunger_cd, lurker.carrion, lurker.global_position - room.global_position])
 	var had6 = get_nodes_in_group("enemies")
 	room.spawn_enemy(Vector2(1300, 480), "swarm@Archimylacris", 4)
 	var bait = get_nodes_in_group("enemies").filter(func(e): return not had6.has(e))
@@ -348,6 +348,24 @@ func _initialize():
 		if lurker.meals > 0:
 			break
 	check(burst and lurker.lurk_in == null, "prey wanders close and it bursts out (meals %d)" % lurker.meals)
+	# Warning taste: bite a millipede once and its kind leaves you alone
+	var was_form3 = p.current_character_id
+	p.current_character_id = "millipede"
+	var had7 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1500, 700), "pacer@Sanctacaris", 2)
+	var biter = get_nodes_in_group("enemies").filter(func(e): return not had7.has(e))[0]
+	biter.mood = "hostile"
+	biter.taste_player()
+	check(p.avoided_by.has("Sanctacaris") and biter.mood == "calm", "a hunter that bites a millipede spits it out and backs off")
+	biter.notice()
+	check(biter.mood == "calm", "and its kind doesn't come for you again")
+	biter.take_damage(0.5)
+	biter.notice()
+	check(biter.mood != "calm" or biter.health < biter.max_health, "hurt it first and it fights back")
+	p.current_character_id = "jawless_fish"
+	check(not p.is_distasteful(), "a plain fish is no warning to anyone")
+	p.current_character_id = was_form3
+	p.avoided_by.clear()
 	check(main.behaviours_seen.size() >= 1 and main.hud.journal.any(func(j): return main.behaviours_seen.keys().any(func(k): return preload("res://data/Behaviours.gd").ALL[k].title == j[0])), "seen behaviours go in the field journal (%s)" % str(main.behaviours_seen.keys()))
 	print("SHOAL DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

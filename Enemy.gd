@@ -834,6 +834,8 @@ func idle_face_offset() -> float:
 func notice(delay: float = 0.0):
 	if mood != "calm":
 		return
+	if avoids_player() and health >= max_health:
+		return
 	mood = "alert"
 	alert_timer = notice_time + delay
 	if delay <= 0.0:
@@ -1771,6 +1773,30 @@ func check_contact_damage():
 		return
 	if player.touched_by(self):
 		player.take_damage(damage, killer_name())
+		taste_player()
+
+# Warning colours (aposematism): bite a millipede, a nudibranch or a sea
+# hare and you get a mouthful of poison. The animal spits it out, reels,
+# and its whole kind remembers for the rest of the run: they leave you
+# alone unless you hurt them first.
+func taste_player():
+	if dead or is_boss() or fauna_name == "" or not player.has_method("is_distasteful") or not player.is_distasteful():
+		return
+	player.avoided_by[fauna_name] = true
+	apply_stun(1.2)
+	mood = "calm"
+	calm_timer = 0.0
+	idle_timer = 0.0
+	home_pos = global_position + (global_position - player.global_position).normalized() * 160.0
+	show_mood("✗", Color(0.7, 0.9, 0.4))
+	player.popup_text(global_position, "SPAT OUT", Color(0.75, 0.95, 0.45))
+	note_behaviour("aposematism")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e != self and e.get("fauna_name") == fauna_name and e.get("mood") == "hostile" and e.health >= e.max_health and e.has_method("lose_track"):
+			e.lose_track()
+
+func avoids_player() -> bool:
+	return player != null and is_instance_valid(player) and player.get("avoided_by") != null and player.avoided_by.has(fauna_name)
 
 # ── Where this animal is drawn (ArtShape.gd) ──
 const ArtShape = preload("res://ArtShape.gd")

@@ -658,6 +658,18 @@ func spawn_escape_ring(radius: float, col: Color):
 # a shell or behind ink.
 # Seconds left hidden in a patch of growth (Cover.gd refreshes it)
 var cover_time: float = 0.0
+# Species that bit you and learned you taste foul (Enemy.taste_player)
+var avoided_by: Dictionary = {}
+const DISTASTEFUL = ["millipede", "nudibranch", "sea_slug_line"]
+var _distasteful_form: String = "?"
+var _distasteful: bool = false
+
+func is_distasteful() -> bool:
+    if _distasteful_form != current_character_id:
+        _distasteful_form = current_character_id
+        var line: Array = preload("res://data/Reproduction.gd").ancestry(current_character_id)
+        _distasteful = DISTASTEFUL.any(func(c): return line.has(c))
+    return _distasteful
 var shoal_time: float = 0.0 # among a shoal of your own kind (Enemy.KIN)
 var cover_hidden: float = 0.0 # seconds in cover so far
 var ambush_ready: float = 0.0 # a strike from hiding is ready (ambush lineages)

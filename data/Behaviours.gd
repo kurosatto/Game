@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism"]
 
 static func sheet(id: String) -> String:
 	return "res://assets/%s_sheet.png" % ALL[id].pic
@@ -61,6 +61,9 @@ const ALL = {
 	"sandstorm": {"pic": "fauna/diictodon", "title": "BLOWING SAND",
 		"fact": "In a sandstorm animals stop, shut their eyes and nostrils, or burrow. A hunter can't see prey a few metres off, and nothing can follow a track: the wind fills every footprint. Only tracks made on damp sand, then quickly buried by dry, survive as fossils.",
 		"short": "In a gust of sand, animals lose sight of you"},
+	"aposematism": {"pic": "lineages/millipede", "title": "WARNING TASTE",
+		"fact": "Millipedes ooze cyanide and quinones, sea hares and nudibranchs are laced with toxins. A predator that bites one spits it out and remembers: young birds that try a foul-tasting caterpillar once leave its kind alone for good. Many such animals wear bold colours so they are remembered quickly.",
+		"short": "Bitten once, its kind leaves you alone"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},
