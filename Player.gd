@@ -982,7 +982,7 @@ func aim_assist(dir: Vector2) -> Vector2:
     for e in get_tree().get_nodes_in_group("enemies"):
         if not is_instance_valid(e) or e.get("dead") or (e.has_method("is_burrowed") and e.is_burrowed()):
             continue
-        if InkCloud.covering(get_tree(), e.global_position) or (e.get("in_cover") != null and sense_kind != "Electroreception"):
+        if InkCloud.covering(get_tree(), e.global_position) or ((e.get("in_cover") != null or e.get("lurk_settled")) and sense_kind != "Electroreception"):
             continue # hidden in ink or growth: you can't lock onto what you can't see (unless you feel its heartbeat)
         var to_e: Vector2 = e.global_position - global_position
         var dist = to_e.length()
