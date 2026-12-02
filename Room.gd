@@ -137,6 +137,7 @@ func setup_room(data, floor_number: int):
         spawn_covers(floor_number)
         spawn_prey_swarm(floor_number)
         spawn_cloudina(floor_number)
+        spawn_migration(floor_number)
 
     # 8. Restore or Initialize Contents based on Persistence State
     if room_data.has_initialized_contents:
@@ -961,6 +962,47 @@ func spawn_prey_swarm(floor_number: int):
         e.health = e.max_health
         e.set_meta("swarm_prey", true)
         e.enemy_died.connect(func(): st["swarm"] = max(0, int(st.get("swarm", 0)) - 1))
+
+# A shoal on the move: in the seas, now and then a column of the era's
+# travelling animals swims right across the basin, in one side and out the
+# other, never stopping to fight. Harmless, and gone once it has passed, so
+# it is there to chase while it lasts. Once per room.
+const MIGRANTS = {2: "Waptia", 3: "Sacabambaspis", 6: "Goniatites", 7: "Waagenoceras"}
+const MIGRATION_CHANCE := 0.3
+
+func spawn_migration(floor_number: int):
+    var era = preload("res://data/Worlds.gd").era(floor_number)
+    if not MIGRANTS.has(era):
+        return
+    var st: Dictionary = room_data.special_state
+    if not st.has("migration"):
+        var rng = RandomNumberGenerator.new()
+        rng.seed = int(room_data.grid_pos.x * 6151 + room_data.grid_pos.y * 2879 + floor_number * 101)
+        st["migration"] = rng.randf() < MIGRATION_CHANCE and int(st.get("swarm", 0)) <= 0
+        st["migration_dir"] = 1.0 if rng.randf() < 0.5 else -1.0
+        st["migration_y"] = rng.randf_range(330.0, 750.0)
+    if not st.migration:
+        return
+    st["migration"] = false # it passes once
+    var dir: float = st.migration_dir
+    var area = interior_rect(70.0)
+    var x0 = area.position.x if dir > 0.0 else area.end.x
+    var x1 = area.end.x if dir > 0.0 else area.position.x
+    var y: float = st.migration_y
+    var n = 12
+    for i in n:
+        # A loose column, strung out behind the leaders
+        var at = Vector2(x0 - dir * (i / 3) * 70.0, y + ((i % 3) - 1) * 55.0 + randf_range(-15.0, 15.0))
+        at.x = clampf(at.x, area.position.x, area.end.x)
+        spawn_enemy(free_spot(at, 26.0), "skittish@" + MIGRANTS[era], floor_number)
+        var e = active_enemies.back()
+        active_enemies.erase(e)
+        e.damage = 0
+        e.speed *= 0.75
+        e.max_health = 2.0 + floor_number * 0.6
+        e.health = e.max_health
+        e.migrate_to = global_position + Vector2(x1, y)
+        e.set_meta("migrant", true)
 
 # Ediacaran fight rooms: some hold a thicket of Cloudina tubes to bore into
 # (rooms/Cloudina.gd), placed on open floor away from the doors

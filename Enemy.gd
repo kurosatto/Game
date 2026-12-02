@@ -1267,6 +1267,8 @@ var cover_cd: float = 0.0
 var cover_goal: Node2D = null # the patch it is running for
 var scavenge: Node2D = null # a carcass it is going to or picking at
 var scav_scan: float = 0.0
+var migrate_time: float = 0.0
+var migrate_to: Vector2 = Vector2.INF # a migrating shoal's far side (Room.spawn_migration)
 var mill_centre: Vector2 = Vector2.INF # a bait ball's middle: calm, it circles round it
 
 func update_shoal(delta: float):
@@ -1282,6 +1284,17 @@ func update_shoal(delta: float):
 			continue
 		if e.global_position.distance_squared_to(global_position) < SHOAL_RANGE * SHOAL_RANGE:
 			shoal_mates.append(e)
+
+# Swims off out of the room: fades away, no meal, no carcass
+func leave_room():
+	if dead:
+		return
+	dead = true
+	remove_from_group("enemies")
+	set_physics_process(false)
+	var tw = create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(queue_free)
 
 func is_straggler() -> bool:
 	return shoal_mates.is_empty()
@@ -1382,7 +1395,7 @@ const COVER_SEEK := 340.0
 const FLUSH_NEAR := 110.0
 
 func seek_cover(away: Vector2) -> Node2D:
-	if cover_cd > 0.0 or mill_centre != Vector2.INF:
+	if cover_cd > 0.0 or mill_centre != Vector2.INF or migrate_to != Vector2.INF:
 		return null
 	var best: Node2D = null
 	var best_d := COVER_SEEK
@@ -1417,6 +1430,7 @@ func flush_out(threat: Vector2):
 		c.push = 1.0
 	startle_hop = 0.2
 	flee_timer = 0.0
+	SoundManager.play_sfx("dash", randf_range(1.5, 1.7), -9.0) # a rustle as it bolts
 	velocity = (global_position - threat).normalized() * speed * 1.3
 	pass_on_scare()
 
@@ -1500,6 +1514,16 @@ func process_skittish(delta: float):
 			cover_goal = c
 			dir = (c.global_position - global_position).normalized()
 		velocity = dir * speed * flee_pace(delta, h != null) * (1.0 + 0.35 * burst)
+	elif migrate_to != Vector2.INF:
+		# On the move: on across the basin with the others, and away
+		var to_m = migrate_to - global_position
+		migrate_time += delta
+		if to_m.length() < 90.0 or migrate_time > 70.0:
+			leave_room()
+			return
+		velocity = (to_m.normalized() + shoal_steer(0.0) * 0.4).normalized() * speed * 0.5
+		if absf(to_m.x) < 1400.0:
+			note_behaviour("migration")
 	elif process_scavenge(delta):
 		return
 	else:
