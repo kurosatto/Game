@@ -2120,9 +2120,12 @@ func spawn_corpse(into: Node2D = null):
 		var s0 = c.scale
 		var gw = c.create_tween().set_parallel(true)
 		gw.tween_method(func(v): mat.set_shader_parameter("flash", v), 0.9, 0.0, 0.1)
+		# Weak, so the eater dying mid-gulp doesn't leave a freed capture
+		var into_ref = weakref(into)
 		var pull = func(t: float):
-			if is_instance_valid(into):
-				c.global_position = start.lerp(into.global_position, t * t)
+			var to = into_ref.get_ref()
+			if to and is_instance_valid(to):
+				c.global_position = start.lerp(to.global_position, t * t)
 			c.scale = s0 * lerp(1.0, 0.15, t)
 			c.modulate.a = 1.0 - t * 0.5
 		gw.tween_method(pull, 0.0, 1.0, 0.24)
