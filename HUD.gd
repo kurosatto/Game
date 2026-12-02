@@ -1333,7 +1333,22 @@ func _make_banner_card():
     add_child(card)
     move_child(card, vb.get_index())
     vb.get_parent().remove_child(vb)
-    card.add_child(vb)
+    # A small inked picture of the animal sits beside the words when the
+    # banner names one (behaviours: pictures first)
+    var row = HBoxContainer.new()
+    row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    row.add_theme_constant_override("separation", 14)
+    card.add_child(row)
+    banner_pic = TextureRect.new()
+    banner_pic.custom_minimum_size = Vector2(72, 72)
+    banner_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    banner_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    banner_pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    banner_pic.material = UI.sepia_material()
+    banner_pic.visible = false
+    row.add_child(banner_pic)
+    vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    row.add_child(vb)
     vb.add_theme_constant_override("separation", 6)
     for l in [item_title, item_desc]:
         l.add_theme_constant_override("outline_size", 0)
@@ -1346,7 +1361,17 @@ func _make_banner_card():
 # line when it changes how you play (short). The whole fact goes into the
 # run's field journal on the pause screen, to read when you like (kuro:
 # no text blocking gameplay).
-func show_item_banner(title: String, desc: String, near_top: bool = false, hold_for: float = -1.0, short: String = ""):
+var banner_pic: TextureRect = null
+
+func show_item_banner(title: String, desc: String, near_top: bool = false, hold_for: float = -1.0, short: String = "", pic_sheet: String = ""):
+    if banner_pic != null:
+        banner_pic.visible = pic_sheet != "" and ResourceLoader.exists(pic_sheet)
+        if banner_pic.visible:
+            var sheet: Texture2D = load(pic_sheet)
+            var frame = AtlasTexture.new()
+            frame.atlas = sheet
+            frame.region = Rect2(0, 0, sheet.get_height(), sheet.get_height())
+            banner_pic.texture = frame
     item_banner.offset_left = -320.0
     item_banner.offset_right = 320.0
     item_banner.offset_top = -470.0
