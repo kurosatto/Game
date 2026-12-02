@@ -643,9 +643,9 @@ func note_behaviour(id: String, where: Vector2 = Vector2.INF):
     hud.show_item_banner(b.title, b.fact, false, 3.0, b.short, preload("res://data/Behaviours.gd").sheet(id))
 
 # An animal sketched from life (rooms/FieldSketch.gd)
-func note_sketch(species: String, fact: String):
+func note_sketch(species: String, fact: String, pic: String = ""):
     tally("sketch")
-    hud.show_item_banner("FIELD SKETCH: " + species.to_upper(), fact, false, 3.0, "You know its weak spots: hits on it land harder this run")
+    hud.show_item_banner("FIELD SKETCH: " + species.to_upper(), fact, false, 3.0, "You know its weak spots: hits on it land harder this run", pic)
 
 # The first time you see a kind of trace being made (rooms/TraceLayer.gd)
 func note_new_trace(id: String):
