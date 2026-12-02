@@ -963,11 +963,12 @@ func spawn_prey_swarm(floor_number: int):
         e.set_meta("swarm_prey", true)
         e.enemy_died.connect(func(): st["swarm"] = max(0, int(st.get("swarm", 0)) - 1))
 
-# A shoal on the move: in the seas, now and then a column of the era's
-# travelling animals swims right across the basin, in one side and out the
-# other, never stopping to fight. Harmless, and gone once it has passed, so
-# it is there to chase while it lasts. Once per room.
-const MIGRANTS = {2: "Waptia", 3: "Sacabambaspis", 6: "Goniatites", 7: "Waagenoceras"}
+# A crowd on the move: now and then a column of the era's travelling
+# animals crosses the basin, in one side and out the other, never stopping
+# to fight: shoals at sea, a millipede march in the coal swamp, a herd of
+# Lystrosaurus on the Permian plain. Harmless, and gone once it has passed,
+# so it is there to chase while it lasts. Once per room.
+const MIGRANTS = {2: "Waptia", 3: "Sacabambaspis", 4: "Euphoberia", 5: "Lystrosaurus", 6: "Goniatites", 7: "Waagenoceras"}
 const MIGRATION_CHANCE := 0.3
 
 func spawn_migration(floor_number: int):

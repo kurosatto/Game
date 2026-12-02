@@ -1,5 +1,5 @@
 # migrationtest.gd
-# A shoal on the move (Room.spawn_migration): in sea eras some fight rooms
+# A crowd on the move (Room.spawn_migration): in most eras some fight rooms
 # get a column of travelling animals that swims across and leaves; harmless,
 # not part of the fight, and it passes only once.
 # Run: godot --headless --path . -s res://tools/migrationtest.gd
@@ -20,7 +20,7 @@ func _initialize():
 	var p = main.player
 	var found = null
 	for attempt in 4:
-		main.floor_number = 2
+		main.floor_number = int(OS.get_environment("FLOOR")) if OS.get_environment("FLOOR") != "" else 2
 		main.generate_floor()
 		await process_frame
 		for pos in main.dungeon_rooms:
