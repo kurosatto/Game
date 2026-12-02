@@ -246,6 +246,9 @@ func _physics_process(delta: float):
     if lifetime <= 0:
         if is_explosive:
             trigger_explosion()
+        # A spider's silk that missed settles as a trip line (rooms/SilkLine.gd)
+        if projectile_kind == "silk" and not is_enemy_tear and velocity.length() > 1.0:
+            preload("res://rooms/SilkLine.gd").lay(get_parent(), global_position, velocity)
         destroy_tear()
 
 @export var is_electric: bool = false
