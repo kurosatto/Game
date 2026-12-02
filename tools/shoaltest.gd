@@ -311,6 +311,43 @@ func _initialize():
 	var second = 100.0 - amb.health - first
 	check(first > second * 1.5 and not p.take_ambush(), "an octopus striking from hiding hits double (%.2f then %.2f)" % [first, second])
 	p.current_character_id = was_form2
+	# Sit-and-wait hunters wait in growth, then burst out at prey
+	for e in get_nodes_in_group("enemies"):
+		if is_instance_valid(e):
+			e.remove_from_group("enemies")
+			e.queue_free()
+	for c in get_nodes_in_group("covers") + get_nodes_in_group("carcasses"):
+		c.queue_free()
+	await physics_frame
+	var lcov = load("res://Cover.gd").new()
+	lcov.floor_num = 4
+	lcov.position = Vector2(1300, 300)
+	room.add_child(lcov)
+	var had5 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1000, 300), "pacer@Pulmonoscorpius", 4)
+	var lurker = get_nodes_in_group("enemies").filter(func(e): return not had5.has(e))[0]
+	lurker.hunger_cd = 0.0
+	for i in 240:
+		p.global_position = room.global_position + Vector2(200, 900)
+		await physics_frame
+		if lurker.lurk_settled:
+			break
+	check(lurker.lurk_in == lcov and lurker.lurk_settled and lurker.mood == "calm", "a scorpion settles in the growth to wait")
+	var had6 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1300, 480), "swarm@Archimylacris", 4)
+	var bait = get_nodes_in_group("enemies").filter(func(e): return not had6.has(e))
+	for e in bait.slice(1):
+		e.remove_from_group("enemies")
+		e.queue_free()
+	var burst := false
+	for i in 240:
+		p.global_position = room.global_position + Vector2(200, 900)
+		await physics_frame
+		if lurker.lurk_burst > 0.0:
+			burst = true
+		if lurker.meals > 0:
+			break
+	check(burst and lurker.lurk_in == null, "prey wanders close and it bursts out (meals %d)" % lurker.meals)
 	check(main.behaviours_seen.size() >= 1 and main.hud.journal.any(func(j): return main.behaviours_seen.keys().any(func(k): return preload("res://data/Behaviours.gd").ALL[k].title == j[0])), "seen behaviours go in the field journal (%s)" % str(main.behaviours_seen.keys()))
 	print("SHOAL DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

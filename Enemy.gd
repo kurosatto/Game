@@ -802,7 +802,7 @@ func process_mood(delta: float):
 			return
 		notice()
 		return
-	if flee_hunter(delta) or process_hunt(delta) or process_carrion(delta):
+	if flee_hunter(delta) or process_hunt(delta) or process_carrion(delta) or process_lurk(delta):
 		return
 	process_idle(delta, to_p)
 	# Bumping into a calm animal is rude
@@ -846,6 +846,8 @@ func become_hostile():
 	if mood == "calm":
 		show_mood("!", Color(1.0, 0.45, 0.3))
 		alarm_kin()
+	if lurk_in != null:
+		leave_lurk()
 	mood = "hostile"
 	calm_timer = 0.0
 	$Sprite2D.scale = Vector2.ONE * base_scale
@@ -2383,10 +2385,15 @@ func process_hunt(delta: float) -> bool:
 		if hunt_scan > 0.0:
 			return false
 		hunt_scan = 0.5
-		hunt_target = find_prey(HUNT_RANGE)
+		# Waiting in growth, it lets prey come to it
+		hunt_target = find_prey(LURK_STRIKE if lurk_in != null else HUNT_RANGE)
 		hunt_timer = 0.0
 		if hunt_target == null:
 			return false
+		if lurk_in != null:
+			leave_lurk()
+			lurk_burst = 1.2
+			note_behaviour("lurk")
 	hunt_timer += delta
 	confuse_by_shoal(delta)
 	if hunt_timer > HUNT_GIVE_UP:
@@ -2402,6 +2409,9 @@ func process_hunt(delta: float) -> bool:
 		return true
 	# Creeps in, then the pounce
 	var pace = 1.9 if d < 150.0 else 1.05
+	if lurk_burst > 0.0:
+		lurk_burst -= delta
+		pace = 2.4
 	velocity = to.normalized() * speed * pace
 	move_and_slide()
 	face_sprite(velocity, delta, 10.0, idle_face_offset())
@@ -2410,6 +2420,72 @@ func process_hunt(delta: float) -> bool:
 	if body_art == null and idle_style == "ambush":
 		$Sprite2D.modulate = base_tint
 	return true
+
+# Sit-and-wait hunters (scorpions, wolf spiders, sea scorpions, Cacops) go
+# and wait in a patch of growth, dim and still, and let prey wander close;
+# then they burst out far faster than their usual chase. Coming near, you
+# spoil the wait.
+const LURKERS = ["Pulmonoscorpius", "Arthrolycosa", "Megalograptus", "Cacops"]
+const LURK_SEEK := 480.0
+const LURK_STRIKE := 230.0
+var lurk_in: Node2D = null
+var lurk_cd: float = 0.0
+var lurk_burst: float = 0.0
+
+func process_lurk(delta: float) -> bool:
+	if not LURKERS.has(fauna_name) or not is_hunter() or meals >= MAX_MEALS or is_boss():
+		return false
+	lurk_cd -= delta
+	if lurk_in != null and not is_instance_valid(lurk_in):
+		lurk_in = null
+	if lurk_in == null:
+		if lurk_cd > 0.0:
+			return false
+		lurk_cd = 1.5
+		var best: Node2D = null
+		var best_d := LURK_SEEK
+		for c in get_tree().get_nodes_in_group("covers"):
+			if not is_instance_valid(c) or c.get_parent() != get_parent():
+				continue
+			if player and is_instance_valid(player) and c.contains(player.global_position):
+				continue
+			var d = c.global_position.distance_to(global_position)
+			if d < best_d:
+				best_d = d
+				best = c
+		if best == null:
+			return false
+		lurk_in = best
+		lurk_settled = false
+	# You coming close spoils it
+	if player and is_instance_valid(player) and player.global_position.distance_to(global_position) < FLUSH_NEAR:
+		leave_lurk()
+		lurk_cd = 6.0
+		return false
+	var to = lurk_in.global_position - global_position
+	if not lurk_settled:
+		if to.length() > 30.0:
+			velocity = to.normalized() * speed * 0.8
+			move_and_slide()
+			face_sprite(velocity, delta, 10.0, idle_face_offset())
+			$Sprite2D.frame = int(fmod(anim_timer * 8.0, 4.0))
+			return true
+		lurk_settled = true
+		if "push" in lurk_in:
+			lurk_in.push = 1.0
+		$Sprite2D.modulate = base_tint * Color(1, 1, 1, 0.6)
+	velocity = Vector2.ZERO
+	$Sprite2D.frame = 0
+	return true
+
+var lurk_settled: bool = false
+
+func leave_lurk():
+	if lurk_in and is_instance_valid(lurk_in) and "push" in lurk_in:
+		lurk_in.push = 1.0
+	lurk_in = null
+	lurk_settled = false
+	$Sprite2D.modulate = base_tint
 
 # The confusion effect: chasing one of a crowd, the hunter keeps losing it
 # among the others and switching target, so a shoal often wears it out
