@@ -1760,6 +1760,9 @@ func die():
 		drop_biomass()
 		if player and is_instance_valid(player) and "kills" in player:
 			player.kills += 1
+		# Small fleeing prey caught one after another: a feeding rush
+		if enemy_type == "skittish" and damage <= 0 and player and is_instance_valid(player):
+			preload("res://rooms/FeedingRush.gd").caught(player, self)
 		var m = get_tree().get_first_node_in_group("main")
 		if m and m.has_method("field_event"):
 			m.field_event("eat:" + fauna_name)
