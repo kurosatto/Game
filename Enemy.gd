@@ -2033,9 +2033,12 @@ func take_damage(amount: float):
 			if player and is_instance_valid(player):
 				player.popup_text(global_position, "×1.5", Color(1.0, 0.8, 0.4))
 		feed_timer = 0.0
-	# Hurt, any animal fights back
+	# Hurt, any animal fights back, and its kind nearby take the hint even
+	# if it was already fighting when they wandered up
 	if mood != "hostile":
 		become_hostile()
+	else:
+		alarm_kin()
 	health = max(0.0, health - amount)
 	if enemy_type == "enroll" and health > 0 and enroll_cooldown <= 0:
 		enroll_time = 1.8
