@@ -16,6 +16,17 @@ func _initialize():
 	check(B.ORDER.size() == B.ALL.size() and B.ALL.keys().all(func(k): return B.ORDER.has(k)), "every behaviour is in the page order")
 	for id in B.ORDER:
 		check(ResourceLoader.exists(B.sheet(id)), "%s has a picture (%s)" % [id, B.sheet(id)])
+	# Every id the game notes is a real entry
+	var used := {}
+	var rx = RegEx.new()
+	rx.compile("note_behaviour\\(\"([a-z_]+)\"")
+	for path in ["res://Enemy.gd", "res://Player.gd", "res://Cover.gd", "res://Tear.gd", "res://bosses/BossBase.gd"] + Array(DirAccess.get_files_at("res://rooms")).filter(func(f): return f.ends_with(".gd")).map(func(f): return "res://rooms/" + f):
+		var text = FileAccess.get_file_as_string(path)
+		for m in rx.search_all(text):
+			used[m.get_string(1)] = path
+	check(used.size() >= 10, "found the noted behaviours (%d)" % used.size())
+	for id in used:
+		check(B.ALL.has(id), "%s (noted in %s) has an entry" % [id, used[id]])
 	for id in ["many_eyes", "flash", "cover", "lurk", "ambush", "rush"]:
 		codex.note_behaviour(id)
 	check(not codex.note_behaviour("flash"), "each is kept once")
