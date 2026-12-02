@@ -65,6 +65,23 @@ func _lay() -> Array:
 				break
 	return out
 
+# Sea stars pry shut shells open (rooms/BrachiopodBed.gd)
+const PRY_TIME := 1.6
+const PRIERS = ["sea_star_line", "sea_star"]
+
+var _prier_form := ""
+var _prier := false
+
+func is_prier() -> bool:
+	if player == null or not is_instance_valid(player):
+		return false
+	var form = String(player.get("current_character_id"))
+	if form != _prier_form:
+		_prier_form = form
+		var line: Array = preload("res://data/Reproduction.gd").ancestry(form)
+		_prier = PRIERS.any(func(c): return line.has(c))
+	return _prier
+
 func open_count() -> int:
 	return shells.filter(func(s): return not s.eaten and s.shut <= 0.0).size()
 
@@ -80,6 +97,7 @@ func _physics_process(delta: float):
 		last_pp = pp
 		fast = speed > FAST or player.get("is_dashing") == true
 	var snapped := false
+	var prier = is_prier()
 	for s in shells:
 		if s.eaten:
 			continue
@@ -97,6 +115,19 @@ func _physics_process(delta: float):
 				snapped = true
 		var want = 0.0 if s.shut > 0.0 else 1.0
 		s.gape = move_toward(s.gape, want, delta * (14.0 if want < s.gape else 0.8))
+		# A sea star can't be shut out: it wraps its arms round a closed shell,
+		# pulls steadily with its tube feet until the shell tires and opens a
+		# crack, and slips its stomach inside
+		if prier and d < EAT_R + s.size * 0.5 and s.gape <= 0.35:
+			s["pry"] = s.get("pry", 0.0) + delta
+			if s.pry >= PRY_TIME:
+				s.shut = 0.0
+				s.gape = 0.4
+				var m = get_tree().get_first_node_in_group("main")
+				if m and m.has_method("note_behaviour"):
+					m.note_behaviour("pry")
+		else:
+			s["pry"] = 0.0
 		# Taken while it still gapes
 		if d < EAT_R + s.size * 0.5 and s.gape > 0.35:
 			s.eaten = true

@@ -347,6 +347,18 @@ func t_brachiopods():
 	await frames(10, Vector2(250, 250))
 	var g2 = feature("BrachiopodBed.gd")
 	check(g2 != null and g2.shells[0].eaten, "eaten shells stay eaten on a revisit")
+	# A sea star pries a shut shell open
+	var was_form = p.current_character_id
+	p.current_character_id = "sea_star"
+	var s1 = g2.shells[1]
+	var b1 = room().global_position + s1.pos
+	for i in 30:
+		p.global_position = b1 + Vector2(230 - i * 4.0, 0)
+		p.velocity = Vector2(-400, 0)
+		await physics_frame
+	await frames(int(60 * (g2.PRY_TIME + 0.6)), b1)
+	check(s1.eaten, "a sea star pries a shut shell open and eats it")
+	p.current_character_id = was_form
 	preload("res://data/Worlds.gd").sea = false
 
 func t_current():
