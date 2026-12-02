@@ -2021,6 +2021,19 @@ func take_damage(amount: float):
 	if enemy_type == "enroll" and health > 0 and enroll_cooldown <= 0:
 		enroll_time = 1.8
 		knockback_velocity = Vector2.ZERO
+		# Its neighbours feel the blow through the water and roll up too
+		var rolled := 0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e == self or not is_instance_valid(e) or e.get("enemy_type") != "enroll" or e.get_parent() != get_parent():
+				continue
+			if e.enroll_time > 0 or e.enroll_cooldown > 0 or e.global_position.distance_to(global_position) > 280.0:
+				continue
+			e.become_hostile()
+			e.enroll_time = randf_range(1.3, 1.9)
+			e.knockback_velocity = Vector2.ZERO
+			rolled += 1
+		if rolled > 0:
+			note_behaviour("enrol")
 	if health > 0 and ink_cooldown <= 0 and fauna_name in INKERS:
 		squirt_ink()
 	hit_flash_timer = 0.18

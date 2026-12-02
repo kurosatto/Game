@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -92,6 +92,9 @@ const ALL = {
 	"klepto": {"pic": "fauna/inostrancevia", "title": "STOLEN KILL",
 		"fact": "A kill is a prize anyone bigger can take. Hyenas and lions rob each other, big sharks drive small ones off a carcass, and gorgonopsians like Inostrancevia, the top predators of their day, could have bullied any smaller hunter off its meal.",
 		"short": "A bigger hunter drives a smaller one off its kill"},
+	"enrol": {"pic": "fauna/isotelus", "title": "ROLLING UP",
+		"fact": "Trilobites could roll up like woodlice, tucking their soft legs under the armoured back. Whole beds of them are found enrolled together, as if a whole group felt the same danger at once and curled up where they lay.",
+		"short": "Hit one and its neighbours roll up too"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},

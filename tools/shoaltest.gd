@@ -392,6 +392,17 @@ func _initialize():
 	check(stolen and kbig.eaten_worth > 0.0, "a bigger hunter drives a smaller one off its kill")
 	kbig.queue_free()
 	ksmall.queue_free()
+	# Hit one trilobite and its neighbours roll up too
+	var had10 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1200, 500), "enroll@Isotelus", 3)
+	room.spawn_enemy(Vector2(1330, 520), "enroll@Isotelus", 3)
+	var tris = get_nodes_in_group("enemies").filter(func(e): return not had10.has(e) and e.enemy_type == "enroll")
+	check(tris.size() >= 2, "two trilobites (%d)" % tris.size())
+	if tris.size() >= 2:
+		tris[0].max_health = 50.0
+		tris[0].health = 50.0
+		tris[0].take_damage(1.0)
+		check(tris[1].is_enrolled(), "hit one and its neighbour rolls up too")
 	# Warning taste: bite a millipede once and its kind leaves you alone
 	var was_form3 = p.current_character_id
 	p.current_character_id = "millipede"
