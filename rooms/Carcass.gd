@@ -5,8 +5,14 @@
 # pick at it, and while they feed they hardly look up, so a kill can be bait:
 # wait by it and catch them at the meal. Fed scavengers are fatter, worth
 # more when caught. It is eaten away, or fades after LIFE seconds.
+# You can eat from it too: rest on it and you pick off scraps (phosphorus
+# and a little calcium), eating it away for the scavengers. Bait or meal.
 # Enemy.die() leaves one for every animal that isn't small prey or a boss.
 extends Node2D
+
+const PLAYER_BITE := 1.4 # seconds of resting on it per scrap
+var player: Node2D = null
+var bite_t: float = 0.0
 
 const LIFE := 30.0
 const BITES := 10.0 # seconds of nibbling before it's picked clean
@@ -21,6 +27,7 @@ var bits: Array = [] # [offset, angle, length, kind]
 
 func _ready():
 	add_to_group("carcasses")
+	player = get_tree().get_first_node_in_group("player")
 	z_index = -1
 	seed_val = randi()
 	var rng = RandomNumberGenerator.new()
@@ -41,6 +48,7 @@ func nibble(delta: float) -> bool:
 
 func _process(delta: float):
 	age += delta
+	_player_feeds(delta)
 	if age > LIFE + 1.0 or left <= -1.0:
 		queue_free()
 		return
@@ -80,3 +88,22 @@ func _draw():
 				pts.append(Vector2(x0 + sin(age * 2.5 + j * 0.9 + k) * 5.0, y))
 			pen.draw_polyline(pts, Color(sc.r, sc.g, sc.b, sc.a * (1.0 - t * 0.6)), 1.6, true)
 	pen.flush()
+
+# Resting on the carcass, you eat from it: a scrap every PLAYER_BITE seconds
+func _player_feeds(delta: float):
+	if player == null or not is_instance_valid(player) or player.health <= 0 or not alive():
+		bite_t = 0.0
+		return
+	if player.global_position.distance_to(global_position) > radius + 26.0 or player.velocity.length() > 90.0:
+		bite_t = 0.0
+		return
+	bite_t += delta
+	left -= delta * 0.8 # you eat faster than the little ones
+	if bite_t >= PLAYER_BITE:
+		bite_t = 0.0
+		var orb = load("res://BiomassOrb.gd").new()
+		orb.value = 0.1
+		orb.element = "P" if randf() < 0.7 else "Ca"
+		orb.position = position + Vector2.from_angle(randf() * TAU) * radius * 0.5
+		get_parent().add_child(orb)
+		SoundManager.play_sfx("atk_bite", randf_range(1.2, 1.4), -10.0)

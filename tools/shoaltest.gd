@@ -189,7 +189,7 @@ func _initialize():
 	check(carcs.size() == 1, "a kill leaves a carcass (%d)" % carcs.size())
 	var scav: Array = []
 	for i in 3:
-		room.spawn_enemy(Vector2(1400 + i * 50, 700), "skittish@Marrella", 2)
+		room.spawn_enemy(Vector2(1250 + i * 50, 600), "skittish@Marrella", 2)
 		var e = room.active_enemies.back()
 		room.active_enemies.erase(e)
 		scav.append(e)
@@ -204,6 +204,17 @@ func _initialize():
 		check(f0.eaten_worth > 0.05, "fed scavengers are worth more (+%.2f)" % f0.eaten_worth)
 	if carcs.size() > 0:
 		check(carcs[0].left < carcs[0].BITES, "the carcass is being eaten away (%.1f left)" % carcs[0].left)
+	# You can eat from it too
+	if carcs.size() > 0 and is_instance_valid(carcs[0]):
+		var orbs0 = room.get_children().filter(func(c): return c.get_script() == load("res://BiomassOrb.gd")).size()
+		var left0 = carcs[0].left
+		for i in 100:
+			p.global_position = carcs[0].global_position
+			p.velocity = Vector2.ZERO
+			await physics_frame
+		var orbs1 = room.get_children().filter(func(c): return c.get_script() == load("res://BiomassOrb.gd")).size()
+		check(is_instance_valid(carcs[0]) and carcs[0].left < left0 - 0.5, "resting on the carcass, you eat it away")
+		check(orbs1 > orbs0 or p.elements_eaten > 0, "and get scraps from it")
 	if out != "":
 		main.get_node("VisionFog").set_vision(10, true)
 		main.hud.item_banner.visible = false
