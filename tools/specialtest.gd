@@ -199,7 +199,14 @@ func t_frenzy():
 		await snap("04_frenzy_era%d" % f, f == 2)
 		var els = total(p.elements)
 		await kill_all()
-		await frames(40)
+		# Walk over the spilled orbs to pick them all up
+		var ORB = load("res://BiomassOrb.gd")
+		for i in 120:
+			var orbs = room().get_children().filter(func(c): return c.get_script() == ORB and not c.is_queued_for_deletion())
+			if orbs.is_empty():
+				break
+			p.global_position = orbs[0].global_position
+			await physics_frame
 		var got = total(p.elements) - els
 		check(d.cleared, "frenzy clears when all are eaten")
 		check(got > 1.0, "frenzy is a feast (%.1f units)" % got)
