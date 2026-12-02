@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -86,6 +86,9 @@ const ALL = {
 	"platyceras": {"pic": "lineages/sea_snail", "title": "LODGER ON A SEA LILY",
 		"fact": "Platyceras snails clung to the cups of sea lilies, right over the anus, and lived on their waste for years. Fossil crinoids are found with the snail still in place, from the Ordovician to the Permian: one of the longest-lasting partnerships in the fossil record.",
 		"short": "A sea snail resting among sea lilies gets fed"},
+	"boss_feeds": {"pic": "fauna/opabinia", "title": "TOP PREDATOR",
+		"fact": "The biggest hunter in a place eats whatever it can catch, and every meal keeps it going. Fossil Anomalocaris-like predators, eurypterids and big sharks are often found with the remains of small animals in their guts or droppings.",
+		"short": "Small prey that stray into the giant heal it"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},

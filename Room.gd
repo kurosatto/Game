@@ -1152,6 +1152,30 @@ func spawn_boss(floor_number: int):
     boss.enemy_died.connect(_on_enemy_died.bind(boss))
 
     get_parent().register_boss(boss)
+    spawn_boss_prey(floor_number)
+
+# A few small animals are caught in the boss's room and run from it
+# (Enemy.process_skittish); the boss eats any that blunder into it
+# (BossBase.snap_prey). They are a meal for you too, and not part of the fight.
+const BOSS_PREY := 7
+
+func spawn_boss_prey(floor_number: int):
+    if room_data.special_state.get("boss_prey_done", false):
+        return
+    room_data.special_state["boss_prey_done"] = true
+    var era = preload("res://data/Worlds.gd").era(floor_number)
+    var info = preload("res://data/SpecialRooms.gd").FRENZY.get(era, {})
+    if info.is_empty():
+        return
+    # Off to one side, between you and the giant
+    var centre = Vector2(960, 540) + Vector2(entry_dir).orthogonal() * Vector2(360.0, 250.0)
+    for i in BOSS_PREY:
+        var at = free_spot(centre + Vector2.from_angle(TAU * i / BOSS_PREY) * randf_range(40.0, 120.0), 24.0)
+        spawn_enemy(at, "skittish@" + info.species, floor_number)
+        var e = active_enemies.back()
+        active_enemies.erase(e)
+        e.damage = 0
+        e.worth_override = 1.2
 
 # FOSSIL GAUNTLET: each boss leaves an item, clear of the trapdoor
 const GAUNTLET_PRIZE_AT := Vector2(960, 300)

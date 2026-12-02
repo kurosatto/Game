@@ -1524,6 +1524,12 @@ func process_skittish(delta: float):
 			player.shoal_time = 0.2
 			note_behaviour("kin")
 		away = (away.normalized() if away.length() > 1.0 else Vector2.RIGHT) * 99999.0
+	# An era giant in the room is the biggest worry of all
+	for b in get_tree().get_nodes_in_group("bosses"):
+		if is_instance_valid(b) and not b.get("dead") and b.get_parent() == get_parent():
+			var from_b = global_position - b.global_position
+			if from_b.length() < 340.0 and from_b.length() < away.length():
+				away = from_b
 	var h = chasing_hunter(300.0)
 	if h and flee_timer <= 0:
 		# A hunter is closer to worry about than you
