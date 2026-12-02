@@ -277,6 +277,13 @@ func _initialize():
 	near = kin.filter(func(e): return is_instance_valid(e) and e.global_position.distance_to(p.global_position) < 200.0).size()
 	check(near <= 2, "bite one and they scatter (%d still close)" % near)
 	p.current_character_id = was_form
+	# Carrion specialists strip a carcass faster
+	var C = load("res://rooms/Carcass.gd")
+	p.current_character_id = "atlantic_hagfish"
+	check(C.is_carrion_feeder(p), "a hagfish is built for carrion")
+	p.current_character_id = "jawless_fish"
+	check(not C.is_carrion_feeder(p), "a plain jawless fish isn't")
+	p.current_character_id = was_form
 	check(main.behaviours_seen.size() >= 1 and main.hud.journal.any(func(j): return main.behaviours_seen.keys().any(func(k): return preload("res://data/Behaviours.gd").ALL[k].title == j[0])), "seen behaviours go in the field journal (%s)" % str(main.behaviours_seen.keys()))
 	print("SHOAL DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

@@ -97,8 +97,13 @@ func _player_feeds(delta: float):
 	if player.global_position.distance_to(global_position) > radius + 26.0 or player.velocity.length() > 90.0:
 		bite_t = 0.0
 		return
-	bite_t += delta
-	left -= delta * 0.8 # you eat faster than the little ones
+	var rate = 2.5 if is_carrion_feeder(player) else 1.0
+	bite_t += delta * rate
+	left -= delta * 0.8 * rate # you eat faster than the little ones
+	if rate > 1.0:
+		var m = get_tree().get_first_node_in_group("main")
+		if m and m.has_method("note_behaviour"):
+			m.note_behaviour("carrion_feeder", global_position)
 	if bite_t >= PLAYER_BITE:
 		bite_t = 0.0
 		var orb = load("res://BiomassOrb.gd").new()
@@ -107,3 +112,16 @@ func _player_feeds(delta: float):
 		orb.position = position + Vector2.from_angle(randf() * TAU) * radius * 0.5
 		get_parent().add_child(orb)
 		SoundManager.play_sfx("atk_bite", randf_range(1.2, 1.4), -10.0)
+
+# Lineages built to clean up the dead: hagfish (they bore into a carcass and
+# feed from inside), horseshoe crabs, crabs and their kin, and sea stars.
+# They strip a carcass far faster than anyone else.
+const CARRION_FEEDERS = ["hagfish", "horseshoe_crab", "malacostracan", "sea_star"]
+static var _feeder_cache: Dictionary = {}
+
+static func is_carrion_feeder(p: Node) -> bool:
+	var form = String(p.get("current_character_id"))
+	if not _feeder_cache.has(form):
+		var line: Array = preload("res://data/Reproduction.gd").ancestry(form)
+		_feeder_cache[form] = CARRION_FEEDERS.any(func(c): return line.has(c))
+	return _feeder_cache[form]
