@@ -211,5 +211,6 @@ func _initialize():
 			p.global_position = room.global_position + Vector2(760, 520)
 			await physics_frame
 		root.get_texture().get_image().save_png(out + "/carcass_scavengers.png")
+	check(main.behaviours_seen.size() >= 1 and main.hud.journal.any(func(j): return main.behaviours_seen.keys().any(func(k): return preload("res://data/Behaviours.gd").ALL[k].title == j[0])), "seen behaviours go in the field journal (%s)" % str(main.behaviours_seen.keys()))
 	print("SHOAL DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

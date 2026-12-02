@@ -1,0 +1,27 @@
+# Behaviours.gd
+# Real animal behaviours the prey and hunters show (Enemy.gd shoals, cover,
+# scavenging; rooms/FeedingRush.gd). The first time you see one in a run,
+# Main.note_behaviour shows its name and one short line as a small tag, and
+# the whole fact goes into the field journal on the pause screen.
+extends RefCounted
+
+const ALL = {
+	"many_eyes": {"title": "MANY EYES",
+		"fact": "In a group someone is always looking up, so a shoal or herd spots a hunter from further off than one animal alone could. It is one of the oldest reasons animals live together.",
+		"short": "Groups see you coming; a straggler doesn't"},
+	"flash": {"title": "FLASH EXPANSION",
+		"fact": "Attacked, a shoal bursts outward in a split second, every fish darting away from the middle at once, then closes up again behind the hunter. It leaves a lunging predator snapping at empty water.",
+		"short": "Burst the shoal, then run down the strays"},
+	"confusion": {"title": "CONFUSION EFFECT",
+		"fact": "A hunter chasing one of a crowd keeps losing it among the others that look just the same. Predators catch far fewer prey from a big shoal, which is why they single out the odd one out.",
+		"short": "Hunters lose track in a crowd and pick off stragglers"},
+	"cover": {"title": "TAKING COVER",
+		"fact": "Startled cockroaches run for cracks and cover, and small fish dart into weed. Hidden and still, they are very hard to find, and today's do just what their Palaeozoic relatives did.",
+		"short": "Walk into the growth to flush it out"},
+	"scavenge": {"title": "SCAVENGERS",
+		"fact": "Few meals go to waste. Horseshoe crabs, cockroaches, crabs and little fish all pick at carrion, and in a sea without vultures the small animals clean up. Heads down at a meal, they hardly look up.",
+		"short": "A kill is bait: wait by it"},
+	"rush": {"title": "FEEDING RUSH",
+		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
+		"short": "Quick catches spill extra elements"},
+}

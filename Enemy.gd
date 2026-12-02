@@ -1325,6 +1325,8 @@ func process_scavenge(delta: float) -> bool:
 	if is_feeding_on_carcass():
 		# Head down, picking at it, shuffling round the edge
 		scavenge.nibble(delta)
+		if eaten_worth < 0.05:
+			note_behaviour("scavenge")
 		eaten_worth = min(CARRION_FAT, eaten_worth + delta * CARRION_FAT / 6.0)
 		velocity = to_c.orthogonal().normalized() * speed * 0.06 + to_c.normalized() * speed * 0.03
 		face_sprite(to_c, delta, 8.0)
@@ -1336,6 +1338,11 @@ func process_scavenge(delta: float) -> bool:
 	return true
 
 # The scare passes along the shoal, one neighbour after another
+func note_behaviour(id: String):
+	var m = get_tree().get_first_node_in_group("main")
+	if m and m.has_method("note_behaviour"):
+		m.note_behaviour(id, global_position)
+
 func pass_on_scare():
 	for m in shoal_mates:
 		if is_instance_valid(m) and not m.dead and m.startle_delay < 0.0 and m.startled <= 0.0 and not m.was_fleeing:
@@ -1399,6 +1406,7 @@ func hide_in(c: Node2D):
 	if "push" in c:
 		c.push = 1.0
 	$Sprite2D.modulate = base_tint * Color(1, 1, 1, 0.55)
+	note_behaviour("cover")
 
 func flush_out(threat: Vector2):
 	var c = in_cover
@@ -1474,6 +1482,8 @@ func process_skittish(delta: float):
 	var fleeing: bool = away.length() < alert or startled > 0.0
 	if fleeing and not was_fleeing:
 		pass_on_scare()
+		if away.length() > SHOAL_ALERT and startled <= 0.0 and shoal_mates.size() >= 3:
+			note_behaviour("many_eyes")
 	was_fleeing = fleeing
 	if flee_timer > 0:
 		flee_timer -= delta
@@ -1481,6 +1491,8 @@ func process_skittish(delta: float):
 	elif fleeing:
 		# Close in, the bunch bursts outward; further off they run together
 		var burst = clamp(1.0 - away.length() / 200.0, 0.0, 1.0)
+		if burst > 0.5 and shoal_mates.size() >= 3:
+			note_behaviour("flash")
 		var dir = away.normalized().rotated(sin(anim_timer * 5.0 + weave_phase) * 0.6 * (1.0 - burst * 0.5))
 		dir = (dir + shoal_steer(burst)).normalized()
 		var c = seek_cover(away)
@@ -2282,6 +2294,7 @@ func confuse_by_shoal(delta: float):
 	if not confused_this_hunt:
 		confused_this_hunt = true
 		show_mood("?", Color(0.75, 0.85, 1.0))
+		note_behaviour("confusion")
 
 # Fighting you, a hunter still snaps up its prey if it strays into reach
 func try_snap():

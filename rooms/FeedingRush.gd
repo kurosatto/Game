@@ -49,6 +49,9 @@ func _catch(prey: Node2D) -> int:
 	SoundManager.play_sfx("dna_pickup", 0.9 + 0.07 * min(streak, 10), -3.0)
 	if streak >= BONUS_FROM and prey and is_instance_valid(prey) and prey.get_parent():
 		_spill_bonus(prey)
+		var m = get_tree().get_first_node_in_group("main")
+		if m and m.has_method("note_behaviour"):
+			m.note_behaviour("rush")
 	queue_redraw()
 	return streak
 
