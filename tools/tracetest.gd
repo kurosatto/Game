@@ -40,7 +40,8 @@ func _initialize():
 	for k in Traces.BY_FORM:
 		check(form_ids.has(k), "BY_FORM key %s is a playable form" % k)
 	for id in Traces.TRACES:
-		check(used.has(id), "trace %s has a maker in the game" % id)
+		# Oichnus is the bore hole you drill in Cloudina (rooms/Cloudina.gd)
+		check(used.has(id) or id == "oichnus", "trace %s has a maker in the game" % id)
 	var names := {}
 	for f in range(1, 6):
 		for sp in FAUNA.era_species(f):

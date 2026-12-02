@@ -136,6 +136,7 @@ func setup_room(data, floor_number: int):
         spawn_hazards(floor_number)
         spawn_covers(floor_number)
         spawn_prey_swarm(floor_number)
+        spawn_cloudina(floor_number)
 
     # 8. Restore or Initialize Contents based on Persistence State
     if room_data.has_initialized_contents:
@@ -960,6 +961,34 @@ func spawn_prey_swarm(floor_number: int):
         e.health = e.max_health
         e.set_meta("swarm_prey", true)
         e.enemy_died.connect(func(): st["swarm"] = max(0, int(st.get("swarm", 0)) - 1))
+
+# Ediacaran fight rooms: some hold a thicket of Cloudina tubes to bore into
+# (rooms/Cloudina.gd), placed on open floor away from the doors
+const CLOUDINA_CHANCE := 0.45
+
+func spawn_cloudina(floor_number: int):
+    if preload("res://data/Worlds.gd").era(floor_number) != 1:
+        return
+    var st: Dictionary = room_data.special_state
+    if not st.has("cloudina"):
+        var rng = RandomNumberGenerator.new()
+        rng.seed = int(room_data.grid_pos.x * 4271 + room_data.grid_pos.y * 9157 + floor_number * 17)
+        st["cloudina"] = {}
+        if rng.randf() < CLOUDINA_CHANCE:
+            var area = interior_rect(160.0)
+            for attempt in 30:
+                var pos = Vector2(rng.randf_range(area.position.x, area.end.x), rng.randf_range(area.position.y, area.end.y))
+                if spot_is_free(pos, 110.0) and pos.distance_to(Vector2(960, 540)) > 160.0 \
+                        and pos.distance_to(Vector2(960, 128)) > 260.0 and pos.distance_to(Vector2(960, 952)) > 260.0:
+                    st["cloudina"] = {"pos": pos, "tubes": preload("res://rooms/Cloudina.gd").roll(rng)}
+                    break
+    var c: Dictionary = st["cloudina"]
+    if c.is_empty():
+        return
+    var node = preload("res://rooms/Cloudina.gd").new()
+    node.position = c.pos
+    node.state = c
+    add_child(node)
 
 # From the second era on, a fight room may hold one big old animal
 # (Enemy.make_elder): tougher, circled in ink, and it always leaves a pickup
