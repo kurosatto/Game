@@ -367,6 +367,31 @@ func _initialize():
 	check(not p.is_snail(), "a fish isn't")
 	p.current_character_id = was_form4
 	scov.queue_free()
+	# A bigger hunter drives a smaller one off its kill
+	for e in get_nodes_in_group("enemies"):
+		if is_instance_valid(e):
+			e.remove_from_group("enemies")
+			e.queue_free()
+	await physics_frame
+	var had8 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1300, 600), "pacer@Inostrancevia", 5)
+	var kbig = get_nodes_in_group("enemies").filter(func(e): return not had8.has(e))[0]
+	var had9 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1000, 600), "orbiter@Euchambersia", 5)
+	var ksmall = get_nodes_in_group("enemies").filter(func(e): return not had9.has(e))[0]
+	ksmall.max_health = kbig.max_health * 0.5
+	ksmall.feed_timer = 6.0
+	ksmall.eaten_worth = 2.0
+	var stolen := false
+	for i in 240:
+		p.global_position = room.global_position + Vector2(200, 950)
+		await physics_frame
+		if kbig.feed_timer > 0.0 and ksmall.feed_timer <= 0.0:
+			stolen = true
+			break
+	check(stolen and kbig.eaten_worth > 0.0, "a bigger hunter drives a smaller one off its kill")
+	kbig.queue_free()
+	ksmall.queue_free()
 	# Warning taste: bite a millipede once and its kind leaves you alone
 	var was_form3 = p.current_character_id
 	p.current_character_id = "millipede"

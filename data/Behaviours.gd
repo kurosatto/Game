@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -89,6 +89,9 @@ const ALL = {
 	"boss_feeds": {"pic": "fauna/opabinia", "title": "TOP PREDATOR",
 		"fact": "The biggest hunter in a place eats whatever it can catch, and every meal keeps it going. Fossil Anomalocaris-like predators, eurypterids and big sharks are often found with the remains of small animals in their guts or droppings.",
 		"short": "Small prey that stray into the giant heal it"},
+	"klepto": {"pic": "fauna/inostrancevia", "title": "STOLEN KILL",
+		"fact": "A kill is a prize anyone bigger can take. Hyenas and lions rob each other, big sharks drive small ones off a carcass, and gorgonopsians like Inostrancevia, the top predators of their day, could have bullied any smaller hunter off its meal.",
+		"short": "A bigger hunter drives a smaller one off its kill"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},

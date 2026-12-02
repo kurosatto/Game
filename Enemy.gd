@@ -802,7 +802,7 @@ func process_mood(delta: float):
 			return
 		notice()
 		return
-	if flee_hunter(delta) or process_hunt(delta) or process_carrion(delta) or process_lurk(delta):
+	if flee_hunter(delta) or process_hunt(delta) or process_steal(delta) or process_carrion(delta) or process_lurk(delta):
 		return
 	process_idle(delta, to_p)
 	# Bumping into a calm animal is rude
@@ -2467,6 +2467,55 @@ func process_hunt(delta: float) -> bool:
 	$Sprite2D.frame = int(fmod(anim_timer * 12.0, 4.0))
 	if body_art == null and idle_style == "ambush":
 		$Sprite2D.modulate = base_tint
+	return true
+
+# Kleptoparasitism: a bigger hunter that sees a smaller one of another kind
+# with its head down in a kill drives it off and takes the meal, as hyenas
+# and lions, or big sharks round a carcass, still do.
+const STEAL_SEEK := 420.0
+var steal_from: Node2D = null
+var steal_cd: float = 0.0
+
+func process_steal(delta: float) -> bool:
+	if not is_hunter() or meals >= MAX_MEALS or is_boss():
+		return false
+	steal_cd -= delta
+	if steal_from != null and (not is_instance_valid(steal_from) or steal_from.dead or steal_from.feed_timer <= 0.0):
+		steal_from = null
+	if steal_from == null:
+		if steal_cd > 0.0:
+			return false
+		steal_cd = 1.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e == self or not is_instance_valid(e) or e.get_parent() != get_parent() or e.get("dead"):
+				continue
+			if e.get("feed_timer") == null or e.feed_timer <= 0.5 or e.fauna_name == fauna_name or e.is_boss():
+				continue
+			if e.max_health >= max_health * 0.85 or e.global_position.distance_to(global_position) > STEAL_SEEK:
+				continue
+			steal_from = e
+			break
+		if steal_from == null:
+			return false
+	var to = steal_from.global_position - global_position
+	if to.length() < catch_reach(steal_from) + 20.0:
+		var victim = steal_from
+		steal_from = null
+		steal_cd = 12.0
+		feed_timer = max(victim.feed_timer, 1.6)
+		eaten_worth += victim.eaten_worth * 0.5
+		victim.eaten_worth *= 0.5
+		victim.feed_timer = 0.0
+		victim.show_mood("!", Color(1.0, 0.85, 0.3))
+		victim.home_pos = victim.global_position - to.normalized() * 240.0
+		victim.hunger_cd = HUNT_REST
+		drawn_strike()
+		note_behaviour("klepto")
+		return true
+	velocity = to.normalized() * speed * 1.4
+	move_and_slide()
+	face_sprite(velocity, delta, 10.0, idle_face_offset())
+	$Sprite2D.frame = int(fmod(anim_timer * 12.0, 4.0))
 	return true
 
 # Sit-and-wait hunters (scorpions, wolf spiders, sea scorpions, Cacops) go
