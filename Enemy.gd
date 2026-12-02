@@ -1458,8 +1458,33 @@ func hunt_target_lost_by(h: Node2D):
 	if h.get("hunt_target") == self:
 		h.hunt_target = null
 
+# Shoal kin: a player who descends from the same group (a jawless fish
+# among Arandaspis, a cephalopod among ammonoids, a millipede in a millipede
+# march) looks like one more of the crowd. They don't flee, they swim along
+# with you, and in the middle of them hunters find you harder to pick out:
+# the selfish herd. Bite one and they know better for a while.
+const KIN = {"Arandaspis": "jawless_fish", "Sacabambaspis": "jawless_fish",
+	"Palaeoniscum": "ray_finned_fish", "Belantsea": "chimaera", "Janassa": "chimaera",
+	"Syllipsimopodi": "coleoid", "Goniatites": "cephalopod", "Waagenoceras": "cephalopod",
+	"Euphoberia": "millipede", "Permocupes": "beetle", "Lystrosaurus": "synapsid"}
+const KIN_WARY := 8.0
+const KIN_JOIN := 420.0
+var kin_wary: float = 0.0
+static var _kin_cache: Dictionary = {}
+
+func player_is_kin() -> bool:
+	if kin_wary > 0.0 or not KIN.has(fauna_name) or player == null or not is_instance_valid(player):
+		return false
+	var form: String = String(player.get("current_character_id"))
+	var key = form + ">" + fauna_name
+	if not _kin_cache.has(key):
+		_kin_cache[key] = preload("res://data/Reproduction.gd").ancestry(form).has(KIN[fauna_name])
+	return _kin_cache[key]
+
 func process_skittish(delta: float):
 	update_shoal(delta)
+	kin_wary = max(0.0, kin_wary - delta)
+	var kin := player_is_kin()
 	cover_cd = max(0.0, cover_cd - delta)
 	if process_in_cover(delta):
 		return
@@ -1479,6 +1504,13 @@ func process_skittish(delta: float):
 			face_sprite(velocity, delta, 12.0)
 			return
 	var away = global_position - player.global_position
+	if kin:
+		# You're one of them: no running from you, and close by you're hidden
+		# in the crowd
+		if away.length() < 220.0 and shoal_mates.size() >= 2 and "shoal_time" in player:
+			player.shoal_time = 0.2
+			note_behaviour("kin")
+		away = away.normalized() * 99999.0
 	var h = chasing_hunter(300.0)
 	if h and flee_timer <= 0:
 		# A hunter is closer to worry about than you
@@ -1538,6 +1570,12 @@ func process_skittish(delta: float):
 			var radial = -off / r * clamp((r - BALL_RING) / 90.0, -1.0, 1.0)
 			var mill_dir = (tangent + radial * 0.8 + shoal_steer(0.0) * 0.35).normalized()
 			velocity = mill_dir * speed * 0.55
+		elif kin and global_position.distance_to(player.global_position) < KIN_JOIN:
+			# Swimming along with you, keeping a little room
+			var to_pl = player.global_position - global_position
+			var keep = to_pl.normalized() * (1.0 if to_pl.length() > 110.0 else -0.6)
+			var calm_dir = keep * 0.7 + player.velocity.normalized() * 0.5 + shoal_steer(0.0) * 0.5
+			velocity = calm_dir.limit_length(1.0) * min(speed, max(player.velocity.length(), speed * 0.3))
 		else:
 			var calm_dir = wander_dir * 0.3 + shoal_steer(0.0) * 0.6
 			velocity = calm_dir.limit_length(1.0) * speed * 0.3 if shoal_mates.size() > 0 else wander_dir * speed * 0.3
@@ -1863,6 +1901,12 @@ func take_damage_if_alive(amount: float):
 		take_damage(amount)
 
 func take_damage(amount: float):
+	if enemy_type == "skittish":
+		# Bite one of them and the shoal knows you for what you are
+		kin_wary = KIN_WARY
+		for m in shoal_mates:
+			if is_instance_valid(m):
+				m.kin_wary = KIN_WARY
 	if is_burrowed():
 		return
 	if is_enrolled():

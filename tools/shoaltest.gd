@@ -246,6 +246,37 @@ func _initialize():
 			fed = true
 			break
 	check(fed and cc.left < cc.BITES - 2.0, "a calm hunter comes to tear at the carcass")
+	# Your own kind: a jawless fish among Arandaspis
+	for e in get_nodes_in_group("enemies"):
+		if is_instance_valid(e):
+			e.remove_from_group("enemies")
+			e.queue_free()
+	await physics_frame
+	var was_form = p.current_character_id
+	p.current_character_id = "jawless_fish"
+	var kin: Array = []
+	for i in 5:
+		room.spawn_enemy(Vector2(1000, 540) + Vector2.from_angle(TAU * i / 5.0) * 80.0, "skittish@Arandaspis", 3)
+		var e = room.active_enemies.back()
+		room.active_enemies.erase(e)
+		kin.append(e)
+	var plain_notice = p.notice_mult()
+	var shoaled := false
+	for i in 90:
+		p.global_position = room.global_position + Vector2(1000, 540)
+		await physics_frame
+		if p.shoal_time > 0.0:
+			shoaled = true
+	var near = kin.filter(func(e): return is_instance_valid(e) and e.global_position.distance_to(p.global_position) < 300.0).size()
+	check(near >= 4, "kin don't flee from you (%d of 5 still close)" % near)
+	check(shoaled and p.notice_mult() < plain_notice, "in the shoal, hunters notice you less (%.2f -> %.2f)" % [plain_notice, p.notice_mult()])
+	kin[0].take_damage(0.1)
+	for i in 40:
+		p.global_position = room.global_position + Vector2(1000, 540)
+		await physics_frame
+	near = kin.filter(func(e): return is_instance_valid(e) and e.global_position.distance_to(p.global_position) < 200.0).size()
+	check(near <= 2, "bite one and they scatter (%d still close)" % near)
+	p.current_character_id = was_form
 	check(main.behaviours_seen.size() >= 1 and main.hud.journal.any(func(j): return main.behaviours_seen.keys().any(func(k): return preload("res://data/Behaviours.gd").ALL[k].title == j[0])), "seen behaviours go in the field journal (%s)" % str(main.behaviours_seen.keys()))
 	print("SHOAL DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

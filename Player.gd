@@ -252,6 +252,8 @@ func _physics_process(delta: float):
 
     if cover_time > 0.0:
         cover_time -= delta
+    if shoal_time > 0.0:
+        shoal_time -= delta
     if invincibility_time > 0:
         invincibility_time -= delta
         $Sprite2D.visible = sin(invincibility_time * 32.0) > 0.0
@@ -647,11 +649,14 @@ func spawn_escape_ring(radius: float, col: Color):
 # a shell or behind ink.
 # Seconds left hidden in a patch of growth (Cover.gd refreshes it)
 var cover_time: float = 0.0
+var shoal_time: float = 0.0 # among a shoal of your own kind (Enemy.KIN)
 
 func notice_mult() -> float:
     var m = stealth
     if cover_time > 0.0:
         m *= preload("res://Cover.gd").HIDE
+    if shoal_time > 0.0:
+        m *= 0.6 # one face in the crowd
     if velocity.length() < 20.0:
         m *= 0.7
     if rooted_time > 0:
