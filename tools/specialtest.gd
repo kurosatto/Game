@@ -83,11 +83,13 @@ func feature(script_name: String) -> Node:
 	return null
 
 func kill_all():
-	for e in room().active_enemies.duplicate():
-		if is_instance_valid(e) and not e.dead:
-			e.enroll_time = 0.0 # a follower's bite can leave a trilobite rolled up
-			e.take_damage(9999.0)
-	await frames(30)
+	# A few passes: a kill can roll others up or bring more in
+	for pass_i in 3:
+		for e in room().active_enemies.duplicate():
+			if is_instance_valid(e) and not e.dead:
+				e.enroll_time = 0.0 # a follower's bite can leave a trilobite rolled up
+				e.take_damage(9999.0)
+		await frames(30)
 
 func doors_closed() -> bool:
 	for d in room().door_nodes:
@@ -169,6 +171,10 @@ func t_tar():
 		if f == 5:
 			await snap("02_mud_freed_follows")
 		await kill_all()
+		if not (d.cleared and not main.in_combat()):
+			for le in room().active_enemies:
+				if is_instance_valid(le):
+					print("  left: ", le.fauna_name, " dead=", le.dead, " hp=", le.health, " enroll=", le.enroll_time, " juv=", le.juvenile)
 		check(d.cleared and not main.in_combat(), "mud room clears")
 		main.hud.show_grow_screen()
 		check(main.hud.is_grow_up(), "GROW opens once the room is clear")
