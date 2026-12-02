@@ -2486,6 +2486,7 @@ func process_lurk(delta: float) -> bool:
 			return false
 		lurk_in = best
 		lurk_settled = false
+		lurk_walk = 0.0
 	# You coming close spoils it
 	if player and is_instance_valid(player) and player.global_position.distance_to(global_position) < FLUSH_NEAR:
 		leave_lurk()
@@ -2493,7 +2494,13 @@ func process_lurk(delta: float) -> bool:
 		return false
 	var to = lurk_in.global_position - global_position
 	if not lurk_settled:
-		if to.length() > 30.0:
+		if to.length() > 40.0:
+			# Blocked by rock on the way: give that patch up for now
+			lurk_walk += delta
+			if lurk_walk > 6.0:
+				leave_lurk()
+				lurk_cd = 8.0
+				return false
 			velocity = to.normalized() * speed * 0.8
 			move_and_slide()
 			face_sprite(velocity, delta, 10.0, idle_face_offset())
@@ -2508,6 +2515,7 @@ func process_lurk(delta: float) -> bool:
 	return true
 
 var lurk_settled: bool = false
+var lurk_walk: float = 0.0
 
 func leave_lurk():
 	if lurk_in and is_instance_valid(lurk_in) and "push" in lurk_in:

@@ -41,7 +41,8 @@ func _initialize():
 	for i in 3: await physics_frame
 	var room = main.current_room_node
 	for c in room.get_children():
-		if c.is_in_group("enemies"):
+		# Scenery and growth are rolled at random and get in the way of the chases
+		if c.is_in_group("enemies") or c.is_in_group("obstacles") or c.is_in_group("covers"):
 			c.queue_free()
 	room.active_enemies.clear()
 	main.dungeon_rooms[target].waves_left = 0
@@ -316,7 +317,7 @@ func _initialize():
 		if is_instance_valid(e):
 			e.remove_from_group("enemies")
 			e.queue_free()
-	for c in get_nodes_in_group("covers") + get_nodes_in_group("carcasses"):
+	for c in get_nodes_in_group("covers") + get_nodes_in_group("carcasses") + get_nodes_in_group("obstacles"):
 		c.queue_free()
 	await physics_frame
 	var lcov = load("res://Cover.gd").new()
@@ -348,6 +349,24 @@ func _initialize():
 		if lurker.meals > 0:
 			break
 	check(burst and lurker.lurk_in == null, "prey wanders close and it bursts out (meals %d)" % lurker.meals)
+	# A sea snail lodges in a sea-lily patch (era 3) and is fed
+	var was_form4 = p.current_character_id
+	p.current_character_id = "sea_snail"
+	var scov = load("res://Cover.gd").new()
+	scov.floor_num = 3
+	scov.position = Vector2(500, 300)
+	room.add_child(scov)
+	var orbs_before = room.get_children().filter(func(n): return n.get_script() == load("res://BiomassOrb.gd")).size()
+	main.behaviour_quiet_until = 0
+	for i in 60 * 6:
+		p.global_position = room.global_position + Vector2(500, 300)
+		p.velocity = Vector2.ZERO
+		await physics_frame
+	check(scov.snail_taken >= 2, "a sea snail resting on sea lilies is fed (%d)" % scov.snail_taken)
+	p.current_character_id = "jawless_fish"
+	check(not p.is_snail(), "a fish isn't")
+	p.current_character_id = was_form4
+	scov.queue_free()
 	# Warning taste: bite a millipede once and its kind leaves you alone
 	var was_form3 = p.current_character_id
 	p.current_character_id = "millipede"

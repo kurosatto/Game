@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras"]
 
 static func sheet(id: String) -> String:
 	return "res://assets/%s_sheet.png" % ALL[id].pic
@@ -64,6 +64,9 @@ const ALL = {
 	"aposematism": {"pic": "lineages/millipede", "title": "WARNING TASTE",
 		"fact": "Millipedes ooze cyanide and quinones, sea hares and nudibranchs are laced with toxins. A predator that bites one spits it out and remembers: young birds that try a foul-tasting caterpillar once leave its kind alone for good. Many such animals wear bold colours so they are remembered quickly.",
 		"short": "Bitten once, its kind leaves you alone"},
+	"platyceras": {"pic": "lineages/sea_snail", "title": "LODGER ON A SEA LILY",
+		"fact": "Platyceras snails clung to the cups of sea lilies, right over the anus, and lived on their waste for years. Fossil crinoids are found with the snail still in place, from the Ordovician to the Permian: one of the longest-lasting partnerships in the fossil record.",
+		"short": "A sea snail resting among sea lilies gets fed"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},

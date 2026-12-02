@@ -664,6 +664,15 @@ const DISTASTEFUL = ["millipede", "nudibranch", "sea_slug_line"]
 var _distasteful_form: String = "?"
 var _distasteful: bool = false
 
+var _snail_form: String = "?"
+var _snail: bool = false
+
+func is_snail() -> bool:
+    if _snail_form != current_character_id:
+        _snail_form = current_character_id
+        _snail = preload("res://data/Reproduction.gd").ancestry(current_character_id).has("sea_snail")
+    return _snail
+
 func is_distasteful() -> bool:
     if _distasteful_form != current_character_id:
         _distasteful_form = current_character_id
