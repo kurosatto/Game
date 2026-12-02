@@ -947,7 +947,10 @@ func maybe_add_juveniles(floor_number: int):
         var before = active_enemies.size()
         spawn_enemy(free_spot(parent.position + Vector2.from_angle(randf() * TAU) * 70.0, 30.0), type, floor_number)
         if active_enemies.size() > before:
-            active_enemies.back().make_juvenile()
+            var y = active_enemies.back()
+            y.make_juvenile()
+            y.young_of = parent
+            y.young_offset = Vector2.from_angle(PI * 0.75 + i * PI * 0.5) * 60.0
 
 # A scattering of small prey in some fight rooms: the era's swarming animal
 # (SpecialRooms.FRENZY), harmless and quick to bolt when you come near, a

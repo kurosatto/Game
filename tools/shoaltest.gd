@@ -411,6 +411,12 @@ func _initialize():
 	room.spawn_enemy(Vector2(1560, 560), "pacer@Sanctacaris", 2)
 	var young = get_nodes_in_group("enemies").filter(func(e): return not had12.has(e))[0]
 	young.make_juvenile()
+	young.young_of = adult
+	young.young_offset = Vector2(60, 0)
+	adult.global_position = room.global_position + Vector2(900, 300)
+	for i in 20:
+		await physics_frame
+	check(young.mood != "calm" or young.home_pos.distance_to(adult.global_position) < 80.0, "a young one keeps close to its parent")
 	check(young.base_scale < adult.base_scale * 0.7 and young.max_health < adult.max_health * 0.5 and young.kill_worth() < adult.kill_worth(), "a young one is smaller, weaker and worth less")
 	adult.queue_free()
 	young.queue_free()

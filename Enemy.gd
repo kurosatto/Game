@@ -518,6 +518,8 @@ func make_elder():
 	move_child(elder_ring, 0) # under the animal
 
 var juvenile: bool = false
+var young_of: Node2D = null # the grown one it trails
+var young_offset: Vector2 = Vector2.ZERO
 
 func make_juvenile():
 	if elder or juvenile or is_boss():
@@ -816,6 +818,9 @@ func process_mood(delta: float):
 			return
 		notice()
 		return
+	# Young ones keep close to their parent while all is calm
+	if juvenile and is_instance_valid(young_of) and not young_of.dead:
+		home_pos = young_of.global_position + young_offset
 	if flee_hunter(delta) or process_hunt(delta) or process_steal(delta) or process_carrion(delta) or process_lurk(delta):
 		return
 	process_idle(delta, to_p)
