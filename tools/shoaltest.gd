@@ -141,5 +141,36 @@ func _initialize():
 		if h.hunt_target != null:
 			last = h.hunt_target
 	check(switches >= 1, "chasing the shoal, the hunter keeps switching target (%d)" % switches)
+	# Prey dive into growth and freeze; walk in and they burst out
+	for e in get_nodes_in_group("enemies"):
+		if is_instance_valid(e):
+			e.remove_from_group("enemies")
+			e.queue_free()
+	await physics_frame
+	var cov = load("res://Cover.gd").new()
+	cov.floor_num = 2
+	cov.position = Vector2(1300, 540)
+	room.add_child(cov)
+	room.spawn_enemy(Vector2(1120, 540), "skittish@Marrella", 2)
+	var hider = room.active_enemies.back()
+	room.active_enemies.erase(hider)
+	for i in 120:
+		p.global_position = room.global_position + Vector2(880, 540)
+		await physics_frame
+		if hider.in_cover != null:
+			break
+	check(hider.in_cover == cov, "chased, a prey animal dives into the growth and freezes")
+	check(not hider.can_be_caught() and p.aim_assist(Vector2.RIGHT) == Vector2.RIGHT, "hidden: hunters can't catch it, aim assist can't see it")
+	if out != "":
+		for i in 3: await process_frame
+		root.get_texture().get_image().save_png(out + "/prey_in_cover.png")
+	var flushed := false
+	for i in 60:
+		p.global_position = p.global_position.move_toward(cov.global_position, 12.0)
+		await physics_frame
+		if hider.in_cover == null and hider.velocity.length() > 50.0:
+			flushed = true
+			break
+	check(flushed, "walk into the growth and it bursts out")
 	print("SHOAL DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

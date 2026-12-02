@@ -1262,6 +1262,9 @@ var shoal_timer: float = 0.0
 var startle_delay: float = -1.0 # counting down to a passed-on scare
 var startled: float = 0.0 # still running from a scare it was told about
 var was_fleeing: bool = false
+var in_cover: Node2D = null # a growth patch it has dived into (Cover.gd)
+var cover_cd: float = 0.0
+var cover_goal: Node2D = null # the patch it is running for
 var mill_centre: Vector2 = Vector2.INF # a bait ball's middle: calm, it circles round it
 
 func update_shoal(delta: float):
@@ -1320,8 +1323,94 @@ func shoal_steer(burst: float) -> Vector2:
 	var align = heading.normalized() if heading.length() > 1.0 else Vector2.ZERO
 	return apart * 1.4 + align * 0.45 + pull * (0.5 - 1.6 * burst)
 
+# Small prey run for the nearest growth and freeze in it, as cockroaches and
+# little fish still do. Hidden, hunters can't catch it and aim assist skips
+# it; walk into the patch (or close by it) and it bursts out again.
+const COVER_SEEK := 340.0
+const FLUSH_NEAR := 110.0
+
+func seek_cover(away: Vector2) -> Node2D:
+	if cover_cd > 0.0 or mill_centre != Vector2.INF:
+		return null
+	var best: Node2D = null
+	var best_d := COVER_SEEK
+	for c in get_tree().get_nodes_in_group("covers"):
+		if not is_instance_valid(c) or c.get_parent() != get_parent():
+			continue
+		var to_c: Vector2 = c.global_position - global_position
+		var d = to_c.length()
+		# Never back past whatever it is running from
+		if d < best_d and (d < 60.0 or to_c.normalized().dot(away.normalized()) > -0.15):
+			if player and c.contains(player.global_position):
+				continue
+			best_d = d
+			best = c
+	return best
+
+func hide_in(c: Node2D):
+	in_cover = c
+	velocity = Vector2.ZERO
+	startled = 0.0
+	if "push" in c:
+		c.push = 1.0
+	$Sprite2D.modulate = base_tint * Color(1, 1, 1, 0.55)
+
+func flush_out(threat: Vector2):
+	var c = in_cover
+	in_cover = null
+	cover_cd = 4.0
+	$Sprite2D.modulate = base_tint
+	if c and is_instance_valid(c) and "push" in c:
+		c.push = 1.0
+	startle_hop = 0.2
+	flee_timer = 0.0
+	velocity = (global_position - threat).normalized() * speed * 1.3
+	pass_on_scare()
+
+# Hidden in growth: still, until you come in after it
+func process_in_cover(delta: float) -> bool:
+	if in_cover == null:
+		return false
+	if not is_instance_valid(in_cover):
+		in_cover = null
+		$Sprite2D.modulate = base_tint
+		return false
+	var threat = player.global_position
+	var h = chasing_hunter(300.0)
+	if in_cover.contains(threat) or global_position.distance_to(threat) < FLUSH_NEAR:
+		flush_out(threat)
+		return false
+	if h:
+		hunt_target_lost_by(h)
+	velocity = Vector2.ZERO
+	flee_pace(delta, false)
+	return true
+
+# A hunter after it loses it in the growth
+func hunt_target_lost_by(h: Node2D):
+	if h.get("hunt_target") == self:
+		h.hunt_target = null
+
 func process_skittish(delta: float):
 	update_shoal(delta)
+	cover_cd = max(0.0, cover_cd - delta)
+	if process_in_cover(delta):
+		return
+	# Already running for a patch of growth: it keeps going till it is in
+	if cover_goal != null:
+		if not is_instance_valid(cover_goal) or cover_cd > 0.0 or (player and cover_goal.contains(player.global_position)):
+			cover_goal = null
+		else:
+			var to_c = cover_goal.global_position - global_position
+			if to_c.length() < 60.0:
+				var goal = cover_goal
+				cover_goal = null
+				hide_in(goal)
+				return
+			velocity = to_c.normalized() * speed * flee_pace(delta, true)
+			move_and_slide()
+			face_sprite(velocity, delta, 12.0)
+			return
 	var away = global_position - player.global_position
 	var h = chasing_hunter(300.0)
 	if h and flee_timer <= 0:
@@ -1349,6 +1438,10 @@ func process_skittish(delta: float):
 		var burst = clamp(1.0 - away.length() / 200.0, 0.0, 1.0)
 		var dir = away.normalized().rotated(sin(anim_timer * 5.0 + weave_phase) * 0.6 * (1.0 - burst * 0.5))
 		dir = (dir + shoal_steer(burst)).normalized()
+		var c = seek_cover(away)
+		if c:
+			cover_goal = c
+			dir = (c.global_position - global_position).normalized()
 		velocity = dir * speed * flee_pace(delta, h != null) * (1.0 + 0.35 * burst)
 	else:
 		wander_timer -= delta
@@ -2037,7 +2130,7 @@ func is_hunter() -> bool:
 	return FoodWeb.is_hunter(fauna_name) and not is_boss()
 
 func can_be_caught() -> bool:
-	return not dead and not elder and not is_burrowed() and not is_enrolled() and ink_hide <= 0.0 and is_in_group("enemies")
+	return not dead and not elder and not is_burrowed() and not is_enrolled() and ink_hide <= 0.0 and in_cover == null and is_in_group("enemies")
 
 # Too busy with a meal (or the chase) to look round for you
 func hunt_focus() -> float:
