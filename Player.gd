@@ -252,6 +252,20 @@ func _physics_process(delta: float):
 
     if cover_time > 0.0:
         cover_time -= delta
+    if shoal_time > 0.0:
+        shoal_time -= delta
+    # Ambush hunters: a while hidden in growth readies a strike, which keeps
+    # for a moment after you burst out
+    if cover_time > 0.0:
+        cover_hidden += delta
+        if cover_hidden > 0.8 and is_ambusher():
+            if ambush_ready <= 0.0:
+                # Tell the player the strike is ready, once per wait
+                popup_text(global_position + Vector2(0, -70), "POISED", Color(1.0, 0.8, 0.4))
+            ambush_ready = 1.0
+    else:
+        cover_hidden = 0.0
+        ambush_ready = max(0.0, ambush_ready - delta)
     if invincibility_time > 0:
         invincibility_time -= delta
         $Sprite2D.visible = sin(invincibility_time * 32.0) > 0.0
@@ -647,11 +661,55 @@ func spawn_escape_ring(radius: float, col: Color):
 # a shell or behind ink.
 # Seconds left hidden in a patch of growth (Cover.gd refreshes it)
 var cover_time: float = 0.0
+# Species that bit you and learned you taste foul (Enemy.taste_player)
+var avoided_by: Dictionary = {}
+const DISTASTEFUL = ["millipede", "nudibranch", "sea_slug_line"]
+var _distasteful_form: String = "?"
+var _distasteful: bool = false
+
+var _snail_form: String = "?"
+var _snail: bool = false
+
+func is_snail() -> bool:
+    if _snail_form != current_character_id:
+        _snail_form = current_character_id
+        _snail = preload("res://data/Reproduction.gd").ancestry(current_character_id).has("sea_snail")
+    return _snail
+
+func is_distasteful() -> bool:
+    if _distasteful_form != current_character_id:
+        _distasteful_form = current_character_id
+        var line: Array = preload("res://data/Reproduction.gd").ancestry(current_character_id)
+        _distasteful = DISTASTEFUL.any(func(c): return line.has(c))
+    return _distasteful
+var shoal_time: float = 0.0 # among a shoal of your own kind (Enemy.KIN)
+var cover_hidden: float = 0.0 # seconds in cover so far
+var ambush_ready: float = 0.0 # a strike from hiding is ready (ambush lineages)
+const AMBUSHERS = ["octopus_line", "scorpion", "mantis_shrimp_line"]
+var _ambusher_form := ""
+var _ambusher := false
+
+func is_ambusher() -> bool:
+    if current_character_id != _ambusher_form:
+        _ambusher_form = current_character_id
+        var line: Array = preload("res://data/Reproduction.gd").ancestry(current_character_id)
+        _ambusher = AMBUSHERS.any(func(c): return line.has(c))
+    return _ambusher
+
+# Spent on the first blow that lands
+func take_ambush() -> bool:
+    if ambush_ready <= 0.0:
+        return false
+    ambush_ready = 0.0
+    cover_hidden = 0.0
+    return true
 
 func notice_mult() -> float:
     var m = stealth
     if cover_time > 0.0:
         m *= preload("res://Cover.gd").HIDE
+    if shoal_time > 0.0:
+        m *= 0.6 # one face in the crowd
     if velocity.length() < 20.0:
         m *= 0.7
     if rooted_time > 0:
@@ -924,8 +982,8 @@ func aim_assist(dir: Vector2) -> Vector2:
     for e in get_tree().get_nodes_in_group("enemies"):
         if not is_instance_valid(e) or e.get("dead") or (e.has_method("is_burrowed") and e.is_burrowed()):
             continue
-        if InkCloud.covering(get_tree(), e.global_position):
-            continue # hidden in ink: you can't lock onto what you can't see
+        if InkCloud.covering(get_tree(), e.global_position) or ((e.get("in_cover") != null or e.get("lurk_settled")) and sense_kind != "Electroreception"):
+            continue # hidden in ink or growth: you can't lock onto what you can't see (unless you feel its heartbeat)
         var to_e: Vector2 = e.global_position - global_position
         var dist = to_e.length()
         if dist < 1.0 or dist > AIM_ASSIST_RANGE:

@@ -97,7 +97,9 @@ func _finish(e: Node2D):
 	var main = get_tree().get_first_node_in_group("main")
 	if main and main.has_method("note_sketch"):
 		var f = FAUNA.get_species(main.floor_number, nm)
-		main.note_sketch(nm, String(f.get("fact", "")))
+		var spr = e.get_node_or_null("Sprite2D")
+		var pic: String = spr.texture.resource_path if spr and spr.visible and spr.texture else ""
+		main.note_sketch(nm, String(f.get("fact", "")), pic)
 
 func _ring_r(e: Node2D) -> float:
 	var r = 26.0

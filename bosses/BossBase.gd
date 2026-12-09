@@ -135,6 +135,33 @@ func _physics_process(delta: float):
 		phase2 = true
 		on_phase2()
 	think(delta)
+	snap_prey(delta)
+
+# Small prey caught in the boss room (Room.spawn_boss_prey) that strays
+# against the giant's body is snapped up, and the meal heals it a little:
+# catch them first, or keep them away from it
+const PREY_HEAL := 0.025 # of max health
+var prey_scan: float = 0.0
+
+func snap_prey(delta: float):
+	prey_scan -= delta
+	if prey_scan > 0.0:
+		return
+	prey_scan = 0.2
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or e == self or e.get("dead") or e.get("enemy_type") != "skittish" or e.get_parent() != get_parent():
+			continue
+		if gap_to(e.global_position, 30.0) > 18.0:
+			continue
+		e.eaten_by(self)
+		health = min(max_health, health + max_health * PREY_HEAL)
+		emit_boss_health()
+		if player and is_instance_valid(player) and player.has_method("popup_text"):
+			player.popup_text(global_position + Vector2(0, -60), "IT FEEDS", Color(1.0, 0.55, 0.4))
+		var main = get_tree().get_first_node_in_group("main")
+		if main and main.has_method("note_behaviour"):
+			main.note_behaviour("boss_feeds", global_position)
+		break
 
 func on_phase2():
 	SoundManager.play_sfx("boss_roar", 0.8)
@@ -472,6 +499,7 @@ func die():
 	if dead:
 		return
 	dead = true
+	SettingsManager.buzz(250, 1.0) # the big one going down
 	SoundManager.play_kill(body_material(), true)
 	death_burst()
 	HitFX.kill_marks(get_parent(), global_position, burst_color(), body_material(), 90.0)

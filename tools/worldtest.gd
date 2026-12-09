@@ -101,7 +101,8 @@ func run():
 				for e in main.current_room_node.active_enemies:
 					if is_instance_valid(e) and e.get("fauna_name") != null and e.fauna_name != "":
 						seen[e.fauna_name] = true
-						check(e.fauna_name in names or e.fauna_name in ["Charnia"], "%s belongs in era %d" % [e.fauna_name, era])
+						# The DRYING POOL (rooms/DroughtPool.gd) borrows a palaeoniscoid fish for its pond
+						check(e.fauna_name in names or e.fauna_name in ["Charnia"] or (r.special == "drought" and e.fauna_name == "Palaeoniscum"), "%s belongs in era %d (room special %s lair %s type %s)" % [e.fauna_name, era, r.special, r.lair, e.enemy_type])
 			print("WORLD era %d animals met: %s" % [era, seen.keys()])
 			# A fight room to look at
 			for pos in main.dungeon_rooms:

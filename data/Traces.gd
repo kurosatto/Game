@@ -18,6 +18,9 @@ const TRACES = {
 	"epibaion": {"name": "Epibaion", "maker": "Dickinsonia", "kind": "oval", "gap": 120.0,
 		"short": "where Dickinsonia lay and fed",
 		"fact": "A row of faint, Dickinsonia-shaped imprints. Dickinsonia lay on the microbial mat and digested it through its underside, then moved on a little and lay down again."},
+	"oichnus": {"name": "Oichnus", "maker": "drilling predators: you, and moon snails", "kind": "bore", "gap": 400.0,
+		"short": "a predator's bore hole",
+		"fact": "A neat round hole, countersunk like a drilled screw hole, bored through a shell to eat the animal inside. Ediacaran Cloudina tubes, about 550 million years old, carry holes like this: the oldest evidence of one animal hunting another. Moon snails and murex snails still drill shells this way, with a rasping radula and acid."},
 	"radulichnus": {"name": "Radulichnus", "maker": "grazing molluscs", "kind": "rasp", "gap": 30.0,
 		"short": "a mollusc's radula grazing",
 		"fact": "Rows of tiny paired scrapes left by a radula, the ribbon of rasping teeth that molluscs graze with, scraping a film of microbes or algae off the sea floor."},
@@ -160,6 +163,12 @@ static func draw_mark(ci, id: String, pos: Vector2, angle: float, side: float, p
 	var g: float = t.gap
 	ci.draw_set_transform(pos, angle, Vector2(s, s))
 	match t.kind:
+		"bore":
+			# A round hole with a bevelled rim, through a shell
+			ci.draw_circle(Vector2.ZERO, 9.0, Color(INK, 0.18 * a))
+			ci.draw_arc(Vector2.ZERO, 9.0, 0.0, TAU, 20, ink, 1.4, true)
+			ci.draw_circle(Vector2.ZERO, 4.5, Color(0.12, 0.07, 0.03, 0.85 * a))
+			ci.draw_arc(Vector2.ZERO, 4.5, 0.0, TAU, 14, ink, 1.2, true)
 		"pairs":
 			# Two rows of small slanted leg prints
 			for y in [-9.0, 9.0]:

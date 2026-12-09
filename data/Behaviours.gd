@@ -1,0 +1,104 @@
+# Behaviours.gd
+# Real animal behaviours the prey and hunters show (Enemy.gd shoals, cover,
+# scavenging; rooms/FeedingRush.gd). The first time you see one in a run,
+# Main.note_behaviour shows its name and one short line as a small tag, and
+# the whole fact goes into the field journal on the pause screen.
+extends RefCounted
+
+# Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
+# shown beside it on the BEHAVIOURS page of the fossil record
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile"]
+
+# The behaviours a playable form brings with it (each is checked the same
+# way in play: by the form's ancestry), named on its evolution card
+const FORM_PERKS = {
+	"ambush": ["octopus_line", "scorpion", "mantis_shrimp_line"],
+	"aposematism": ["millipede", "nudibranch", "sea_slug_line"],
+	"platyceras": ["sea_snail"],
+	"carrion_feeder": ["hagfish", "horseshoe_crab", "malacostracan", "sea_star"],
+	"pry": ["sea_star_line", "sea_star", "predatory_sea_snail", "moon_snail"],
+	"hawking": ["dragonfly_line"],
+}
+
+static func perks_for(form_id: String) -> Array:
+	var line: Array = preload("res://data/Reproduction.gd").ancestry(form_id)
+	var out: Array = []
+	for id in FORM_PERKS:
+		if FORM_PERKS[id].any(func(c): return line.has(c)):
+			out.append(id)
+	return out
+
+static func sheet(id: String) -> String:
+	return "res://assets/%s_sheet.png" % ALL[id].pic
+
+const ALL = {
+	"many_eyes": {"pic": "fauna/sacabambaspis", "title": "MANY EYES",
+		"fact": "In a group someone is always looking up, so a shoal or herd spots a hunter from further off than one animal alone could. It is one of the oldest reasons animals live together.",
+		"short": "Groups see you coming; a straggler doesn't"},
+	"flash": {"pic": "lineages/ray_finned_fish", "title": "FLASH EXPANSION",
+		"fact": "Attacked, a shoal bursts outward in a split second, every fish darting away from the middle at once, then closes up again behind the hunter. It leaves a lunging predator snapping at empty water.",
+		"short": "Burst the shoal, then run down the strays"},
+	"confusion": {"pic": "fauna/orthoceras", "title": "CONFUSION EFFECT",
+		"fact": "A hunter chasing one of a crowd keeps losing it among the others that look just the same. Predators catch far fewer prey from a big shoal, which is why they single out the odd one out.",
+		"short": "Hunters lose track in a crowd and pick off stragglers"},
+	"cover": {"pic": "fauna/archimylacris", "title": "TAKING COVER",
+		"fact": "Startled cockroaches run for cracks and cover, and small fish dart into weed. Hidden and still, they are very hard to find, and today's do just what their Palaeozoic relatives did.",
+		"short": "Walk into the growth to flush it out"},
+	"scavenge": {"pic": "fauna/marrella", "title": "SCAVENGERS",
+		"fact": "Few meals go to waste. Horseshoe crabs, cockroaches, crabs and little fish all pick at carrion, and in a sea without vultures the small animals clean up. Heads down at a meal, they hardly look up.",
+		"short": "A kill is bait: wait by it"},
+	"migration": {"pic": "fauna/lystrosaurus", "title": "ON THE MOVE",
+		"fact": "Many animals travel together, following food, water and the seasons. Shoals of shrimp, fish and squid still pass along coasts in their millions, and millipedes march in swarms big enough to stop trains in Japan. Beds packed with jawless Sacabambaspis or ammonoid shells, and bonebeds of Lystrosaurus, hint that they moved in crowds too.",
+		"short": "A crowd passing through: catch what you can before it's gone"},
+	"kin": {"pic": "lineages/jawless_fish", "title": "SAFETY IN NUMBERS",
+		"fact": "Animals of a kind crowd together because a hunter can only take one, and the one in the middle is the least likely to be it: the selfish herd. To this shoal you look like one more of them, so they let you in, and hunters find you harder to single out.",
+		"short": "Your own kind: they swim with you and hide you, till you bite one"},
+	"carrion_feeder": {"pic": "lineages/atlantic_hagfish", "title": "BUILT FOR CARRION",
+		"fact": "Some lineages live on the dead. Hagfish bore into a carcass and feed from inside it, even soaking up food through their skin; horseshoe crabs, crabs and sea stars gather on carrion within hours. Your kind strips a carcass fast.",
+		"short": "Your lineage eats carcasses far faster"},
+	"silk": {"pic": "lineages/spider", "title": "TRIP LINES",
+		"fact": "Long before orb webs, spiders laid silk lines across the ground and felt through them for anything that brushed past. Silk is older than spiders' webs: Carboniferous Arthrolycosa already had spinnerets.",
+		"short": "Silk that misses lies as a trip line and snags runners"},
+	"electro": {"pic": "lineages/early_shark", "title": "ELECTRORECEPTION",
+		"fact": "Every living animal leaks a tiny electric field from its beating heart and working muscles. Sharks, chimaeras and sturgeons feel it through jelly-filled pores in the snout, the ampullae of Lorenzini, and find prey hidden in sand or weed that no eye could see.",
+		"short": "You feel hidden prey's heartbeat, and can aim at it"},
+	"pry": {"pic": "lineages/sea_star_line", "title": "PRYING IT OPEN",
+		"fact": "A sea star wraps its arms round a closed shell and pulls with hundreds of tube feet, for hours if it must, until the shell's muscle tires and it gapes by a fraction of a millimetre. That is enough: the sea star slips its own stomach in through the crack and digests the animal inside its shell.",
+		"short": "Hold on to a shut shell and you'll pry it open"},
+	"hawking": {"pic": "fauna/meganeura", "title": "HAWKING",
+		"fact": "Dragonflies hunt on the wing: they fold their spiny legs into a basket and scoop prey out of the air without slowing down. Their giant Carboniferous relatives, the griffinflies, hunted the same way.",
+		"short": "Catch prey at full speed for extra"},
+	"ambush": {"pic": "lineages/octopus_line", "title": "AMBUSH",
+		"fact": "Octopuses wait in dens, scorpions in burrows and mantis shrimps in holes, perfectly still until prey comes close, then strike faster than it can react. A hunter that can't be seen gets the first blow for free.",
+		"short": "Wait hidden in growth, then strike for double"},
+	"lurk": {"pic": "fauna/pulmonoscorpius", "title": "SIT AND WAIT",
+		"fact": "Many hunters don't chase at all. Scorpions and wolf spiders wait at a burrow mouth or in cover, sometimes for hours, and strike only when prey walks within reach. Spending almost no energy, a scorpion can live a year on a few meals.",
+		"short": "Growth may hide a hunter, not just prey"},
+	"egg_case": {"pic": "lineages/shark_line", "title": "SPIRAL EGG CASE",
+		"fact": "Palaeoxyris is a fossil shark egg capsule, a spindle with spiral ridges and a long stalk once wound round water plants. Horn sharks and Port Jackson sharks still lay spiral egg cases and wedge them into rocks; a fat yolk feeds the pup for months, which makes an unguarded case a meal.",
+		"short": "Rest against an egg case to tear it open"},
+	"sandstorm": {"pic": "fauna/diictodon", "title": "BLOWING SAND",
+		"fact": "In a sandstorm animals stop, shut their eyes and nostrils, or burrow. A hunter can't see prey a few metres off, and nothing can follow a track: the wind fills every footprint. Only tracks made on damp sand, then quickly buried by dry, survive as fossils.",
+		"short": "In a gust of sand, animals lose sight of you"},
+	"aposematism": {"pic": "lineages/millipede", "title": "WARNING TASTE",
+		"fact": "Millipedes ooze cyanide and quinones, sea hares and nudibranchs are laced with toxins. A predator that bites one spits it out and remembers: young birds that try a foul-tasting caterpillar once leave its kind alone for good. Many such animals wear bold colours so they are remembered quickly.",
+		"short": "Bitten once, its kind leaves you alone"},
+	"platyceras": {"pic": "lineages/sea_snail", "title": "LODGER ON A SEA LILY",
+		"fact": "Platyceras snails clung to the cups of sea lilies, right over the anus, and lived on their waste for years. Fossil crinoids are found with the snail still in place, from the Ordovician to the Permian: one of the longest-lasting partnerships in the fossil record.",
+		"short": "A sea snail resting among sea lilies gets fed"},
+	"boss_feeds": {"pic": "fauna/opabinia", "title": "TOP PREDATOR",
+		"fact": "The biggest hunter in a place eats whatever it can catch, and every meal keeps it going. Fossil Anomalocaris-like predators, eurypterids and big sharks are often found with the remains of small animals in their guts or droppings.",
+		"short": "Small prey that stray into the giant heal it"},
+	"klepto": {"pic": "fauna/inostrancevia", "title": "STOLEN KILL",
+		"fact": "A kill is a prize anyone bigger can take. Hyenas and lions rob each other, big sharks drive small ones off a carcass, and gorgonopsians like Inostrancevia, the top predators of their day, could have bullied any smaller hunter off its meal.",
+		"short": "A bigger hunter drives a smaller one off its kill"},
+	"enrol": {"pic": "fauna/isotelus", "title": "ROLLING UP",
+		"fact": "Trilobites could roll up like woodlice, tucking their soft legs under the armoured back. Whole beds of them are found enrolled together, as if a whole group felt the same danger at once and curled up where they lay.",
+		"short": "Hit one and its neighbours roll up too"},
+	"juvenile": {"pic": "fauna/olenoides", "title": "GROWING UP",
+		"fact": "Animals grow, and the young often look quite different from their parents. Trilobites are known from every stage of growth, from tiny larvae a millimetre across to adults, because each moult left a shell behind. Young ones are smaller, weaker and easier prey.",
+		"short": "Young ones are smaller and weaker"},
+	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
+		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
+		"short": "Quick catches spill extra elements"},
+}

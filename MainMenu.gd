@@ -677,6 +677,7 @@ func show_fossils():
 	var list = open_overlay("FOSSIL RECORD  %d / %d" % [eaten.size(), total])
 	add_overlay_button(list.get_parent(), "CODEX", show_codex)
 	add_overlay_button(list.get_parent(), "TRACES", show_traces)
+	add_overlay_button(list.get_parent(), "BEHAVIOUR", show_behaviours)
 	list.add_child(label("Every animal you eat, or sketch from life by holding still near it, is added here, with what is known about it.", 19, UI.MUTED))
 	for era in Worlds.ERA_ORDER:
 		var head = label(ERA_NAMES[era - 1].to_upper() + ("" if era > 5 else " PERIOD") + ("  ·  ON LAND" if era in [4, 5] else ""), 26, UI.SUN)
@@ -754,6 +755,7 @@ func show_traces():
 	var ids: Array = traces.all_ids()
 	var list = open_overlay("TRACE FOSSILS  %d / %d" % [ids.filter(func(i): return seen.has(i)).size(), ids.size()])
 	add_overlay_button(list.get_parent(), "FOSSILS", show_fossils)
+	add_overlay_button(list.get_parent(), "BEHAVIOUR", show_behaviours)
 	list.add_child(label("Tracks, trails and resting marks left in the mud. They are named as their own genera, because the animal that made one is seldom found with it.", 19, UI.MUTED))
 	# Found ones first, in the order of the eras
 	for id in ids.filter(func(i): return seen.has(i)) + ids.filter(func(i): return not seen.has(i)):
@@ -789,6 +791,52 @@ func trace_row(id: String, known: bool) -> Control:
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(n)
 	var body = label(t.fact if known else "Not yet seen. Watch the ground behind the animals you meet.", 18, UI.CREAM if known else UI.MUTED)
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col.add_child(body)
+	return card
+
+# Behaviours (data/Behaviours.gd): every real habit you have watched an
+# animal show, or used yourself, with an animal known for it
+func show_behaviours():
+	var B = preload("res://data/Behaviours.gd")
+	var seen: Array = codex.load_behaviours()
+	var ids: Array = B.ORDER
+	var list = open_overlay("BEHAVIOUR  %d / %d" % [ids.filter(func(i): return seen.has(i)).size(), ids.size()])
+	add_overlay_button(list.get_parent(), "FOSSILS", show_fossils)
+	list.add_child(label("Fossils keep bodies, but behaviour is what kept those bodies alive. Each one here is something living animals still do.", 19, UI.MUTED))
+	for id in ids.filter(func(i): return seen.has(i)) + ids.filter(func(i): return not seen.has(i)):
+		list.add_child(behaviour_row(id, seen.has(id)))
+
+func behaviour_row(id: String, known: bool) -> Control:
+	var B = preload("res://data/Behaviours.gd")
+	var b: Dictionary = B.ALL[id]
+	var card = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UI.panel(UI.MEMBRANE, 18, 0.7, 12.0))
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	card.add_child(row)
+	var pic = TextureRect.new()
+	pic.custom_minimum_size = Vector2(96, 96)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if ResourceLoader.exists(B.sheet(id)):
+		var sheet: Texture2D = load(B.sheet(id))
+		var frame = AtlasTexture.new()
+		frame.atlas = sheet
+		frame.region = Rect2(0, 0, sheet.get_height(), sheet.get_height())
+		pic.texture = frame
+	if known:
+		pic.material = UI.sepia_material()
+	else:
+		pic.modulate = Color(0.10, 0.065, 0.04, 0.95)
+	row.add_child(pic)
+	var col = VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var n = label(b.title if known else "?  Not yet seen", 22, UI.SUN if known else UI.MUTED)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col.add_child(n)
+	var body = label(b.fact if known else b.short, 18, UI.CREAM if known else UI.MUTED)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(body)
 	return card

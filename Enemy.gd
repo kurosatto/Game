@@ -517,6 +517,22 @@ func make_elder():
 	add_child(elder_ring)
 	move_child(elder_ring, 0) # under the animal
 
+var juvenile: bool = false
+var young_of: Node2D = null # the grown one it trails
+var young_offset: Vector2 = Vector2.ZERO
+
+func make_juvenile():
+	if elder or juvenile or is_boss():
+		return
+	juvenile = true
+	max_health *= 0.4
+	health = max_health
+	base_scale *= 0.62
+	$Sprite2D.scale = Vector2(base_scale, base_scale)
+	$CollisionShape2D.shape.radius *= 0.62
+	speed *= 1.1
+	worth_override = kill_worth() * 0.5
+
 func draw_elder_ring():
 	var r = $CollisionShape2D.shape.radius + 12.0
 	var ink = Color(0.24, 0.15, 0.08, 0.75)
@@ -659,7 +675,7 @@ func _physics_tick(delta: float):
 	if hit_flash_timer > 0:
 		hit_flash_timer -= delta
 	else:
-		$Sprite2D.modulate = base_tint
+		$Sprite2D.modulate = base_tint * Color(1, 1, 1, 0.55) if (in_cover != null or lurk_settled) else base_tint # hidden in growth: faded
 	update_health_bar(delta)
 	if elder_ring:
 		elder_ring.visible = not is_burrowed()
@@ -802,7 +818,10 @@ func process_mood(delta: float):
 			return
 		notice()
 		return
-	if flee_hunter(delta) or process_hunt(delta):
+	# Young ones keep close to their parent while all is calm
+	if juvenile and is_instance_valid(young_of) and not young_of.dead:
+		home_pos = young_of.global_position + young_offset
+	if flee_hunter(delta) or process_hunt(delta) or process_steal(delta) or process_carrion(delta) or process_lurk(delta):
 		return
 	process_idle(delta, to_p)
 	# Bumping into a calm animal is rude
@@ -834,6 +853,8 @@ func idle_face_offset() -> float:
 func notice(delay: float = 0.0):
 	if mood != "calm":
 		return
+	if avoids_player() and health >= max_health:
+		return
 	mood = "alert"
 	alert_timer = notice_time + delay
 	if delay <= 0.0:
@@ -846,6 +867,8 @@ func become_hostile():
 	if mood == "calm":
 		show_mood("!", Color(1.0, 0.45, 0.3))
 		alarm_kin()
+	if lurk_in != null:
+		leave_lurk()
 	mood = "hostile"
 	calm_timer = 0.0
 	$Sprite2D.scale = Vector2.ONE * base_scale
@@ -1248,30 +1271,375 @@ func process_frond(delta: float):
 		sway -= signf(to_p.x if absf(to_p.x) > 1.0 else 1.0) * 0.35 * k
 	spr.rotation = lerp_angle(spr.rotation, sway, 1.0 - exp(-delta * 6.0))
 
-# Marrella: harmless and quick; it flees, and slips sideways when cornered
+# Marrella: harmless and quick; it flees, and slips sideways when cornered.
+# Small prey keep together as a shoal (real anti-predator behaviour): many
+# eyes spot you sooner, one bolting startles the rest in a ripple, a lunge
+# close in makes the bunch burst apart (flash expansion), then they regroup.
+# A straggler cut off from the rest is slow to notice you: easy pickings.
+const SHOAL_RANGE := 260.0
+const SHOAL_ALERT := 420.0
+const STRAGGLER_ALERT := 300.0
+const BALL_RING := 140.0
+var shoal_mates: Array = []
+var shoal_timer: float = 0.0
+var startle_delay: float = -1.0 # counting down to a passed-on scare
+var startled: float = 0.0 # still running from a scare it was told about
+var was_fleeing: bool = false
+var in_cover: Node2D = null # a growth patch it has dived into (Cover.gd)
+var cover_cd: float = 0.0
+var cover_goal: Node2D = null # the patch it is running for
+var heartbeat_t: float = 0.0
+var scavenge: Node2D = null # a carcass it is going to or picking at
+var scav_scan: float = 0.0
+var migrate_time: float = 0.0
+var migrate_to: Vector2 = Vector2.INF # a migrating shoal's far side (Room.spawn_migration)
+var mill_centre: Vector2 = Vector2.INF # a bait ball's middle: calm, it circles round it
+
+func update_shoal(delta: float):
+	shoal_timer -= delta
+	if shoal_timer > 0.0:
+		return
+	shoal_timer = randf_range(0.22, 0.32)
+	shoal_mates.clear()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == self or not is_instance_valid(e) or e.get("enemy_type") != "skittish" or e.dead:
+			continue
+		if not e.is_physics_processing():
+			continue
+		if e.global_position.distance_squared_to(global_position) < SHOAL_RANGE * SHOAL_RANGE:
+			shoal_mates.append(e)
+
+# Swims off out of the room: fades away, no meal, no carcass
+func leave_room():
+	if dead:
+		return
+	dead = true
+	remove_from_group("enemies")
+	set_physics_process(false)
+	var tw = create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(queue_free)
+
+func is_straggler() -> bool:
+	return shoal_mates.is_empty()
+
+# Many eyes: each shoalmate nearby widens how far off you are spotted
+func shoal_alert_radius() -> float:
+	var r = STRAGGLER_ALERT if is_straggler() else SHOAL_ALERT * (1.0 + 0.07 * min(shoal_mates.size(), 5))
+	# Head down in a meal: it hardly looks up
+	if is_feeding_on_carcass():
+		r *= CARRION_ALERT
+	return r
+
+# Scavenging: calm small prey go to a carcass nearby and pick at it
+const CARRION_SEEK := 700.0
+const CARRION_ALERT := 0.5
+const CARRION_FAT := 1.2 # extra worth from a full meal
+
+func is_feeding_on_carcass() -> bool:
+	return scavenge != null and is_instance_valid(scavenge) and global_position.distance_to(scavenge.global_position) < scavenge.radius + 30.0
+
+func process_scavenge(delta: float) -> bool:
+	if mill_centre != Vector2.INF:
+		return false
+	if scavenge != null and (not is_instance_valid(scavenge) or not scavenge.alive()):
+		scavenge = null
+	if scavenge == null:
+		scav_scan -= delta
+		if scav_scan > 0.0:
+			return false
+		scav_scan = 0.5
+		var best_d := CARRION_SEEK
+		for c in get_tree().get_nodes_in_group("carcasses"):
+			if is_instance_valid(c) and c.get_parent() == get_parent() and c.alive():
+				var d = c.global_position.distance_to(global_position)
+				if d < best_d:
+					best_d = d
+					scavenge = c
+		if scavenge == null:
+			return false
+	var to_c = scavenge.global_position - global_position
+	if is_feeding_on_carcass():
+		# Head down, picking at it, shuffling round the edge
+		scavenge.nibble(delta)
+		if eaten_worth < 0.05:
+			note_behaviour("scavenge")
+		eaten_worth = min(CARRION_FAT, eaten_worth + delta * CARRION_FAT / 6.0)
+		velocity = to_c.orthogonal().normalized() * speed * 0.06 + to_c.normalized() * speed * 0.03
+		face_sprite(to_c, delta, 8.0)
+		$Sprite2D.frame = int(fmod(anim_timer * 6.0, 4.0))
+	else:
+		velocity = (to_c.normalized() + shoal_steer(0.0) * 0.3).normalized() * speed * 0.45
+		face_sprite(velocity, delta, 10.0)
+	move_and_slide()
+	return true
+
+# The scare passes along the shoal, one neighbour after another
+func note_behaviour(id: String):
+	var m = get_tree().get_first_node_in_group("main")
+	if m and m.has_method("note_behaviour"):
+		m.note_behaviour(id, global_position)
+
+func pass_on_scare():
+	for m in shoal_mates:
+		if is_instance_valid(m) and not m.dead and m.startle_delay < 0.0 and m.startled <= 0.0 and not m.was_fleeing:
+			m.startle_delay = randf_range(0.08, 0.16)
+
+# Steering from shoalmates: keep a little apart, drift to the middle, swim
+# the same way. Burst says how hard to spread out instead of drawing in.
+func shoal_steer(burst: float) -> Vector2:
+	if shoal_mates.is_empty():
+		return Vector2.ZERO
+	var centre := Vector2.ZERO
+	var heading := Vector2.ZERO
+	var apart := Vector2.ZERO
+	var n := 0
+	for m in shoal_mates:
+		if not is_instance_valid(m) or m.dead:
+			continue
+		n += 1
+		var off: Vector2 = global_position - m.global_position
+		centre += m.global_position
+		heading += m.velocity
+		var d = max(off.length(), 1.0)
+		if d < 70.0:
+			apart += off / d * (70.0 - d) / 70.0
+	if n == 0:
+		return Vector2.ZERO
+	centre /= n
+	var to_centre = centre - global_position
+	var pull = to_centre.normalized() * clamp(to_centre.length() / 160.0, 0.0, 1.0) if to_centre.length() > 1.0 else Vector2.ZERO
+	var align = heading.normalized() if heading.length() > 1.0 else Vector2.ZERO
+	return apart * 1.4 + align * 0.45 + pull * (0.5 - 1.6 * burst)
+
+# Small prey run for the nearest growth and freeze in it, as cockroaches and
+# little fish still do. Hidden, hunters can't catch it and aim assist skips
+# it; walk into the patch (or close by it) and it bursts out again.
+const COVER_SEEK := 340.0
+const FLUSH_NEAR := 110.0
+
+func seek_cover(away: Vector2) -> Node2D:
+	if cover_cd > 0.0 or mill_centre != Vector2.INF or migrate_to != Vector2.INF:
+		return null
+	var best: Node2D = null
+	var best_d := COVER_SEEK
+	for c in get_tree().get_nodes_in_group("covers"):
+		if not is_instance_valid(c) or c.get_parent() != get_parent():
+			continue
+		var to_c: Vector2 = c.global_position - global_position
+		var d = to_c.length()
+		# Never back past whatever it is running from
+		if d < best_d and (d < 60.0 or to_c.normalized().dot(away.normalized()) > -0.15):
+			if player and c.contains(player.global_position):
+				continue
+			best_d = d
+			best = c
+	return best
+
+func hide_in(c: Node2D):
+	in_cover = c
+	velocity = Vector2.ZERO
+	startled = 0.0
+	if "push" in c:
+		c.push = 1.0
+	$Sprite2D.modulate = base_tint * Color(1, 1, 1, 0.55)
+	note_behaviour("cover")
+
+func flush_out(threat: Vector2):
+	var c = in_cover
+	in_cover = null
+	cover_cd = 4.0
+	$Sprite2D.modulate = base_tint
+	if c and is_instance_valid(c) and "push" in c:
+		c.push = 1.0
+	startle_hop = 0.2
+	flee_timer = 0.0
+	SoundManager.play_sfx("dash", randf_range(1.5, 1.7), -9.0) # a rustle as it bolts
+	velocity = (global_position - threat).normalized() * speed * 1.3
+	pass_on_scare()
+
+# Hidden in growth: still, until you come in after it
+func process_in_cover(delta: float) -> bool:
+	if in_cover == null:
+		return false
+	if not is_instance_valid(in_cover):
+		in_cover = null
+		$Sprite2D.modulate = base_tint
+		return false
+	var threat = player.global_position
+	var h = chasing_hunter(300.0)
+	if in_cover.contains(threat) or global_position.distance_to(threat) < FLUSH_NEAR:
+		flush_out(threat)
+		return false
+	if h:
+		hunt_target_lost_by(h)
+	velocity = Vector2.ZERO
+	flee_pace(delta, false)
+	# Electroreception: a shark or chimaera feels the hidden heart beating
+	if player.get("sense_kind") == "Electroreception" and global_position.distance_to(threat) < 600.0:
+		heartbeat_t -= delta
+		if heartbeat_t <= 0.0:
+			heartbeat_t = 0.85
+			HitFX.pop(get_parent(), global_position, Color(0.35, 0.55, 0.75, 0.8), 10.0, 46.0, 0.45)
+			note_behaviour("electro")
+	return true
+
+# A hunter after it loses it in the growth
+func hunt_target_lost_by(h: Node2D):
+	if h.get("hunt_target") == self:
+		h.hunt_target = null
+
+# Shoal kin: a player who descends from the same group (a jawless fish
+# among Arandaspis, a cephalopod among ammonoids, a millipede in a millipede
+# march) looks like one more of the crowd. They don't flee, they swim along
+# with you, and in the middle of them hunters find you harder to pick out:
+# the selfish herd. Bite one and they know better for a while.
+const KIN = {"Arandaspis": "jawless_fish", "Sacabambaspis": "jawless_fish",
+	"Palaeoniscum": "ray_finned_fish", "Belantsea": "chimaera", "Janassa": "chimaera",
+	"Syllipsimopodi": "coleoid", "Goniatites": "cephalopod", "Waagenoceras": "cephalopod",
+	"Euphoberia": "millipede", "Permocupes": "beetle", "Lystrosaurus": "synapsid"}
+const KIN_WARY := 8.0
+const AMBUSH_MULT := 2.0
+const KIN_JOIN := 420.0
+var kin_wary: float = 0.0
+static var _kin_cache: Dictionary = {}
+
+func player_is_kin() -> bool:
+	if kin_wary > 0.0 or not KIN.has(fauna_name) or player == null or not is_instance_valid(player):
+		return false
+	var form: String = String(player.get("current_character_id"))
+	var key = form + ">" + fauna_name
+	if not _kin_cache.has(key):
+		_kin_cache[key] = preload("res://data/Reproduction.gd").ancestry(form).has(KIN[fauna_name])
+	return _kin_cache[key]
+
 func process_skittish(delta: float):
+	update_shoal(delta)
+	kin_wary = max(0.0, kin_wary - delta)
+	var kin := player_is_kin()
+	cover_cd = max(0.0, cover_cd - delta)
+	if process_in_cover(delta):
+		return
+	# Already running for a patch of growth: it keeps going till it is in
+	if cover_goal != null:
+		if not is_instance_valid(cover_goal) or cover_cd > 0.0 or (player and cover_goal.contains(player.global_position)):
+			cover_goal = null
+		else:
+			var to_c = cover_goal.global_position - global_position
+			if to_c.length() < 60.0:
+				var goal = cover_goal
+				cover_goal = null
+				hide_in(goal)
+				return
+			velocity = to_c.normalized() * speed * flee_pace(delta, true)
+			move_and_slide()
+			face_sprite(velocity, delta, 12.0)
+			return
 	var away = global_position - player.global_position
+	if kin:
+		# You're one of them: no running from you, and close by you're hidden
+		# in the crowd
+		if away.length() < 220.0 and shoal_mates.size() >= 2 and "shoal_time" in player:
+			player.shoal_time = 0.2
+			note_behaviour("kin")
+		away = (away.normalized() if away.length() > 1.0 else Vector2.RIGHT) * 99999.0
+	# An era giant in the room is the biggest worry of all
+	for b in get_tree().get_nodes_in_group("bosses"):
+		if is_instance_valid(b) and not b.get("dead") and b.get_parent() == get_parent():
+			var from_b = global_position - b.global_position
+			if from_b.length() < 340.0 and from_b.length() < away.length():
+				away = from_b
 	var h = chasing_hunter(300.0)
 	if h and flee_timer <= 0:
 		# A hunter is closer to worry about than you
 		var from_h = global_position - h.global_position
 		if from_h.length() < away.length() or away.length() > 420.0:
 			away = from_h
+	if startle_delay >= 0.0:
+		startle_delay -= delta
+		if startle_delay < 0.0:
+			startled = 1.1
+			startle_hop = 0.2
+	startled = max(0.0, startled - delta)
+	startle_hop = max(0.0, startle_hop - delta)
+	var alert: float = shoal_alert_radius()
+	var fleeing: bool = away.length() < alert or startled > 0.0
+	if fleeing and not was_fleeing:
+		pass_on_scare()
+		if away.length() > SHOAL_ALERT and startled <= 0.0 and shoal_mates.size() >= 3:
+			note_behaviour("many_eyes")
+	was_fleeing = fleeing
+	if not fleeing:
+		was_bursting = false
 	if flee_timer > 0:
 		flee_timer -= delta
 		velocity = wander_dir * speed
-	elif away.length() < 420.0:
-		velocity = away.normalized().rotated(sin(anim_timer * 5.0 + weave_phase) * 0.6) * speed * flee_pace(delta, h != null)
+	elif fleeing:
+		# Close in, the bunch bursts outward; further off they run together
+		var burst = clamp(1.0 - away.length() / 200.0, 0.0, 1.0)
+		if burst > 0.5 and shoal_mates.size() >= 3:
+			note_behaviour("flash")
+			if not was_bursting:
+				var mid = global_position
+				for m in shoal_mates:
+					if is_instance_valid(m):
+						mid += m.global_position
+				mid /= shoal_mates.size() + 1
+				preload("res://rooms/BurstLines.gd").burst(get_parent(), mid, 60.0 + 12.0 * shoal_mates.size())
+		was_bursting = burst > 0.5
+		var dir = away.normalized().rotated(sin(anim_timer * 5.0 + weave_phase) * 0.6 * (1.0 - burst * 0.5))
+		dir = (dir + shoal_steer(burst)).normalized()
+		var c = seek_cover(away)
+		if c:
+			cover_goal = c
+			dir = (c.global_position - global_position).normalized()
+		velocity = dir * speed * flee_pace(delta, h != null) * (1.0 + 0.35 * burst)
+	elif migrate_to != Vector2.INF:
+		# On the move: on across the basin with the others, and away
+		var to_m = migrate_to - global_position
+		migrate_time += delta
+		if to_m.length() < 90.0 or migrate_time > 70.0:
+			leave_room()
+			return
+		velocity = (to_m.normalized() + shoal_steer(0.0) * 0.4).normalized() * speed * 0.5
+		if absf(to_m.x) < 1400.0:
+			note_behaviour("migration")
+	elif process_scavenge(delta):
+		return
 	else:
 		wander_timer -= delta
 		if wander_timer <= 0:
 			pick_random_wander()
-		velocity = wander_dir * speed * 0.3
+		if mill_centre != Vector2.INF:
+			# Milling: round and round the ball's middle, all one way
+			var off = global_position - mill_centre
+			var r = max(off.length(), 1.0)
+			var tangent = off.orthogonal() / r * -1.0
+			var radial = -off / r * clamp((r - BALL_RING) / 90.0, -1.0, 1.0)
+			var mill_dir = (tangent + radial * 0.8 + shoal_steer(0.0) * 0.35).normalized()
+			velocity = mill_dir * speed * 0.55
+		elif kin and global_position.distance_to(player.global_position) < KIN_JOIN:
+			# Swimming along with you, keeping a little room
+			var to_pl = player.global_position - global_position
+			var keep = to_pl.normalized() * (1.0 if to_pl.length() > 110.0 else -0.6)
+			var calm_dir = keep * 0.7 + player.velocity.normalized() * 0.5 + shoal_steer(0.0) * 0.5
+			velocity = calm_dir.limit_length(1.0) * min(speed, max(player.velocity.length(), speed * 0.3))
+		else:
+			var calm_dir = wander_dir * 0.3 + shoal_steer(0.0) * 0.6
+			velocity = calm_dir.limit_length(1.0) * speed * 0.3 if shoal_mates.size() > 0 else wander_dir * speed * 0.3
 	if move_and_slide() and get_last_slide_collision():
 		var n = get_last_slide_collision().get_normal()
 		wander_dir = n.rotated(PI / 2 * (1.0 if randf() < 0.5 else -1.0)).lerp(n, 0.3).normalized()
 		flee_timer = 0.45
 	face_sprite(velocity, delta, 12.0)
+	# A told-of scare shows as a quick startled jump before it's off
+	if startle_hop > 0.0:
+		$Sprite2D.scale = Vector2.ONE * base_scale * (1.0 + 0.25 * sin(startle_hop / 0.2 * PI))
+		if startle_hop <= delta:
+			$Sprite2D.scale = Vector2.ONE * base_scale
+
+var startle_hop: float = 0.0
+var was_bursting: bool = false
 
 # Isotelus: plods toward you; a hit makes it roll up into an armoured ball
 func process_enroll(delta: float):
@@ -1430,6 +1798,43 @@ func check_contact_damage():
 		return
 	if player.touched_by(self):
 		player.take_damage(damage, killer_name())
+		taste_player()
+
+# Warning colours (aposematism): bite a millipede, a nudibranch or a sea
+# hare and you get a mouthful of poison. The animal spits it out, reels,
+# and its whole kind remembers for the rest of the run: they leave you
+# alone unless you hurt them first.
+func taste_player():
+	if dead or is_boss() or fauna_name == "" or not player.has_method("is_distasteful") or not player.is_distasteful():
+		return
+	player.avoided_by[fauna_name] = true
+	apply_stun(1.2)
+	mood = "calm"
+	calm_timer = 0.0
+	idle_timer = 0.0
+	home_pos = global_position + (global_position - player.global_position).normalized() * 160.0
+	show_mood("✗", Color(0.7, 0.9, 0.4))
+	player.popup_text(global_position, "SPAT OUT", Color(0.75, 0.95, 0.45))
+	# It shakes its head and spits: a few drops of foul ink fly off
+	var spr: Sprite2D = $Sprite2D
+	var r0 = spr.rotation
+	var tw = create_tween()
+	for k in 3:
+		tw.tween_property(spr, "rotation", r0 + 0.35, 0.06)
+		tw.tween_property(spr, "rotation", r0 - 0.35, 0.06)
+	tw.tween_property(spr, "rotation", r0, 0.06)
+	if get_parent():
+		var away = (global_position - player.global_position).normalized()
+		for k in 4:
+			var at = global_position - away * $CollisionShape2D.shape.radius * 0.8 + away.orthogonal() * randf_range(-14.0, 14.0)
+			HitFX.pop(get_parent(), at, Color(0.45, 0.5, 0.2), 5.0, 40.0, 0.35)
+	note_behaviour("aposematism")
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e != self and e.get("fauna_name") == fauna_name and e.get("mood") == "hostile" and e.health >= e.max_health and e.has_method("lose_track"):
+			e.lose_track()
+
+func avoids_player() -> bool:
+	return player != null and is_instance_valid(player) and player.get("avoided_by") != null and player.avoided_by.has(fauna_name)
 
 # ── Where this animal is drawn (ArtShape.gd) ──
 const ArtShape = preload("res://ArtShape.gd")
@@ -1582,6 +1987,12 @@ func take_damage_if_alive(amount: float):
 		take_damage(amount)
 
 func take_damage(amount: float):
+	if enemy_type == "skittish":
+		# Bite one of them and the shoal knows you for what you are
+		kin_wary = KIN_WARY
+		for m in shoal_mates:
+			if is_instance_valid(m):
+				m.kin_wary = KIN_WARY
 	if is_burrowed():
 		return
 	if is_enrolled():
@@ -1609,6 +2020,12 @@ func take_damage(amount: float):
 		SoundManager.play_sfx("hit_glance", randf_range(0.8, 0.95))
 	if enemy_type == "swarm":
 		scatter_swarm()
+	# Struck from a hiding place by an ambush hunter (octopus, scorpion,
+	# mantis shrimp): the first blow out of cover lands very hard
+	if player and is_instance_valid(player) and player.has_method("take_ambush") and player.take_ambush():
+		amount *= AMBUSH_MULT
+		player.popup_text(global_position, "AMBUSH", Color(1.0, 0.8, 0.4))
+		note_behaviour("ambush")
 	# Caught with its head down in a meal: the first blow lands hard
 	if feed_timer > 0.0:
 		if mood != "hostile":
@@ -1616,13 +2033,29 @@ func take_damage(amount: float):
 			if player and is_instance_valid(player):
 				player.popup_text(global_position, "×1.5", Color(1.0, 0.8, 0.4))
 		feed_timer = 0.0
-	# Hurt, any animal fights back
+	# Hurt, any animal fights back, and its kind nearby take the hint even
+	# if it was already fighting when they wandered up
 	if mood != "hostile":
 		become_hostile()
+	else:
+		alarm_kin()
 	health = max(0.0, health - amount)
 	if enemy_type == "enroll" and health > 0 and enroll_cooldown <= 0:
 		enroll_time = 1.8
 		knockback_velocity = Vector2.ZERO
+		# Its neighbours feel the blow through the water and roll up too
+		var rolled := 0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e == self or not is_instance_valid(e) or e.get("enemy_type") != "enroll" or e.get_parent() != get_parent():
+				continue
+			if e.enroll_time > 0 or e.enroll_cooldown > 0 or e.global_position.distance_to(global_position) > 280.0:
+				continue
+			e.become_hostile()
+			e.enroll_time = randf_range(1.3, 1.9)
+			e.knockback_velocity = Vector2.ZERO
+			rolled += 1
+		if rolled > 0:
+			note_behaviour("enrol")
 	if health > 0 and ink_cooldown <= 0 and fauna_name in INKERS:
 		squirt_ink()
 	hit_flash_timer = 0.18
@@ -1662,10 +2095,17 @@ func die():
 		return
 	dead = true
 	SoundManager.play_kill(body_material(), is_boss())
+	SettingsManager.buzz(14, 0.3) # a tick you feel for each catch
+	if juvenile:
+		note_behaviour("juvenile")
 	if not is_boss():
 		drop_biomass()
 		if player and is_instance_valid(player) and "kills" in player:
 			player.kills += 1
+		# Small fleeing prey caught one after another: a feeding rush
+		if enemy_type == "skittish" and damage <= 0 and player and is_instance_valid(player):
+			preload("res://rooms/FeedingRush.gd").caught(player, self)
+			caught_on_the_wing()
 		var m = get_tree().get_first_node_in_group("main")
 		if m and m.has_method("field_event"):
 			m.field_event("eat:" + fauna_name)
@@ -1688,13 +2128,51 @@ func die():
 
 	HitFX.kill_marks(get_parent(), global_position, species_burst_color(), body_material(), $CollisionShape2D.shape.radius * absf(scale.x))
 	kill_effects()
-	spawn_corpse()
+	# Small prey caught up close goes down whole: pulled into your mouth
+	if enemy_type == "skittish" and player and is_instance_valid(player) and player.global_position.distance_to(global_position) < GULP_REACH:
+		spawn_corpse(player)
+		var pb = player.get("body_art")
+		if pb and is_instance_valid(pb) and pb.has_method("on_attack"):
+			pb.on_attack()
+	else:
+		spawn_corpse()
+	leave_carcass()
 	enemy_died.emit()
 	queue_free()
 
+# Dragonflies hawk: they snatch prey with their legs at full speed. A
+# dragonfly-line player who catches small prey on the move gets extra.
+static var _hawker_cache: Dictionary = {}
+
+func caught_on_the_wing():
+	var form = String(player.get("current_character_id"))
+	if not _hawker_cache.has(form):
+		_hawker_cache[form] = preload("res://data/Reproduction.gd").ancestry(form).has("dragonfly_line")
+	if not _hawker_cache[form] or player.velocity.length() < 250.0 or get_parent() == null:
+		return
+	var orb = biomass_orb_script.new()
+	orb.value = preload("res://data/Biominerals.gd").YIELD
+	var els: Array = preload("res://data/Biominerals.gd").fauna_elements(fauna_name)
+	orb.element = els.pick_random() if not els.is_empty() else "P"
+	orb.position = position
+	get_parent().add_child(orb)
+	note_behaviour("hawking")
+
+# Scraps for scavengers (rooms/Carcass.gd): from anything but small prey
+func leave_carcass():
+	if is_boss() or enemy_type in HARMLESS or get_parent() == null:
+		return
+	var c = preload("res://rooms/Carcass.gd").new()
+	c.radius = clamp($CollisionShape2D.shape.radius * absf(scale.x) * 0.9, 16.0, 48.0)
+	c.position = position
+	get_parent().add_child(c)
+
 # The body stays a beat: it jolts, curls on its side and sinks into the ink,
 # instead of vanishing on the frame it dies
-func spawn_corpse():
+const GULP_REACH := 170.0
+
+# into: a hunter (or you) it is swallowed by: the body is drawn into its jaws
+func spawn_corpse(into: Node2D = null):
 	var spr: Sprite2D = $Sprite2D
 	if spr.texture == null or not spr.visible or get_parent() == null:
 		return
@@ -1718,6 +2196,23 @@ func spawn_corpse():
 	mat.set_shader_parameter("waves", motion.get("waves", 1.0))
 	mat.set_shader_parameter("wphase", gait_phase)
 	c.material = mat
+	if into and is_instance_valid(into):
+		# Gulped: a flash, then it slides in, shrinking, and is gone
+		var start = c.global_position
+		var s0 = c.scale
+		var gw = c.create_tween().set_parallel(true)
+		gw.tween_method(func(v): mat.set_shader_parameter("flash", v), 0.9, 0.0, 0.1)
+		# Weak, so the eater dying mid-gulp doesn't leave a freed capture
+		var into_ref = weakref(into)
+		var pull = func(t: float):
+			var to = into_ref.get_ref()
+			if to and is_instance_valid(to):
+				c.global_position = start.lerp(to.global_position, t * t)
+			c.scale = s0 * lerp(1.0, 0.15, t)
+			c.modulate.a = 1.0 - t * 0.5
+		gw.tween_method(pull, 0.0, 1.0, 0.24)
+		gw.chain().tween_callback(c.queue_free)
+		return
 	var side = 1.0 if randf() < 0.5 else -1.0
 	var tw = c.create_tween().set_parallel(true)
 	tw.tween_method(func(v): mat.set_shader_parameter("flash", v), 0.9, 0.0, 0.14)
@@ -1929,7 +2424,7 @@ func is_hunter() -> bool:
 	return FoodWeb.is_hunter(fauna_name) and not is_boss()
 
 func can_be_caught() -> bool:
-	return not dead and not elder and not is_burrowed() and not is_enrolled() and ink_hide <= 0.0 and is_in_group("enemies")
+	return not dead and not elder and not is_burrowed() and not is_enrolled() and ink_hide <= 0.0 and in_cover == null and is_in_group("enemies")
 
 # Too busy with a meal (or the chase) to look round for you
 func hunt_focus() -> float:
@@ -1946,9 +2441,18 @@ func find_prey(radius: float) -> Node2D:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e == self or not is_instance_valid(e) or e.get_parent() != get_parent():
 			continue
-		if not FoodWeb.eats(fauna_name, e.get("fauna_name")) or not e.can_be_caught():
+		if not FoodWeb.eats(fauna_name, e.get("fauna_name")):
+			continue
+		# Prey hiding in the very patch a hunter lies in wait in is no safer
+		var in_my_patch = lurk_in != null and e.get("in_cover") == lurk_in and not e.dead
+		if not e.can_be_caught() and not in_my_patch:
 			continue
 		var d = e.global_position.distance_to(global_position)
+		if d > radius:
+			continue
+		# Hunters go for the odd one out: a straggler looks much closer
+		if e.get("enemy_type") == "skittish" and e.has_method("is_straggler") and e.is_straggler():
+			d *= 0.55
 		if d < best_d:
 			best_d = d
 			best = e
@@ -1962,7 +2466,7 @@ func process_hunt(delta: float) -> bool:
 	if not is_hunter() or meals >= MAX_MEALS:
 		return false
 	hunger_cd -= delta
-	if not is_instance_valid(hunt_target) or not hunt_target.can_be_caught():
+	if not is_instance_valid(hunt_target) or not (hunt_target.can_be_caught() or (lurk_burst > 0.0 and hunt_target.get("in_cover") != null and hunt_target.in_cover == burst_patch and not hunt_target.dead)):
 		hunt_target = null
 		if hunger_cd > 0.0:
 			return false
@@ -1970,11 +2474,18 @@ func process_hunt(delta: float) -> bool:
 		if hunt_scan > 0.0:
 			return false
 		hunt_scan = 0.5
-		hunt_target = find_prey(HUNT_RANGE)
+		# Waiting in growth, it lets prey come to it
+		hunt_target = find_prey(LURK_STRIKE if lurk_in != null else HUNT_RANGE)
 		hunt_timer = 0.0
 		if hunt_target == null:
 			return false
+		if lurk_in != null:
+			burst_patch = lurk_in
+			leave_lurk()
+			lurk_burst = 1.2
+			note_behaviour("lurk")
 	hunt_timer += delta
+	confuse_by_shoal(delta)
 	if hunt_timer > HUNT_GIVE_UP:
 		# It got away: rest a while before trying again
 		hunt_target = null
@@ -1988,6 +2499,9 @@ func process_hunt(delta: float) -> bool:
 		return true
 	# Creeps in, then the pounce
 	var pace = 1.9 if d < 150.0 else 1.05
+	if lurk_burst > 0.0:
+		lurk_burst -= delta
+		pace = 2.4
 	velocity = to.normalized() * speed * pace
 	move_and_slide()
 	face_sprite(velocity, delta, 10.0, idle_face_offset())
@@ -1996,6 +2510,154 @@ func process_hunt(delta: float) -> bool:
 	if body_art == null and idle_style == "ambush":
 		$Sprite2D.modulate = base_tint
 	return true
+
+# Kleptoparasitism: a bigger hunter that sees a smaller one of another kind
+# with its head down in a kill drives it off and takes the meal, as hyenas
+# and lions, or big sharks round a carcass, still do.
+const STEAL_SEEK := 420.0
+var steal_from: Node2D = null
+var steal_cd: float = 0.0
+
+func process_steal(delta: float) -> bool:
+	if not is_hunter() or meals >= MAX_MEALS or is_boss():
+		return false
+	steal_cd -= delta
+	if steal_from != null and (not is_instance_valid(steal_from) or steal_from.dead or steal_from.feed_timer <= 0.0):
+		steal_from = null
+	if steal_from == null:
+		if steal_cd > 0.0:
+			return false
+		steal_cd = 1.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e == self or not is_instance_valid(e) or e.get_parent() != get_parent() or e.get("dead"):
+				continue
+			if e.get("feed_timer") == null or e.feed_timer <= 0.5 or e.fauna_name == fauna_name or e.is_boss():
+				continue
+			if e.max_health >= max_health * 0.85 or e.global_position.distance_to(global_position) > STEAL_SEEK:
+				continue
+			steal_from = e
+			break
+		if steal_from == null:
+			return false
+	var to = steal_from.global_position - global_position
+	if to.length() < catch_reach(steal_from) + 20.0:
+		var victim = steal_from
+		steal_from = null
+		steal_cd = 12.0
+		feed_timer = max(victim.feed_timer, 1.6)
+		eaten_worth += victim.eaten_worth * 0.5
+		victim.eaten_worth *= 0.5
+		victim.feed_timer = 0.0
+		victim.show_mood("!", Color(1.0, 0.85, 0.3))
+		victim.home_pos = victim.global_position - to.normalized() * 240.0
+		victim.hunger_cd = HUNT_REST
+		drawn_strike()
+		note_behaviour("klepto")
+		return true
+	velocity = to.normalized() * speed * 1.4
+	move_and_slide()
+	face_sprite(velocity, delta, 10.0, idle_face_offset())
+	$Sprite2D.frame = int(fmod(anim_timer * 12.0, 4.0))
+	return true
+
+# Sit-and-wait hunters (scorpions, wolf spiders, sea scorpions, Cacops) go
+# and wait in a patch of growth, dim and still, and let prey wander close;
+# then they burst out far faster than their usual chase. Coming near, you
+# spoil the wait.
+const LURKERS = ["Pulmonoscorpius", "Arthrolycosa", "Megalograptus", "Cacops"]
+const LURK_SEEK := 480.0
+const LURK_STRIKE := 230.0
+var lurk_in: Node2D = null
+var lurk_cd: float = 0.0
+var lurk_burst: float = 0.0
+var burst_patch: Node2D = null # the patch it burst out of
+
+func process_lurk(delta: float) -> bool:
+	if not LURKERS.has(fauna_name) or not is_hunter() or meals >= MAX_MEALS or is_boss():
+		return false
+	lurk_cd -= delta
+	if lurk_in != null and not is_instance_valid(lurk_in):
+		lurk_in = null
+	if lurk_in == null:
+		if lurk_cd > 0.0:
+			return false
+		lurk_cd = 1.5
+		var best: Node2D = null
+		var best_d := LURK_SEEK
+		for c in get_tree().get_nodes_in_group("covers"):
+			if not is_instance_valid(c) or c.get_parent() != get_parent():
+				continue
+			if player and is_instance_valid(player) and c.contains(player.global_position):
+				continue
+			var d = c.global_position.distance_to(global_position)
+			if d < best_d:
+				best_d = d
+				best = c
+		if best == null:
+			return false
+		lurk_in = best
+		lurk_settled = false
+		# Time enough to walk there at its own pace, plus a little
+		lurk_walk = -(best_d / max(1.0, speed * 0.3)) - 4.0 # arthropods walk stop-and-go
+	# You coming close spoils it
+	if player and is_instance_valid(player) and player.global_position.distance_to(global_position) < FLUSH_NEAR:
+		leave_lurk()
+		lurk_cd = 6.0
+		return false
+	var to = lurk_in.global_position - global_position
+	if not lurk_settled:
+		if to.length() > 40.0:
+			# Blocked by rock on the way: give that patch up for now
+			lurk_walk += delta
+			if lurk_walk > 0.0:
+				leave_lurk()
+				lurk_cd = 8.0
+				return false
+			velocity = to.normalized() * speed * 0.8
+			move_and_slide()
+			face_sprite(velocity, delta, 10.0, idle_face_offset())
+			$Sprite2D.frame = int(fmod(anim_timer * 8.0, 4.0))
+			return true
+		lurk_settled = true
+		if "push" in lurk_in:
+			lurk_in.push = 1.0
+		$Sprite2D.modulate = base_tint * Color(1, 1, 1, 0.6)
+	velocity = Vector2.ZERO
+	$Sprite2D.frame = 0
+	return true
+
+var lurk_settled: bool = false
+var lurk_walk: float = 0.0
+
+func leave_lurk():
+	if lurk_in and is_instance_valid(lurk_in) and "push" in lurk_in:
+		lurk_in.push = 1.0
+	lurk_in = null
+	lurk_settled = false
+	$Sprite2D.modulate = base_tint
+
+# The confusion effect: chasing one of a crowd, the hunter keeps losing it
+# among the others and switching target, so a shoal often wears it out
+# before it catches anything. Once per chase it shows a puzzled "?".
+var confuse_cd: float = 0.0
+var confused_this_hunt: bool = false
+
+func confuse_by_shoal(delta: float):
+	if hunt_timer < delta * 1.5:
+		confused_this_hunt = false
+	confuse_cd -= delta
+	if confuse_cd > 0.0 or hunt_target == null:
+		return
+	confuse_cd = 0.6
+	var mates: Array = hunt_target.get("shoal_mates") if hunt_target.get("shoal_mates") != null else []
+	mates = mates.filter(func(m): return is_instance_valid(m) and m.can_be_caught())
+	if mates.size() < 3 or randf() > 0.1 * min(mates.size(), 6):
+		return
+	hunt_target = mates.pick_random()
+	if not confused_this_hunt:
+		confused_this_hunt = true
+		show_mood("?", Color(0.75, 0.85, 1.0))
+		note_behaviour("confusion")
 
 # Fighting you, a hunter still snaps up its prey if it strays into reach
 func try_snap():
@@ -2049,6 +2711,46 @@ func process_feeding(delta: float):
 		home_pos = global_position
 		idle_timer = 0.0
 
+# A calm hunter with nothing to chase goes to a carcass nearby and tears at
+# it (rooms/Carcass.gd): head down and slow to notice you, so a kill is bait
+# for hunters as well as for the small scavengers
+const CARRION_HUNTER_SEEK := 520.0
+var carrion: Node2D = null
+
+func process_carrion(delta: float) -> bool:
+	if not is_hunter() or meals >= MAX_MEALS or hunger_cd > 0.0:
+		return false
+	if carrion != null and (not is_instance_valid(carrion) or not carrion.alive()):
+		carrion = null
+	if carrion == null:
+		scav_scan -= delta
+		if scav_scan > 0.0:
+			return false
+		scav_scan = 0.6
+		var best_d := CARRION_HUNTER_SEEK
+		for c in get_tree().get_nodes_in_group("carcasses"):
+			if is_instance_valid(c) and c.get_parent() == get_parent() and c.alive():
+				var d = c.global_position.distance_to(global_position)
+				if d < best_d:
+					best_d = d
+					carrion = c
+		if carrion == null:
+			return false
+	var to_c = carrion.global_position - global_position
+	if to_c.length() < carrion.radius + $CollisionShape2D.shape.radius + 6.0:
+		face_sprite(to_c, 1.0, 1.0, idle_face_offset())
+		carrion.left -= 3.0
+		carrion = null
+		feed_timer = 2.6
+		hunger_cd = HUNT_REST
+		note_behaviour("scavenge")
+		return true
+	velocity = to_c.normalized() * speed * 0.8
+	move_and_slide()
+	face_sprite(velocity, delta, 10.0, idle_face_offset())
+	$Sprite2D.frame = int(fmod(anim_timer * 10.0, 4.0))
+	return true
+
 # Who is chasing me, if they are this close
 func chasing_hunter(radius: float) -> Node2D:
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -2093,6 +2795,6 @@ func eaten_by(hunter: Node2D):
 	spawn_death_particles()
 	HitFX.kill_marks(get_parent(), global_position, species_burst_color(), body_material(), $CollisionShape2D.shape.radius * absf(scale.x))
 	# Dragged into the hunter's jaws as it goes limp
-	spawn_corpse()
+	spawn_corpse(hunter)
 	enemy_died.emit()
 	queue_free()

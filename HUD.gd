@@ -185,6 +185,9 @@ func setup_settings_ui():
     )
     var shake = _add_toggle("Screen shake", SettingsManager.screen_shake,
         func(on): SettingsManager.screen_shake = on, music_section)
+    if OS.has_feature("mobile") or Input.get_connected_joypads().size() > 0:
+        shake = _add_toggle("Vibration", SettingsManager.vibration,
+            func(on): SettingsManager.vibration = on, shake)
     if TouchControls.should_show() or Input.get_connected_joypads().size() > 0:
         _add_toggle("Aim assist (shots bend onto nearby animals)", SettingsManager.aim_assist,
             func(on): SettingsManager.aim_assist = on, shake)
@@ -1260,6 +1263,13 @@ func _on_minimap_draw():
             mm.draw_line(c + Vector2(0, -1), c + Vector2(3, -4), UI.LEAF.darkened(0.45), 1.6, true)
         elif r_data.special != "" and known[pos]: # a special place: a small ring
             mm.draw_arc(c, 3.5, 0, TAU, 12, Color(0.72, 0.45, 0.12), 1.6, true)
+        elif known[pos] and int(r_data.special_state.get("swarm", 0)) > 0:
+            # prey still about: three little inked fish, a shoal to come back for
+            for k in 3:
+                var f = c + Vector2(-5.0 + k * 4.5, (k % 2) * 3.0 - 1.5)
+                mm.draw_line(f + Vector2(-2.2, 0), f + Vector2(1.6, 0), MAP_INK, 1.6, true)
+                mm.draw_line(f + Vector2(-2.2, 0), f + Vector2(-3.4, -1.3), MAP_INK, 1.0, true)
+                mm.draw_line(f + Vector2(-2.2, 0), f + Vector2(-3.4, 1.3), MAP_INK, 1.0, true)
     # You are here: an ink dot in a ring
     var me: Vector2 = at.call(current_room_pos)
     var room_node = get_tree().get_first_node_in_group("main").current_room_node if get_tree().get_first_node_in_group("main") else null
@@ -1323,7 +1333,22 @@ func _make_banner_card():
     add_child(card)
     move_child(card, vb.get_index())
     vb.get_parent().remove_child(vb)
-    card.add_child(vb)
+    # A small inked picture of the animal sits beside the words when the
+    # banner names one (behaviours: pictures first)
+    var row = HBoxContainer.new()
+    row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    row.add_theme_constant_override("separation", 14)
+    card.add_child(row)
+    banner_pic = TextureRect.new()
+    banner_pic.custom_minimum_size = Vector2(72, 72)
+    banner_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    banner_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+    banner_pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    banner_pic.material = UI.sepia_material()
+    banner_pic.visible = false
+    row.add_child(banner_pic)
+    vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    row.add_child(vb)
     vb.add_theme_constant_override("separation", 6)
     for l in [item_title, item_desc]:
         l.add_theme_constant_override("outline_size", 0)
@@ -1336,7 +1361,17 @@ func _make_banner_card():
 # line when it changes how you play (short). The whole fact goes into the
 # run's field journal on the pause screen, to read when you like (kuro:
 # no text blocking gameplay).
-func show_item_banner(title: String, desc: String, near_top: bool = false, hold_for: float = -1.0, short: String = ""):
+var banner_pic: TextureRect = null
+
+func show_item_banner(title: String, desc: String, near_top: bool = false, hold_for: float = -1.0, short: String = "", pic_sheet: String = ""):
+    if banner_pic != null:
+        banner_pic.visible = pic_sheet != "" and ResourceLoader.exists(pic_sheet)
+        if banner_pic.visible:
+            var sheet: Texture2D = load(pic_sheet)
+            var frame = AtlasTexture.new()
+            frame.atlas = sheet
+            frame.region = Rect2(0, 0, sheet.get_height(), sheet.get_height())
+            banner_pic.texture = frame
     item_banner.offset_left = -320.0
     item_banner.offset_right = 320.0
     item_banner.offset_top = -470.0
@@ -1347,7 +1382,7 @@ func show_item_banner(title: String, desc: String, near_top: bool = false, hold_
     item_desc.visible = short != ""
     item_banner.modulate.a = 1.0
     last_banner = [title, desc]
-    note_journal(title, desc)
+    note_journal(title, desc, pic_sheet)
     if banner_tween and banner_tween.is_valid():
         banner_tween.kill()
     var hold = clamp(2.2 + short.length() / 22.0, 2.2, 5.0) if hold_for < 0.0 else hold_for
@@ -1361,13 +1396,13 @@ var last_banner: Array = []
 var journal: Array = []
 const JOURNAL_MAX := 24
 
-func note_journal(title: String, desc: String):
+func note_journal(title: String, desc: String, pic_sheet: String = ""):
     if desc == "":
         return
     for i in range(journal.size() - 1, -1, -1):
         if journal[i][0] == title:
             journal.remove_at(i)
-    journal.append([title, desc])
+    journal.append([title, desc, pic_sheet])
     if journal.size() > JOURNAL_MAX:
         journal.pop_front()
 
@@ -1415,6 +1450,7 @@ func show_game_over(run: Dictionary = {}):
         sub.text = how
         return
     add_lineage_strip($GameOverScreen/Center)
+    add_behaviour_strip($GameOverScreen/Center)
     # Two short lines: what ended it, and how far you got
     var era: Dictionary = ERA_INFO.get(int(run.get("era", clampi(run.get("floor", 1), 1, 5))), {})
     var era_name = str(era.get("name", "")).replace(" PERIOD", "").to_lower().capitalize()
@@ -1470,6 +1506,41 @@ func add_lineage_strip(box: VBoxContainer):
     box.add_child(strip)
     box.move_child(strip, 1)
 
+# The real behaviours seen this run (Main.note_behaviour), as a row of small
+# pictures under the lineage strip
+func add_behaviour_strip(box: VBoxContainer):
+    var old = box.get_node_or_null("BehaviourStrip")
+    if old:
+        old.queue_free()
+    var main = get_tree().get_first_node_in_group("main")
+    if main == null or not "behaviours_seen" in main or main.behaviours_seen.is_empty():
+        return
+    var B = preload("res://data/Behaviours.gd")
+    var strip = HBoxContainer.new()
+    strip.name = "Row"
+    strip.alignment = BoxContainer.ALIGNMENT_CENTER
+    strip.add_theme_constant_override("separation", 6)
+    var n := 0
+    for id in B.ORDER:
+        if not main.behaviours_seen.has(id) or n >= 10:
+            continue
+        n += 1
+        var tex: Texture2D = load(B.sheet(id)) if ResourceLoader.exists(B.sheet(id)) else null
+        var frames = max(1, int(tex.get_width() / max(1, tex.get_height()))) if tex else 1
+        var tile = PauseTile.new().setup(tex, frames, 58.0)
+        tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        strip.add_child(tile)
+    var label = _pause_label(17, UI.MUTED, true, "Behaviours seen this run")
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    var col = VBoxContainer.new()
+    col.name = "BehaviourStrip"
+    col.add_theme_constant_override("separation", 2)
+    col.add_child(label)
+    col.add_child(strip)
+    box.add_child(col)
+    var at = box.get_node_or_null("LineageStrip")
+    box.move_child(col, (at.get_index() + 1) if at else 1)
+
 func show_victory(summary: Dictionary = {}):
     end_shown_at = Time.get_ticks_msec()
     victory_screen.visible = true
@@ -1487,6 +1558,7 @@ func show_victory(summary: Dictionary = {}):
     else:
         label.text = "YOU LIVED THROUGH THE GREAT DYING!" if Worlds.finale else "APEX EVOLUTION: VICTORY!"
         add_lineage_strip($VictoryScreen/Center)
+        add_behaviour_strip($VictoryScreen/Center)
         var text = summary.get("title", "Apex Organism")
         text += "\nCodex: %d of %d lineages" % [codex.load_discovered().size(), lineages.TREE.size()]
         sublabel.text = text
@@ -1549,11 +1621,11 @@ func show_evolution_modal(floor_num: int, current_path: Array = []):
                 "title": child.name,
                 "clade": ("NEW · " if is_new else "") + child.clade.get_slice(" — ", 0),
                 "desc": desc,
-                "perks": lineages.describe_perks(child),
+                "perks": _with_behaviours(lineages.describe_perks(child), child.id),
                 "color": child.color,
                 "sheet": "res://assets/lineages/%s_sheet.png" % child.id,
                 "stats": _card_stat_rows(child, form, child.get("max_health_add", 0)),
-                "attack": "Attack: " + child.get("weapon_name", "Engulf (phagocytosis)"),
+                "attack": "Attack: " + child.get("weapon_name", "Engulf (phagocytosis)") + "".join(preload("res://data/Behaviours.gd").perks_for(child.id).map(func(b): return "  ·  " + preload("res://data/Behaviours.gd").ALL[b].title)),
             }, child_paths.size())
             if not pad_set:
                 card_btn.set_meta("pad_default", true)
@@ -1563,6 +1635,16 @@ func show_evolution_modal(floor_num: int, current_path: Array = []):
     UI.reveal(evolution_modal)
     UI.deal(cards_row.get_children())
     get_tree().paused = true
+
+# Adds the real behaviours the form brings (data/Behaviours.gd FORM_PERKS)
+func _with_behaviours(perks: String, form_id: String) -> String:
+    var B = preload("res://data/Behaviours.gd")
+    var lines: Array = []
+    for id in B.perks_for(form_id):
+        lines.append(B.ALL[id].title + ": " + B.ALL[id].short)
+    if lines.is_empty():
+        return perks
+    return (perks + "\n" if perks != "" else "") + "\n".join(lines)
 
 # Stat bar rows for an evolution card: the offered form against the form you
 # are now (the tick on each bar). A refine is your form with its bonuses.
@@ -1987,6 +2069,23 @@ func show_pause_info():
         b.custom_minimum_size = Vector2(0, 44)
         for state in ["normal", "hover", "pressed", "disabled", "focus"]:
             b.add_theme_stylebox_override(state, UI.button_box("pressed" if state == "focus" else state, UI.MEMBRANE))
+        # The animal it is about, inked small at the left (pictures first)
+        var sheet_path: String = entry[2] if entry.size() > 2 else ""
+        if sheet_path != "" and ResourceLoader.exists(sheet_path):
+            var sheet: Texture2D = load(sheet_path)
+            var frame = AtlasTexture.new()
+            frame.atlas = sheet
+            frame.region = Rect2(0, 0, sheet.get_height(), sheet.get_height())
+            var pic = TextureRect.new()
+            pic.texture = frame
+            pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+            pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+            pic.material = UI.sepia_material()
+            pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+            pic.position = Vector2(8, 4)
+            pic.size = Vector2(36, 36)
+            b.add_child(pic)
+            b.text = "       " + entry[0]
         b.pressed.connect(func():
             for t in pause_tiles:
                 if is_instance_valid(t):
