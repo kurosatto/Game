@@ -520,6 +520,21 @@ func make_elder():
 var juvenile: bool = false
 var young_of: Node2D = null # the grown one it trails
 var young_offset: Vector2 = Vector2.ZERO
+# A parent whose young was hurt comes for you, faster, for a few seconds
+# (Heleosaurus, a Permian varanopid found curled around its young; Waptia
+# carrying its eggs). Behaviour "parent_care".
+const GUARD_TIME := 5.0
+const GUARD_SPEED := 1.4
+var guard_time: float = 0.0
+
+func guard_young():
+	if dead or guard_time > 0.0:
+		return
+	guard_time = GUARD_TIME
+	speed *= GUARD_SPEED
+	become_hostile()
+	show_mood("!!", Color(1.0, 0.3, 0.2))
+	note_behaviour("parent_care")
 
 func make_juvenile():
 	if elder or juvenile or is_boss():
@@ -692,6 +707,10 @@ func _physics_tick(delta: float):
 		ink_cooldown -= delta
 	if ink_hide > 0:
 		ink_hide -= delta
+	if guard_time > 0.0:
+		guard_time -= delta
+		if guard_time <= 0.0:
+			speed /= GUARD_SPEED
 
 	# Bio-Electric knockback and stun processing
 	if knockback_velocity.length_squared() > 1.0:
@@ -2039,6 +2058,8 @@ func take_damage(amount: float):
 		become_hostile()
 	else:
 		alarm_kin()
+	if juvenile and is_instance_valid(young_of) and not young_of.dead:
+		young_of.guard_young()
 	health = max(0.0, health - amount)
 	if enemy_type == "enroll" and health > 0 and enroll_cooldown <= 0:
 		enroll_time = 1.8

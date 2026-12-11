@@ -418,6 +418,13 @@ func _initialize():
 		await physics_frame
 	check(young.mood != "calm" or young.home_pos.distance_to(adult.global_position) < 80.0, "a young one keeps close to its parent")
 	check(young.base_scale < adult.base_scale * 0.7 and young.max_health < adult.max_health * 0.5 and young.kill_worth() < adult.kill_worth(), "a young one is smaller, weaker and worth less")
+	var sp0 = adult.speed
+	young.take_damage(0.1)
+	check(adult.mood == "hostile" and adult.guard_time > 0.0 and adult.speed > sp0 * 1.3, "hurt a young one and its parent charges in, faster")
+	adult.guard_time = 0.01
+	for i in 3:
+		await physics_frame
+	check(absf(adult.speed - sp0) < 0.01, "and calms back to its own pace")
 	adult.queue_free()
 	young.queue_free()
 	# Warning taste: bite a millipede once and its kind leaves you alone

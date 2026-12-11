@@ -47,6 +47,7 @@ func begin(first: bool):
 		"cupreef": _cupreef()
 		"baitball": _baitball()
 		"dunes": _dunes(first)
+		"mudflow": _mudflow(first)
 	if first and kind != "ambush":
 		introduce()
 
@@ -402,6 +403,11 @@ func _cupreef():
 func _dunes(first: bool):
 	fight(first)
 	add_feature("Dunes.gd", {"room": room, "state": state})
+
+# ---- Mudflow: mud slides off the reef wall and buries what it reaches ----
+func _mudflow(first: bool):
+	fight(first)
+	add_feature("Mudflow.gd", {"room": room, "state": state, "first": first})
 
 # ---- Bait ball: a shoal milling in a tight circle, a hunter working it ----
 const BALL_RADIUS := 150.0

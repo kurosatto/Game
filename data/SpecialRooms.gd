@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -50,6 +50,8 @@ const ERAS = {
 	"baitball": [3, 6, 7],
 	# Early Permian sand seas: the Coconino and Cornberg sandstones
 	"dunes": [5],
+	# Mud sliding off the Cathedral Escarpment buried the Burgess Shale animals
+	"mudflow": [2],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
@@ -98,6 +100,7 @@ static func title(kind: String, f: int) -> String:
 		"cupreef": return "CUP REEF"
 		"baitball": return "BAIT BALL"
 		"dunes": return "DUNE SEA"
+		"mudflow": return "MUDFLOW"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -148,6 +151,8 @@ static func fact(kind: String, f: int) -> String:
 			return "Early Permian deserts held sand seas as big as the Sahara, and their dunes are now the Coconino and Cornberg sandstones. The steep slip faces are covered in trackways: Chelichnus, left by synapsids plodding up and down the sand, and the tiny tracks of spiders and scorpions, Octopodichnus and Paleohelcura."
 		"baitball":
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
+		"mudflow":
+			return "The Burgess Shale animals lived at the foot of the Cathedral Escarpment, a reef cliff hundreds of metres high. Now and then its muddy slope gave way and a cloud of mud slid down over the sea floor, burying everything alive. Sealed off from scavengers and oxygen, their soft bodies, guts and gills were kept as the finest fossils of the Cambrian."
 		"cupreef":
 			return "The first reefs built by animals grew in the early Cambrian, from archaeocyaths: vase-shaped sponges with two porous walls, one inside the other. They thrived for barely 15 million years and then vanished, but in their day small animals sheltered among the cups."
 		"current":
@@ -186,6 +191,7 @@ static func how(kind: String, f: int) -> String:
 		"fire": return "A fire front sweeps the room. Stay ahead of it or dash through."
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
+		"mudflow": return "The slope is about to give way. Get beyond the dashed line, and leave the animals behind it to be buried."
 		"dunes": return "Loose sand on the steep side of each dune slides you downwind. When the sand blows, animals lose sight of you."
 		"baitball": return "A shoal circles in a tight ball while a hunter picks at it. Charge in to burst it, then chase the strays."
 		"cupreef": return "Little Marrella hide in the cups. Come close and they dart out to another cup: catch them in the open."
