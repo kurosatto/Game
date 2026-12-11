@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -85,6 +85,9 @@ const ALL = {
 	"sweep_feeding": {"pic": "lineages/chelicerate", "title": "RAKING THE MUD",
 		"fact": "Hibbertopterus, a sea scorpion nearly 2 m long, had no grasping claws: its front legs were combs of long spines. It raked them through the mud as it pushed along and sieved out worms and small crustaceans, as a horseshoe crab still ploughs for clams. It missed a few.",
 		"short": "Hibbertopterus rakes the mud; it misses morsels"},
+	"dark_senses": {"pic": "lineages/lissamphibian", "title": "HUNTING IN THE DARK",
+		"fact": "In the dark, eyes fail but other senses don't. Cacops had a huge eardrum notch and probably hunted by sound at night; scorpions feel footsteps through the ground, sharks smell blood and feel the faint electricity of a heartbeat. In a dark room, animals that hunt by sight see you only close up; these find you anyway.",
+		"short": "In the dark, hunters by sound, touch and smell still find you"},
 	"territory": {"pic": "fauna/meganeura", "title": "HOLDING TERRITORY",
 		"fact": "Male dragonflies patrol a stretch of pond and drive off rivals in fast, spiralling clashes, wings clattering. Griffinflies like Meganeura, with wings 70 cm across, were the dragonflies' cousins and the biggest flying insects ever.",
 		"short": "Rival griffinflies spiral round each other and part"},

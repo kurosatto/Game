@@ -212,7 +212,7 @@ static func how(kind: String, f: int) -> String:
 		"tide": return "The tide comes in and splits the room. Cross at low tide."
 		"ambush": return ""
 		"glow": return "It's dark. Glowing animals light the way."
-		"dark": return "Pitch dark. Hunt with your senses."
+		"dark": return "Pitch dark. Hunt with your senses. Sight hunters see you only up close."
 		"fire": return "A fire front sweeps the room. Stay ahead of it or dash through."
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
