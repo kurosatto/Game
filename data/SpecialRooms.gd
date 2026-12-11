@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -60,6 +60,8 @@ const ERAS = {
 	"upwelling": [7],
 	# Shallow shark nurseries: Bandringa at Mazon Creek, Palaeoxyris egg cases
 	"nursery": [6],
+	# Cold-blooded animals of the Permian lowlands basking in the first sun
+	"dawn": [5],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
@@ -113,6 +115,7 @@ static func title(kind: String, f: int) -> String:
 		"stumps": return "HOLLOW STUMPS"
 		"upwelling": return "UPWELLING"
 		"nursery": return "SHARK NURSERY"
+		"dawn": return "COLD DAWN"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -163,6 +166,8 @@ static func fact(kind: String, f: int) -> String:
 			return "Early Permian deserts held sand seas as big as the Sahara, and their dunes are now the Coconino and Cornberg sandstones. The steep slip faces are covered in trackways: Chelichnus, left by synapsids plodding up and down the sand, and the tiny tracks of spiders and scorpions, Octopodichnus and Paleohelcura."
 		"baitball":
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
+		"dawn":
+			return "Reptiles, amphibians and the early synapsids made little heat of their own. After a cold night they were sluggish until the sun warmed them, so, like lizards and crocodiles today, they basked in the first light. The tall sails of Dimetrodon and Edaphosaurus may have helped them warm up faster, though that is still argued over: some think the sails were for show. The synapsid line went on to make its own heat, as mammals do."
 		"nursery":
 			return "Carboniferous sharks laid their eggs in shallow, sheltered water, away from the big hunters offshore. At Mazon Creek in Illinois, the young of Bandringa, a long-snouted shark, are found with spiral Palaeoxyris egg cases in what was a coastal nursery, while the adults lived out at sea. Sharks still use nurseries like this today."
 		"upwelling":
@@ -211,6 +216,7 @@ static func how(kind: String, f: int) -> String:
 		"fire": return "A fire front sweeps the room. Stay ahead of it or dash through."
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
+		"dawn": return "Everything is slow with cold until the sun warms it, and warms far faster in the sunlit patches. Strike while they are cold."
 		"nursery": return "Young sharks dart about the shallows: quick, but weak. Rest by the egg cases to open them."
 		"upwelling": return "Stand in a plume of rising water to gather phosphorus. The shoal follows the richest one."
 		"stumps": return "Stand by a stump to look inside. Catch whatever bolts out, and dig out shells and bones for elements."

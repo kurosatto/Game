@@ -52,6 +52,7 @@ func begin(first: bool):
 		"stumps": _stumps()
 		"upwelling": _upwelling()
 		"nursery": _nursery()
+		"dawn": _dawn(first)
 	if first and kind != "ambush":
 		introduce()
 
@@ -407,6 +408,11 @@ func _cupreef():
 func _dunes(first: bool):
 	fight(first)
 	add_feature("Dunes.gd", {"room": room, "state": state})
+
+# ---- Cold dawn: everything is slow until the sun warms it ----
+func _dawn(first: bool):
+	fight(first)
+	add_feature("ColdDawn.gd", {"room": room, "state": state})
 
 # ---- Shark nursery: young sharks in the shallows, egg cases on a stem ----
 const NURSERY_YOUNG := 6
