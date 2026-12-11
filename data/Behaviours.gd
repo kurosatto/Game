@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -74,7 +74,7 @@ const ALL = {
 		"fact": "Octopuses wait in dens, scorpions in burrows and mantis shrimps in holes, perfectly still until prey comes close, then strike faster than it can react. A hunter that can't be seen gets the first blow for free.",
 		"short": "Wait hidden in growth, then strike for double"},
 	"lurk": {"pic": "fauna/pulmonoscorpius", "title": "SIT AND WAIT",
-		"fact": "Many hunters don't chase at all. Scorpions and wolf spiders wait at a burrow mouth or in cover, sometimes for hours, and strike only when prey walks within reach. Spending almost no energy, a scorpion can live a year on a few meals.",
+		"fact": "Many hunters don't chase at all. Scorpions and wolf spiders wait at a burrow mouth or in cover, sometimes for hours, and strike only when prey walks within reach. Spending almost no energy, a scorpion can live a year on a few meals. Mantis shrimps wait in their burrows the same way.",
 		"short": "Growth may hide a hunter, not just prey"},
 	"egg_case": {"pic": "lineages/shark_line", "title": "SPIRAL EGG CASE",
 		"fact": "Palaeoxyris is a fossil shark egg capsule, a spindle with spiral ridges and a long stalk once wound round water plants. Horn sharks and Port Jackson sharks still lay spiral egg cases and wedge them into rocks; a fat yolk feeds the pup for months, which makes an unguarded case a meal.",
@@ -85,6 +85,9 @@ const ALL = {
 	"sweep_feeding": {"pic": "lineages/chelicerate", "title": "RAKING THE MUD",
 		"fact": "Hibbertopterus, a sea scorpion nearly 2 m long, had no grasping claws: its front legs were combs of long spines. It raked them through the mud as it pushed along and sieved out worms and small crustaceans, as a horseshoe crab still ploughs for clams. It missed a few.",
 		"short": "Hibbertopterus rakes the mud; it misses morsels"},
+	"territory": {"pic": "fauna/meganeura", "title": "HOLDING TERRITORY",
+		"fact": "Male dragonflies patrol a stretch of pond and drive off rivals in fast, spiralling clashes, wings clattering. Griffinflies like Meganeura, with wings 70 cm across, were the dragonflies' cousins and the biggest flying insects ever.",
+		"short": "Rival griffinflies spiral round each other and part"},
 	"brood": {"pic": "lineages/early_arthropod", "title": "EGGS UNDER THE SHELL",
 		"fact": "Some Waptia fossils from the Burgess Shale carry up to about two dozen eggs tucked under the front of the shell, between the legs: the oldest known animal looking after its eggs, 508 million years ago. Crayfish and many shrimps still carry their eggs this way.",
 		"short": "Some Waptia carry eggs; they spill as food"},
