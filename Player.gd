@@ -311,6 +311,9 @@ func _physics_process(delta: float):
     if move_dir != Vector2.ZERO:
         dash_direction = move_dir.normalized()
 
+    # Latched on (lampreys): the dash button lets go
+    if latch_on != null and Input.is_action_just_pressed("dash"):
+        end_latch()
     # Trigger Bio-Dash (Spacebar / Shift / Right-Click)
     if (Input.is_action_just_pressed("dash") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) and dash_cooldown <= 0 and not is_dashing:
         perform_bio_dash()
@@ -345,6 +348,14 @@ func _physics_process(delta: float):
                     if is_instance_valid(e) and e.has_method("apply_knockback"):
                         e.apply_knockback(dash_direction * 380.0, 0.3)
 
+        # Lampreys fasten onto a bigger animal with their sucker mouth
+        if is_latcher() and latch_cd <= 0.0 and latch_on == null:
+            for e in get_tree().get_nodes_in_group("enemies"):
+                if is_instance_valid(e) and not e.get("dead") and not (e.has_method("is_boss") and e.is_boss()) \
+                        and reach_dist(e, global_position) < body_radius(e, 30.0) + 42.0:
+                    start_latch(e)
+                    break
+
         # Contact dash damage (Bastion, Arthropleura, Scolopendra, Roller Titan)
         var slam_dmg = current_dash_perks.get("slam_damage", 0.0)
         if slam_dmg > 0:
@@ -378,6 +389,10 @@ func _physics_process(delta: float):
         velocity = walk_velocity + recoil_velocity
         move_and_slide()
     recoil_velocity = recoil_velocity.move_toward(Vector2.ZERO, delta * 900.0)
+    if latch_cd > 0.0:
+        latch_cd -= delta
+    if latch_on != null:
+        process_latch(delta)
 
     # Dynamic Swimming Squash & Stretch + Multi-Frame Cilia Animation
     var prev_scale: Vector2 = $Sprite2D.scale
@@ -699,6 +714,75 @@ func is_crusher() -> bool:
         var line: Array = preload("res://data/Reproduction.gd").ancestry(current_character_id)
         _crusher = CRUSHERS.any(func(c): return line.has(c))
     return _crusher
+
+# Lampreys (and their sea and pouched kin) dash onto another animal and
+# hang on by the toothed sucker of their mouth, rasping a wound and feeding
+# on blood and flesh. Fossil lampreys like Priscomyzon (360 million years
+# old) already had the sucker. Hanging on, the host can't bite you: it
+# thrashes about with you on its flank. Dash again to let go.
+const LATCHERS = ["lamprey"]
+const LATCH_TIME := 3.2
+const LATCH_TICK := 0.5
+var latch_on: Node2D = null
+var latch_offset: Vector2 = Vector2.ZERO
+var latch_time: float = 0.0
+var latch_tick: float = 0.0
+var latch_cd: float = 0.0
+var _latcher_form: String = "?"
+var _latcher: bool = false
+
+func is_latcher() -> bool:
+    if _latcher_form != current_character_id:
+        _latcher_form = current_character_id
+        var line: Array = preload("res://data/Reproduction.gd").ancestry(current_character_id)
+        _latcher = LATCHERS.any(func(c): return line.has(c))
+    return _latcher
+
+func start_latch(e: Node2D):
+    latch_on = e
+    latch_time = LATCH_TIME
+    latch_tick = LATCH_TICK
+    var off = global_position - e.global_position
+    latch_offset = off.normalized() * max(10.0, body_radius(e, 30.0) * 0.85) if off.length() > 0.1 else Vector2(body_radius(e, 30.0) * 0.85, 0)
+    is_dashing = false
+    dash_timer = 0.0
+    walk_velocity = Vector2.ZERO
+    popup_text(global_position + Vector2(0, -60), "LATCHED", Color(1.0, 0.6, 0.5))
+    SoundManager.play_sfx("atk_bite", 0.8, -4.0)
+    if e.has_method("become_hostile"):
+        e.become_hostile()
+    var m = get_tree().get_first_node_in_group("main")
+    if m and m.has_method("note_behaviour"):
+        m.note_behaviour("latch", global_position)
+
+func end_latch():
+    latch_on = null
+    latch_cd = 1.2
+
+func process_latch(delta: float):
+    var e = latch_on
+    if not is_instance_valid(e) or e.get("dead") or health <= 0:
+        end_latch()
+        return
+    latch_time -= delta
+    if latch_time <= 0.0:
+        end_latch()
+        return
+    # Hanging on: carried along wherever it goes
+    global_position = e.global_position + latch_offset
+    velocity = Vector2.ZERO
+    walk_velocity = Vector2.ZERO
+    latch_tick -= delta
+    if latch_tick <= 0.0:
+        latch_tick = LATCH_TICK
+        e.take_damage(damage * 0.45)
+        HitFX.impact(get_parent(), e.global_position + latch_offset * 0.9, -latch_offset.normalized(), Color(0.7, 0.2, 0.15), 0.6)
+        if randf() < 0.3:
+            var orb = load("res://BiomassOrb.gd").new()
+            orb.value = 0.03
+            orb.element = "Fe" # blood
+            orb.position = get_parent().to_local(global_position)
+            get_parent().add_child(orb)
 
 # Hagfish slime (Enemy.slime_attacker): a hunter that bites you gets a
 # mouthful of slime that clogs its gills, and reels off gagging
