@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -491,6 +491,37 @@ func t_dunes():
 	dn.next_gust = 99.0
 	await frames(3, Vector2(300, 540))
 	await snap("dunes")
+
+func t_trapdoors():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("trapdoors", 4)
+	check(main.in_combat(), "the trapdoor room is a fight")
+	var g = feature("TrapdoorBurrows.gd")
+	check(g != null and g.burrows.size() == g.BURROWS, "hidden burrows")
+	await snap("trapdoors", true)
+	p.invincibility_time = 99.0
+	main.behaviour_quiet_until = 0
+	# Running over the lines: out it comes, hostile
+	var b0 = g.burrows[0]
+	var n0 = room().active_enemies.size()
+	p.global_position = g.global_position + b0.pos + Vector2(g.TRIP - 10.0, 0)
+	p.velocity = Vector2(-400, 0)
+	await physics_frame
+	await physics_frame
+	var sp = room().active_enemies.back()
+	check(b0.sprung and room().active_enemies.size() == n0 + 1, "running over the trip lines brings the spider out")
+	check(is_instance_valid(sp) and sp.mood == "hostile" and sp.stun_timer <= 0.0, "and it comes out fighting")
+	check(main.behaviours_seen.has("trapdoor"), "trapdoor spiders go in the journal")
+	# Creeping up: flushed out dazed
+	var b1 = g.burrows[1]
+	p.velocity = Vector2.ZERO
+	p.global_position = g.global_position + b1.pos + Vector2(g.TRIP - 10.0, 0)
+	await physics_frame
+	await physics_frame
+	var sp2 = room().active_enemies.back()
+	check(b1.sprung and is_instance_valid(sp2) and sp2.stun_timer > 0.5, "creeping up flushes it out dazed")
+	await frames(20, Vector2(300, 540))
+	await snap("trapdoors_open", true)
 
 func t_anoxia():
 	preload("res://data/Worlds.gd").sea = true

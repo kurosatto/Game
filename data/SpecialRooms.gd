@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -66,6 +66,8 @@ const ERAS = {
 	"ash": [1],
 	# The Zechstein Sea: oxygen-starved bottom water, whole fish in the Kupferschiefer
 	"anoxia": [7],
+	# Segmented trapdoor spiders like Arthrolycosa on the coal-swamp floor
+	"trapdoors": [4],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
@@ -122,6 +124,7 @@ static func title(kind: String, f: int) -> String:
 		"dawn": return "COLD DAWN"
 		"ash": return "VOLCANIC ASH"
 		"anoxia": return "DEAD WATER"
+		"trapdoors": return "TRAPDOOR SPIDERS"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -172,6 +175,8 @@ static func fact(kind: String, f: int) -> String:
 			return "Early Permian deserts held sand seas as big as the Sahara, and their dunes are now the Coconino and Cornberg sandstones. The steep slip faces are covered in trackways: Chelichnus, left by synapsids plodding up and down the sand, and the tiny tracks of spiders and scorpions, Octopodichnus and Paleohelcura."
 		"baitball":
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
+		"trapdoors":
+			return "Arthrolycosa belonged to the Mesothelae, spiders with a segmented belly, and one family of them still lives in Southeast Asia: Liphistius. It waits in a burrow under a hinged silk lid, with lines of silk fanned out over the ground around it. A footfall on a line, and it rushes out and drags the prey under. Spiders hunted this way long before any spun a web to catch flying insects."
 		"anoxia":
 			return "In the Permian Zechstein Sea, bottom water now and then lost its oxygen and filled with hydrogen sulphide. Fish that swam into it died where they were, and with no scavengers to touch them they lie whole in the Kupferschiefer shale of Germany, whole shoals of Palaeoniscum together, every scale in place."
 		"ash":
@@ -226,6 +231,7 @@ static func how(kind: String, f: int) -> String:
 		"fire": return "A fire front sweeps the room. Stay ahead of it or dash through."
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
+		"trapdoors": return "Tread softly near silk lines: creep up or shoot a lid to flush its spider out dazed."
 		"anoxia": return "Dead water creeps in. Lure animals into it to suffocate, and stay out unless you breathe air."
 		"ash": return "Ash settles inside the dashed rings: step out or be slowed. Rest on a buried frond to study its imprint."
 		"dawn": return "Everything is slow with cold until the sun warms it, and warms far faster in the sunlit patches. Strike while they are cold."

@@ -55,6 +55,7 @@ func begin(first: bool):
 		"dawn": _dawn(first)
 		"ash": _ash()
 		"anoxia": _anoxia(first)
+		"trapdoors": _trapdoors(first)
 	if first and kind != "ambush":
 		introduce()
 
@@ -410,6 +411,11 @@ func _cupreef():
 func _dunes(first: bool):
 	fight(first)
 	add_feature("Dunes.gd", {"room": room, "state": state})
+
+# ---- Trapdoor spiders: hidden burrows with silk trip lines ----
+func _trapdoors(first: bool):
+	fight(first)
+	add_feature("TrapdoorBurrows.gd", {"room": room, "state": state})
 
 # ---- Dead water: oxygen-starved water creeps in and suffocates ----
 func _anoxia(first: bool):
