@@ -30,6 +30,7 @@ func _initialize():
 	main.current_room_pos = pick
 	main.load_room(pick)
 	var room = main.current_room_node
+	room.room_data.waves_left = 0 # an empty room would call a new wave
 	for e in get_nodes_in_group("enemies"):
 		room.active_enemies.erase(e)
 		e.queue_free()
