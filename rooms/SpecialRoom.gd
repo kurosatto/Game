@@ -50,6 +50,8 @@ func begin(first: bool):
 		"mudflow": _mudflow(first)
 		"mat": _mat()
 		"stumps": _stumps()
+		"upwelling": _upwelling()
+		"nursery": _nursery()
 	if first and kind != "ambush":
 		introduce()
 
@@ -405,6 +407,36 @@ func _cupreef():
 func _dunes(first: bool):
 	fight(first)
 	add_feature("Dunes.gd", {"room": room, "state": state})
+
+# ---- Shark nursery: young sharks in the shallows, egg cases on a stem ----
+const NURSERY_YOUNG := 6
+
+func _nursery():
+	peaceful()
+	if not state.has("cases"):
+		var rng = RandomNumberGenerator.new()
+		rng.randomize()
+		state["cases"] = {"pos": room.free_spot(Vector2(960, 560), 100.0), "caps": preload("res://rooms/EggCases.gd").roll(rng)}
+	var node = preload("res://rooms/EggCases.gd").new()
+	node.position = state.cases.pos
+	node.state = state.cases
+	room.add_child(node)
+	var n = int(state.get("young", NURSERY_YOUNG))
+	state["young"] = n
+	for i in n:
+		var at = room.free_spot(state.cases.pos + Vector2.from_angle(TAU * i / max(1, n)) * randf_range(220.0, 380.0), 30.0)
+		room.spawn_enemy(at, "fly@Falcatus", floor_num)
+		var e = room.active_enemies.back()
+		room.active_enemies.erase(e) # prey, not a fight
+		e.make_juvenile()
+		e.temper = "timid"
+		e.damage = 0
+		e.enemy_died.connect(func(): state["young"] = max(0, int(state.get("young", 0)) - 1))
+
+# ---- Upwelling: plumes of phosphate-rich water, a shoal feeding in them ----
+func _upwelling():
+	peaceful()
+	add_feature("Upwelling.gd", {"room": room, "state": state})
 
 # ---- Hollow stumps: look inside for Hylonomus, snails and bones ----
 func _stumps():

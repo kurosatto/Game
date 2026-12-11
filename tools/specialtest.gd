@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -601,6 +601,54 @@ func t_stumps():
 	await frames(10, Vector2(250, 250))
 	var g2 = feature("HollowStumps.gd")
 	check(g2 != null and g2.stumps.all(func(q): return q.open), "a revisit finds them already searched")
+
+func t_upwelling():
+	preload("res://data/Worlds.gd").sea = true
+	var d = await setup("upwelling", 5)
+	check(not main.in_combat(), "the upwelling room has open doors")
+	var g = feature("Upwelling.gd")
+	check(g != null and g.plumes.size() == g.PLUMES, "plumes of rising water")
+	check(g.shoal.size() >= 8 and g.shoal.all(func(e): return e.fauna_name == "Palaeoniscum"), "a shoal of Palaeoniscum (%d)" % g.shoal.size())
+	g.plumes[2].left = g.GIVES - 2 # make plume 0 the richest
+	for e in g.shoal:
+		e.mood = "calm"
+	await frames(5, room().global_position + Vector2(1750, 950))
+	var mill = g.shoal.filter(func(e): return is_instance_valid(e) and not e.dead and e.mood == "calm")
+	check(mill.size() > 0 and mill[0].mill_centre.distance_to(room().global_position + g.plumes[g.richest()].pos) < 1.0, "the shoal follows the richest plume")
+	var q = g.plumes[1]
+	var p0 = q.pos
+	var els0 = total(p.elements)
+	for i in 60 * 5:
+		p.global_position = room().global_position + q.pos
+		p.velocity = Vector2.ZERO
+		p.health = max(p.health, 2)
+		await physics_frame
+	check(q.pos.distance_to(p0) > 20.0, "the plumes drift")
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(q.left < g.GIVES and (orbs > 0 or total(p.elements) > els0), "standing in a plume gives phosphorus (%d left)" % q.left)
+	await snap("upwelling", true)
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(250, 250))
+	var g2 = feature("Upwelling.gd")
+	check(g2 != null and g2.plumes[1].left < g2.GIVES, "a revisit remembers what the plume gave")
+	preload("res://data/Worlds.gd").sea = false
+
+func t_nursery():
+	preload("res://data/Worlds.gd").sea = true
+	var d = await setup("nursery", 4)
+	check(not main.in_combat(), "the shark nursery has open doors")
+	var cases = feature("EggCases.gd")
+	check(cases != null and cases.caps.size() >= 3, "egg cases on a stem")
+	var young = room().get_children().filter(func(c): return c.is_in_group("enemies") and c.get("juvenile"))
+	check(young.size() == 6 and young.all(func(e): return e.fauna_name == "Falcatus" and e.damage == 0), "young sharks in the shallows (%d)" % young.size())
+	await snap("nursery", true)
+	young[0].take_damage(9999.0)
+	await frames(5, Vector2(250, 250))
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(250, 250))
+	var young2 = room().get_children().filter(func(c): return c.is_in_group("enemies") and c.get("juvenile"))
+	check(young2.size() == 5, "a revisit has one fewer (%d)" % young2.size())
+	preload("res://data/Worlds.gd").sea = false
 
 func t_baitball():
 	for f in [3, 5]:
