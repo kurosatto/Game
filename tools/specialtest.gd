@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -662,6 +662,45 @@ func t_hyoliths():
 	await frames(10, Vector2(300, 540))
 	var g2 = feature("HyolithField.gd")
 	check(g2 != null and g2.hyos.filter(func(h): return h.gone).size() >= 2, "a revisit keeps what was eaten")
+
+func t_tully():
+	preload("res://data/Worlds.gd").sea = true
+	var d = await setup("tully", 4)
+	check(not main.in_combat(), "the Tully monster room has open doors")
+	var g = feature("TullyMonster.gd")
+	check(g != null and g.visible, "a Tully monster drifts about")
+	if g == null:
+		return
+	var start = g.pos
+	await frames(60, Vector2(300, 540))
+	check(g.pos.distance_to(start) > 20.0, "it drifts (%.0f px)" % g.pos.distance_to(start))
+	# Rush at it: it darts away
+	p.global_position = room().global_position + g.pos + Vector2(-150, 0)
+	p.velocity = Vector2(300, 0)
+	await physics_frame
+	p.velocity = Vector2(300, 0)
+	await physics_frame
+	check(g.dart > 0.0, "rush near it and it darts off")
+	await frames(90, Vector2(300, 540))
+	# Hold still close by: it gets sketched
+	var done := false
+	for i in int(g.SKETCH_TIME * 60) + 60:
+		p.global_position = room().global_position + g.pos + Vector2(-140, 60)
+		p.velocity = Vector2.ZERO
+		await physics_frame
+		if i == 90:
+			await snap("tully", true)
+		if g.state.get("sketched", false):
+			done = true
+			break
+	check(done, "holding still close by, you sketch it")
+	check(main.hud.journal.any(func(j): return j[0] == "TULLY MONSTER"), "it goes in the journal")
+	await frames(200, Vector2(300, 540))
+	check(not g.visible, "then it drifts off")
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(300, 540))
+	var g2 = feature("TullyMonster.gd")
+	check(g2 != null and not g2.visible, "a revisit: it has gone")
 
 func t_anoxia():
 	preload("res://data/Worlds.gd").sea = true
