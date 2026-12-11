@@ -10,7 +10,7 @@
 extends Node2D
 
 const FAUNA = preload("res://data/Fauna.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const RANGE := 400.0      # how far off you can sketch from
 const TIME := 2.6         # seconds of stillness to finish one
 const STILL := 45.0       # px/s: slower than this counts as holding still

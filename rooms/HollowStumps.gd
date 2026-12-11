@@ -10,7 +10,7 @@
 # to dig out for elements, or a millipede curled up inside.
 extends Node2D
 
-const INK = Color(0.07, 0.045, 0.02) # darker than most: the coal swamp floor is dark, and the ink pass keys off it
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const STUMPS := 6
 const STUMP_R := 42.0
 const PEEK_R := 92.0     # how close to stand
@@ -105,7 +105,7 @@ func _open(i: int):
 			_orbs(q.pos + out_dir * 20.0, ["P", "Ca", "P"])
 			player.popup_text(gp + q.pos + Vector2(0, -60), "OLD BONES", Color(0.98, 0.82, 0.5))
 			if main and main.get("hud"):
-				main.hud.note_journal("DENDRERPETON", "Bones in the mud inside a hollow stump: Dendrerpeton, an amphibian of the coal forests, found in the same Joggins stumps as Hylonomus.")
+				main.hud.note_journal("DENDRERPETON", "Bones in the mud inside a hollow stump: Dendrerpeton, an amphibian of the coal forests, found in the same Joggins stumps as Hylonomus.", "res://assets/lineages/lissamphibian_sheet.png")
 		"millipede":
 			room.spawn_enemy(room.free_spot(at, 24.0), "enroll@Euphoberia", floor_num)
 			var m = room.active_enemies.back()

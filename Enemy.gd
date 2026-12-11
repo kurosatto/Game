@@ -119,6 +119,8 @@ func drop_coprolite():
 	var c = preload("res://rooms/Coprolite.gd").new()
 	c.maker = fauna_name
 	c.meal = last_meal
+	if $Sprite2D.texture:
+		c.pic = $Sprite2D.texture.resource_path
 	c.spiral = body_art != null and body_art.form_id in SPIRAL_GUTS
 	c.position = position - Vector2.RIGHT.rotated($Sprite2D.rotation - PI / 2) * ($CollisionShape2D.shape.radius + 8.0)
 	c.rotation = randf() * TAU
@@ -879,7 +881,7 @@ func process_mood(delta: float):
 # brush-topped spine of Stethacanthus males was most likely a display. Two
 # calm ones of these sharks pair up now and then and circle each other; while
 # they court they pay you little heed, and the first blow lands hard.
-const COURTERS = ["Falcatus", "Stethacanthus"]
+const COURTERS = ["Falcatus", "Stethacanthus", "Echinochimaera"]
 const COURT_TIME := 9.0
 const COURT_REST := 20.0
 var court_partner: Node2D = null

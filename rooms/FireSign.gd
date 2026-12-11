@@ -5,7 +5,7 @@
 # (like DoorMarks) so the dark never hides it. Pen and ochre, no glow.
 extends Control
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 
 var fire: Node2D = null # rooms/Wildfire.gd
 

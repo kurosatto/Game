@@ -5,7 +5,7 @@
 extends Node2D
 
 const LIFE := 0.35
-const INK := Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 var radius: float = 70.0
 var age: float = 0.0
 var angles: Array = []

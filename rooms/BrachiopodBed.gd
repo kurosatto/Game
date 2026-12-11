@@ -9,7 +9,7 @@
 extends Node2D
 
 const SR = preload("res://data/SpecialRooms.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const SHELLS := 14
 const FEEL := 260.0      # px: how far they feel the water moving
 const FAST := 170.0      # px/s: faster than this and they feel you

@@ -11,7 +11,7 @@ extends Node2D
 const PlayerBody = preload("res://PlayerBody.gd")
 const HitFX = preload("res://HitFX.gd")
 const SR = preload("res://data/SpecialRooms.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const DIG_TIME := 1.0 # seconds standing on it
 const DIG_RANGE := 90.0
 const STONE = Color(0.68, 0.6, 0.47, 0.85)

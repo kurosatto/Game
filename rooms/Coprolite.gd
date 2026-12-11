@@ -6,12 +6,13 @@
 # farmers dug coprolites by the ton as fertiliser.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const PICK_R := 34.0
 
 var maker: String = ""   # who left it
 var meal: String = ""    # what it had eaten
 var spiral: bool = false # shark-style spiral coprolite
+var pic: String = ""      # the maker's sheet, for the journal
 var seed_val: int = 0
 var time: float = 0.0
 var pen = preload("res://InkBatch.gd").new()
@@ -44,7 +45,7 @@ func pick_up(p: Node2D):
 			main.note_behaviour("coprolite")
 		if main.get("hud") and main.hud.has_method("note_journal") and maker != "" and meal != "":
 			var kind = "a spiral coprolite" if spiral else "a coprolite"
-			main.hud.note_journal("DROPPINGS OF %s" % maker.to_upper(), "You found %s left by %s, full of bits of %s. Fossil dung is how we know who ate whom." % [kind, maker, meal])
+			main.hud.note_journal("DROPPINGS OF %s" % maker.to_upper(), "You found %s left by %s, full of bits of %s. Fossil dung is how we know who ate whom." % [kind, maker, meal], pic)
 	if p.has_method("popup_text") and meal != "":
 		p.popup_text(global_position + Vector2(0, -40), meal.to_upper() + " INSIDE", Color(0.98, 0.82, 0.5))
 	queue_free()

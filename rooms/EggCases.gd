@@ -8,7 +8,7 @@
 # Room.spawn_egg_cases puts a cluster in some sea-world fight rooms.
 extends Node2D
 
-const INK := Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const OPEN_TIME := 1.3
 const REACH := 58.0
 const STILL := 90.0

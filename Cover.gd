@@ -9,7 +9,7 @@
 # push through and thins so you can still see yourself.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const HIDE := 0.25        # notice range while hidden
 const LOSE_AFTER := 0.8   # seconds inside before hunters lose you
 const LOSE_EVERY := 0.4   # then checked again this often, for ones that were mid-attack

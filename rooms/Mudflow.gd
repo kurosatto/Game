@@ -11,7 +11,7 @@
 # in the settled mud. Stand still on one to dig it out for a little Ca and P.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const MUD = Color(0.36, 0.28, 0.2)
 const WAIT := 7.0      # seconds into the fight before it rumbles
 const TELL := 3.0      # rumbling, the reach line showing
