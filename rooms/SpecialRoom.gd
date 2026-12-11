@@ -54,6 +54,7 @@ func begin(first: bool):
 		"nursery": _nursery()
 		"dawn": _dawn(first)
 		"ash": _ash()
+		"anoxia": _anoxia(first)
 	if first and kind != "ambush":
 		introduce()
 
@@ -409,6 +410,11 @@ func _cupreef():
 func _dunes(first: bool):
 	fight(first)
 	add_feature("Dunes.gd", {"room": room, "state": state})
+
+# ---- Dead water: oxygen-starved water creeps in and suffocates ----
+func _anoxia(first: bool):
+	fight(first)
+	add_feature("DeadWater.gd", {"room": room, "state": state})
 
 # ---- Volcanic ash: frond forest smothered, imprints to study ----
 func _ash():
