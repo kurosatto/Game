@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -701,6 +701,29 @@ func t_tully():
 	await frames(10, Vector2(300, 540))
 	var g2 = feature("TullyMonster.gd")
 	check(g2 != null and not g2.visible, "a revisit: it has gone")
+
+func t_hallucigenia():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("hallucigenia", 2)
+	check(not main.in_combat(), "the Hallucigenia room has open doors")
+	var g = feature("TullyMonster.gd")
+	check(g != null and g.kind == "hallucigenia" and g.visible, "a Hallucigenia walks about")
+	if g == null:
+		return
+	var done := false
+	for i in int(g.SKETCH_TIME * 60) + 90:
+		p.global_position = room().global_position + g.pos + Vector2(-120, 80)
+		p.velocity = Vector2.ZERO
+		await physics_frame
+		if i == 100:
+			await snap("hallucigenia_wrong", true)
+		if g.state.get("sketched", false):
+			done = true
+			break
+	check(done, "holding still close by, you sketch it")
+	check(main.hud.journal.any(func(j): return j[0] == "HALLUCIGENIA"), "it goes in the journal")
+	await frames(20, room().global_position + g.pos + Vector2(-120, 80))
+	await snap("hallucigenia_right", true)
 
 func t_anoxia():
 	preload("res://data/Worlds.gd").sea = true

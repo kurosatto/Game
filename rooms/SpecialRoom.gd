@@ -60,6 +60,7 @@ func begin(first: bool):
 		"range": _range()
 		"hyoliths": _hyoliths()
 		"tully": _tully()
+		"hallucigenia": _hallucigenia()
 	if first and kind != "ambush":
 		introduce()
 
@@ -430,6 +431,11 @@ func _anoxia(first: bool):
 func _tully():
 	peaceful()
 	add_feature("TullyMonster.gd", {"room": room, "state": state})
+
+# ---- Hallucigenia: sketch it, and see it the right way up ----
+func _hallucigenia():
+	peaceful()
+	add_feature("TullyMonster.gd", {"room": room, "state": state, "kind": "hallucigenia"})
 
 # ---- Hyolith field: eat the hyoliths before the Ottoia worms do ----
 func _hyoliths():
