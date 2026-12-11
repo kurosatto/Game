@@ -57,5 +57,22 @@ func _initialize():
 	if dir != "":
 		var img = root.get_texture().get_image()
 		img.save_png(dir.path_join("hibbertopterus_rake.png"))
+	# Janassa crushing shellfish leaves shell hash
+	room.spawn_enemy(Vector2(700, 300), "skittish@Janassa", 5)
+	var j = room.active_enemies.back()
+	var n0 = rm.marks.filter(func(m): return m[4] == "shell").size() if rm else 0
+	for i in 400:
+		p.global_position = room.global_position + Vector2(1700, 900)
+		await physics_frame
+	rm = null
+	for c in room.get_children():
+		if c.get_script() and c.get_script().resource_path.ends_with("RakeMarks.gd"):
+			rm = c
+	var n1 = rm.marks.filter(func(m): return m[4] == "shell").size() if rm else 0
+	check(n1 > n0, "Janassa leaves broken shell as it browses (%d)" % n1)
+	if dir != "":
+		p.global_position = j.global_position + Vector2(-200, 100)
+		for i in 8: await process_frame
+		root.get_texture().get_image().save_png(dir.path_join("janassa_shells.png"))
 	print("RAKE done, %d failures" % failures)
 	quit(1 if failures > 0 else 0)
