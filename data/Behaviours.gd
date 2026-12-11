@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -79,6 +79,9 @@ const ALL = {
 	"egg_case": {"pic": "lineages/shark_line", "title": "SPIRAL EGG CASE",
 		"fact": "Palaeoxyris is a fossil shark egg capsule, a spindle with spiral ridges and a long stalk once wound round water plants. Horn sharks and Port Jackson sharks still lay spiral egg cases and wedge them into rocks; a fat yolk feeds the pup for months, which makes an unguarded case a meal.",
 		"short": "Rest against an egg case to tear it open"},
+	"stampede": {"pic": "fauna/lystrosaurus", "title": "HERD BOLTS",
+		"fact": "In the Karoo of South Africa, Lystrosaurus fossils lie by the dozen in bonebeds, many animals that died together, and big plant-eaters today live in herds. A herd has many eyes; when one animal is caught, the rest bolt together, all one way, and anything in their path is run down.",
+		"short": "Hurt one, and its herd bolts and tramples"},
 	"basking": {"pic": "fauna/lystrosaurus", "title": "BASKING",
 		"fact": "An animal that makes little heat of its own warms up in the sun. A lizard at dawn lies flat to the light and can barely run until it is warm; then it is quick. Permian reptiles, amphibians and early synapsids lived the same way, and the sails of Dimetrodon may have caught the morning sun.",
 		"short": "Cold animals are slow until the sun warms them"},
