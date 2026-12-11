@@ -785,6 +785,17 @@ func _physics_tick(delta: float):
 		if fauna_name in BROODERS and body_art and not juvenile and randf() < BROOD_CHANCE:
 			brood = preload("res://rooms/BroodEggs.gd").new()
 			body_art.add_child(brood)
+		# Some trilobites have already got away from a predator once
+		if fauna_name in SCAR_HEALERS and not juvenile and randf() < SCARRED_CHANCE:
+			add_scar()
+			notice_time *= 0.7 # once bitten
+	if heal_wait > 0.0:
+		heal_wait -= delta
+		if heal_wait <= 0.0 and health > 0.0 and health < max_health and not dead:
+			heal_scar()
+	if scar_node and fmod(anim_timer, 1.0) < delta and player and is_instance_valid(player) \
+			and player.global_position.distance_to(global_position) < SCAR_SEEN:
+		note_behaviour("healed_bite")
 
 	if hit_flash_timer > 0:
 		hit_flash_timer -= delta
@@ -1682,6 +1693,37 @@ func process_stampede(delta: float):
 		if main and main.has_method("shake_camera"):
 			main.shake_camera(5.0)
 
+# Trilobites that get away heal their bites (rooms/BiteScar.gd): left alone
+# for HEAL_WAIT seconds, a hurt one grows back half of what it lost, and
+# keeps the notch. Some start the room already scarred, and warier for it.
+const SCAR_HEALERS = ["Olenoides", "Isotelus", "Phillipsia", "Ditomopyge", "Ampyx"]
+const SCARRED_CHANCE := 0.3
+const HEAL_WAIT := 6.0
+const SCAR_SEEN := 300.0
+var heal_wait: float = 0.0
+var scar_node: Node2D = null
+
+func add_scar():
+	if scar_node:
+		scar_node.add_scar()
+		return
+	scar_node = preload("res://rooms/BiteScar.gd").new()
+	scar_node.edge = $CollisionShape2D.shape.radius * 0.95
+	if body_art:
+		scar_node.rotation = PI / 2
+		scar_node.scale = Vector2.ONE / DRAWN_SCALE
+		body_art.add_child(scar_node)
+	else:
+		scar_node.scale = Vector2.ONE / max(0.01, base_scale)
+		$Sprite2D.add_child(scar_node)
+
+func heal_scar():
+	health = min(max_health, health + (max_health - health) * 0.5)
+	add_scar()
+	note_behaviour("healed_bite")
+	if player and is_instance_valid(player) and player.global_position.distance_to(global_position) < 700.0:
+		player.popup_text(global_position + Vector2(0, -50), "HEALED", Color(0.75, 0.9, 0.6))
+
 func note_behaviour(id: String):
 	var m = get_tree().get_first_node_in_group("main")
 	if m and m.has_method("note_behaviour"):
@@ -2416,6 +2458,8 @@ func take_damage(amount: float):
 		drop_tail()
 	if health > 0 and fauna_name in JETTERS and jet_cd <= 0.0 and charge_state != "dash" and stun_timer <= 0.0:
 		jet_away()
+	if health > 0 and fauna_name in SCAR_HEALERS:
+		heal_wait = HEAL_WAIT
 	if health > 0 and fauna_name in HERDERS and stampede_cd <= 0.0:
 		start_stampede()
 	hit_flash_timer = 0.18
