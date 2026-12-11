@@ -106,6 +106,10 @@ const RAKERS = ["Hibbertopterus"]
 const RAKE_EVERY := 1.1
 const RAKE_MISS := 0.15 # a morsel left behind in the scrape
 var rake_t: float = 0.0
+# Janassa crushes shellfish on the sea floor as it browses, leaving shell hash
+const SHELL_CRUSHERS = ["Janassa"]
+const CRUNCH_EVERY := 2.4
+var crunch_t: float = 0.0
 # Brood care: some Waptia carry a clutch of eggs under the shell
 const BROODERS = ["Waptia"]
 const BROOD_CHANCE := 0.5
@@ -834,6 +838,8 @@ func _physics_tick(delta: float):
 		process_mood(delta)
 		if fauna_name in RAKERS:
 			rake(delta)
+		elif fauna_name in SHELL_CRUSHERS:
+			crunch_shells(delta)
 		return
 
 	if fauna_name == "Opabinia" and process_nozzle(delta):
@@ -1751,6 +1757,8 @@ func player_is_kin() -> bool:
 
 func process_skittish(delta: float):
 	update_shoal(delta)
+	if fauna_name in SHELL_CRUSHERS and flee_timer <= 0.0 and not was_fleeing and startled <= 0.0:
+		crunch_shells(delta)
 	kin_wary = max(0.0, kin_wary - delta)
 	var kin := player_is_kin()
 	cover_cd = max(0.0, cover_cd - delta)
@@ -2389,6 +2397,21 @@ func rake(delta: float):
 		orb.position = at + dir.orthogonal() * randf_range(-30.0, 30.0)
 		get_parent().add_child(orb)
 	note_behaviour("sweep_feeding")
+
+func crunch_shells(delta: float):
+	crunch_t -= delta
+	if crunch_t > 0.0 or not get_parent() or kin_wary > 0.0:
+		return
+	crunch_t = CRUNCH_EVERY * randf_range(0.7, 1.3)
+	var at = position + Vector2.from_angle($Sprite2D.rotation - PI / 2) * $CollisionShape2D.shape.radius
+	preload("res://rooms/RakeMarks.gd").for_room(get_parent()).add(at, randf() * TAU, 1.0, "shell")
+	if randf() < 0.2:
+		var orb = biomass_orb_script.new()
+		orb.value = 0.04
+		orb.element = "Ca"
+		orb.position = at
+		get_parent().add_child(orb)
+	note_behaviour("durophagy")
 
 # Its eggs spill where it falls: food
 func drop_brood():
