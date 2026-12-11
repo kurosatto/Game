@@ -47,5 +47,19 @@ func _initialize():
 		for i in 5: await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(out + "/fossils_header.png")
+	# PLACES: every special room kind has a picture and a row
+	var SR = load("res://data/SpecialRooms.gd")
+	for k in SR.KINDS:
+		check(ResourceLoader.exists(SR.pic(k)), "place %s has a picture (%s)" % [k, SR.pic(k)])
+	codex.note_place("mat")
+	check(not codex.note_place("mat") and codex.load_places().has("mat"), "each place is kept once")
+	menu.show_places()
+	for i in 5: await process_frame
+	var prow = menu.overlay.find_children("*", "PanelContainer", true, false)
+	check(prow.size() >= SR.KINDS.size(), "a row per place (%d)" % prow.size())
+	if out != "":
+		for i in 3: await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(out + "/places_page.png")
 	print("BEHAVIOURPAGE DONE failures=%d" % fails)
 	quit(1 if fails > 0 else 0)

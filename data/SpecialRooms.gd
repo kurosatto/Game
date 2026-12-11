@@ -88,6 +88,27 @@ const ERAS = {
 	"trackway": [4],
 }
 
+# The picture each place has on the PLACES page of the fossil record
+# (MainMenu.show_places): an animal you meet there
+const PICS = {
+	"vent": "lineages/ancestral_collar_cell", "tar": "lineages/beetle", "dig": "lineages/early_mollusc",
+	"frenzy": "fauna/marrella", "nest": "fauna/diictodon", "tide": "lineages/horseshoe_crab",
+	"ambush": "fauna/megalograptus", "glow": "lineages/squid_line", "dark": "lineages/hagfish",
+	"fire": "fauna/meganeura", "molt": "fauna/olenoides", "procession": "fauna/isotelus",
+	"meadow": "lineages/sea_lily", "drought": "lineages/lobe_finned_shorewalker", "treefall": "lineages/sauropsid",
+	"brachiopods": "lineages/sea_star", "current": "fauna/orthoceras", "cupreef": "fauna/marrella",
+	"baitball": "fauna/sacabambaspis", "dunes": "lineages/scorpion", "mudflow": "fauna/opabinia",
+	"mat": "fauna/dickinsonia", "stumps": "lineages/sauropsid", "upwelling": "lineages/ray_finned_fish",
+	"nursery": "lineages/early_shark", "dawn": "lineages/synapsid", "ash": "fauna/charnia",
+	"anoxia": "lineages/ray_finned_fish", "trapdoors": "lineages/spider", "fall": "lineages/atlantic_hagfish",
+	"range": "fauna/inostrancevia", "hyoliths": "fauna/olenoides", "tully": "lineages/lamprey",
+	"hallucigenia": "fauna/helenodora", "conodont": "lineages/jawless_fish", "spawning": "fauna/fractofusus",
+	"aegirocassis": "lineages/early_arthropod", "trackway": "lineages/millipede",
+}
+
+static func pic(kind: String) -> String:
+	return "res://assets/%s_sheet.png" % PICS.get(kind, "lineages/ancestral_collar_cell")
+
 # Rooms with nothing to fight when you walk in: open doors, open ground
 const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "aegirocassis", "trackway"]
 
