@@ -425,6 +425,8 @@ func _initialize():
 	for i in 3:
 		await physics_frame
 	check(absf(adult.speed - sp0) < 0.01, "and calms back to its own pace")
+	adult.take_damage(9999.0)
+	check(young.young_of == null and young.temper == "timid" and young.mood == "calm", "its parent killed, a young one keeps away")
 	adult.queue_free()
 	young.queue_free()
 	# Coprolites: a fed hunter leaves droppings that tell what it ate
@@ -514,6 +516,30 @@ func _initialize():
 	check(p.slow_timer > 0.0 and p.slow_mult < 1.0, "a centipede's venom slows you")
 	p.global_position = keep4
 	cent.queue_free()
+	# Opabinia's nozzle: a tell, then it shoots out and grabs
+	var had18 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1300, 300), "fly", 2)
+	var opa = get_nodes_in_group("enemies").filter(func(e): return not had18.has(e))[0]
+	room.active_enemies.erase(opa)
+	check(opa.fauna_name == "Opabinia", "an Opabinia (%s)" % opa.fauna_name)
+	opa.mood = "hostile"
+	opa.nozzle_cd = 0.0
+	opa.damage = 0
+	var keep5 = p.global_position
+	p.invincibility_time = 0.0
+	p.health = max(p.health, 4)
+	var hp18 = p.health
+	var seen_tell := false
+	for i in 50:
+		p.global_position = opa.global_position + Vector2(110, 0) if opa.nozzle_state != "back" else p.global_position
+		p.velocity = Vector2.ZERO
+		if opa.nozzle_state == "tell":
+			seen_tell = true
+		await physics_frame
+	check(seen_tell, "Opabinia curls its nozzle back first")
+	check(p.health < hp18, "then the nozzle shoots out and grabs you")
+	p.global_position = keep5
+	opa.queue_free()
 	# Tail autotomy: Captorhinus drops its tail and runs
 	var had13 = get_nodes_in_group("enemies")
 	room.spawn_enemy(Vector2(1500, 300), "fly@Captorhinus", 5)

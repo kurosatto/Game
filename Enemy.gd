@@ -560,6 +560,17 @@ const GUARD_TIME := 5.0
 const GUARD_SPEED := 1.4
 var guard_time: float = 0.0
 
+# Its parent gone, a young one stops fighting and keeps away from you
+func orphan_young():
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e != self and e.get("young_of") == self and not e.dead:
+			e.young_of = null
+			e.temper = "timid"
+			e.mood = "calm"
+			e.calm_timer = 0.0
+			e.home_pos = e.global_position + (e.global_position - global_position).normalized() * 200.0
+			e.show_mood("?", Color(0.85, 0.85, 0.7))
+
 func guard_young():
 	if dead or guard_time > 0.0:
 		return
@@ -780,6 +791,9 @@ func _physics_tick(delta: float):
 
 	if mood != "hostile":
 		process_mood(delta)
+		return
+
+	if fauna_name == "Opabinia" and process_nozzle(delta):
 		return
 
 	if enemy_type == "fly":
@@ -2263,6 +2277,111 @@ func squirt_ink():
 
 # The tail comes off and thrashes where it fell; the lizard runs. A hunter
 # after it takes the tail instead, and for a moment you lose it too.
+# Opabinia's nozzle: a long, flexible proboscis ending in a grasping claw.
+# Close in, it stops, curls the nozzle back (the tell), then shoots it out
+# along a line; caught on the claw, you take a hit and are pulled in.
+const NOZZLE_REACH := 150.0
+const NOZZLE_TELL := 0.45
+const NOZZLE_OUT := 0.16
+const NOZZLE_BACK := 0.3
+var nozzle_state: String = ""
+var nozzle_t: float = 0.0
+var nozzle_cd: float = 1.5
+var nozzle_dir: Vector2 = Vector2.UP
+var nozzle_node: Node2D = null
+
+func process_nozzle(delta: float) -> bool:
+	if nozzle_state == "":
+		nozzle_cd -= delta
+		if nozzle_cd > 0.0 or blind_timer > 0.0:
+			return false
+		var to_p = player.global_position - global_position
+		if to_p.length() > NOZZLE_REACH * 0.95:
+			return false
+		nozzle_state = "tell"
+		nozzle_t = 0.0
+		nozzle_dir = to_p.normalized()
+		if nozzle_node == null:
+			nozzle_node = Node2D.new()
+			nozzle_node.z_index = 1
+			nozzle_node.draw.connect(_draw_nozzle)
+			add_child(nozzle_node)
+	nozzle_t += delta
+	velocity = Vector2.ZERO
+	move_and_slide()
+	match nozzle_state:
+		"tell":
+			# Keep aiming while it curls back
+			nozzle_dir = nozzle_dir.slerp((player.global_position - global_position).normalized(), delta * 4.0)
+			face_sprite(nozzle_dir, delta, 14.0)
+			if nozzle_t >= NOZZLE_TELL:
+				nozzle_state = "out"
+				nozzle_t = 0.0
+				SoundManager.play_sfx("enemy_lunge", 1.4)
+		"out":
+			if nozzle_t >= NOZZLE_OUT:
+				nozzle_state = "back"
+				nozzle_t = 0.0
+				_nozzle_hit()
+		"back":
+			if nozzle_t >= NOZZLE_BACK:
+				nozzle_state = ""
+				nozzle_cd = randf_range(2.2, 3.2)
+	nozzle_node.queue_redraw()
+	return true
+
+func nozzle_len() -> float:
+	match nozzle_state:
+		"tell": return 22.0 - 10.0 * clamp(nozzle_t / NOZZLE_TELL, 0.0, 1.0)
+		"out": return lerp(12.0, NOZZLE_REACH, clamp(nozzle_t / NOZZLE_OUT, 0.0, 1.0))
+		"back": return lerp(NOZZLE_REACH, 22.0, clamp(nozzle_t / NOZZLE_BACK, 0.0, 1.0))
+	return 0.0
+
+func nozzle_tip() -> Vector2:
+	return global_position + nozzle_dir * ($CollisionShape2D.shape.radius + nozzle_len())
+
+func _nozzle_hit():
+	if player == null or not is_instance_valid(player) or player.get("invincibility_time") > 0.0:
+		return
+	var a = global_position + nozzle_dir * $CollisionShape2D.shape.radius
+	var b = a + nozzle_dir * NOZZLE_REACH
+	var q = Geometry2D.get_closest_point_to_segment(player.global_position, a, b)
+	var r = 24.0
+	if player.has_method("body_radius"):
+		r = player.body_radius(player, 24.0)
+	if q.distance_to(player.global_position) > r * 0.8 + 6.0:
+		return
+	player.take_damage(1, killer_name())
+	# Pulled in by the claw
+	player.global_position = player.global_position.move_toward(global_position, 50.0)
+	player.popup_text(player.global_position + Vector2(0, -40), "GRABBED", Color(1.0, 0.75, 0.45))
+
+# The nozzle as a pen line: a ringed, tapering tube ending in a spiny claw
+func _draw_nozzle():
+	if nozzle_state == "":
+		return
+	var ink = Color(0.24, 0.15, 0.08)
+	var base_l = $CollisionShape2D.shape.radius * absf(scale.x)
+	var d = nozzle_dir.rotated(-global_rotation)
+	var n = d.orthogonal()
+	var L = nozzle_len()
+	var curl = 0.6 * (1.0 - clamp(nozzle_t / NOZZLE_TELL, 0.0, 1.0)) if nozzle_state == "tell" else 0.0
+	var pts := PackedVector2Array()
+	for i in 9:
+		var f = i / 8.0
+		pts.append(d * (base_l * 0.8 + L * f) + n * sin(f * PI) * curl * L * 0.6 * (-1.0 if nozzle_state == "tell" else 0.0))
+	nozzle_node.draw_polyline(pts, Color(0.75, 0.62, 0.48), 5.0, true)
+	nozzle_node.draw_polyline(pts, ink, 1.6, true)
+	for i in range(1, 8):
+		var c = pts[i]
+		nozzle_node.draw_line(c - n * 3.0, c + n * 3.0, Color(ink, 0.7), 1.2, true)
+	var tip = pts[pts.size() - 1]
+	var open = 0.5 if nozzle_state == "out" else 0.15
+	for sgn in [-1.0, 1.0]:
+		var claw = d.rotated(sgn * open)
+		nozzle_node.draw_polyline(PackedVector2Array([tip, tip + claw * 12.0, tip + claw * 14.0 - n * sgn * 5.0]), ink, 2.2, true)
+		nozzle_node.draw_line(tip + claw * 7.0, tip + claw * 7.0 - n * sgn * 4.0, ink, 1.4, true)
+
 func play_dead():
 	dead_play = randf_range(2.6, 3.4)
 	dead_play_cd = dead_play + 5.0
@@ -2302,6 +2421,7 @@ func die():
 	if dead:
 		return
 	dead = true
+	orphan_young()
 	SoundManager.play_kill(body_material(), is_boss())
 	SettingsManager.buzz(14, 0.3) # a tick you feel for each catch
 	if juvenile:
