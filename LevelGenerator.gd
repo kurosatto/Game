@@ -193,7 +193,10 @@ static func generate_level(floor_number: int = 1, avoid: Array = []) -> Dictiona
     var specials = preload("res://data/SpecialRooms.gd")
     var kinds: Array = specials.kinds_for(floor_number)
     kinds.shuffle()
-    kinds.sort_custom(func(a, b): return int(a in avoid) < int(b in avoid))
+    # Met this run: last. Never met in any run: first (data/Codex.gd places)
+    var ever: Array = preload("res://data/Codex.gd").load_places()
+    var rank = func(k): return int(k in avoid) * 2 + int(k in ever)
+    kinds.sort_custom(func(a, b): return rank.call(a) < rank.call(b))
     var spots: Array = []
     for r in leaves:
         if r.type == RoomType.NORMAL:

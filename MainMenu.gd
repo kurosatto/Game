@@ -678,6 +678,7 @@ func show_fossils():
 	add_overlay_button(list.get_parent(), "CODEX", show_codex)
 	add_overlay_button(list.get_parent(), "TRACES", show_traces)
 	add_overlay_button(list.get_parent(), "BEHAVIOUR", show_behaviours)
+	add_overlay_button(list.get_parent(), "PLACES", show_places)
 	list.add_child(label("Every animal you eat, or sketch from life by holding still near it, is added here, with what is known about it.", 19, UI.MUTED))
 	for era in Worlds.ERA_ORDER:
 		var head = label(ERA_NAMES[era - 1].to_upper() + ("" if era > 5 else " PERIOD") + ("  ·  ON LAND" if era in [4, 5] else ""), 26, UI.SUN)
@@ -837,6 +838,54 @@ func behaviour_row(id: String, known: bool) -> Control:
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(n)
 	var body = label(b.fact if known else b.short, 18, UI.CREAM if known else UI.MUTED)
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col.add_child(body)
+	return card
+
+# Places (data/SpecialRooms.gd): every special room walked into in any run,
+# each one a real fossil site or a moment the rocks record
+func show_places():
+	var SR = preload("res://data/SpecialRooms.gd")
+	var seen: Array = codex.load_places()
+	var ids: Array = SR.KINDS
+	var list = open_overlay("PLACES  %d / %d" % [ids.filter(func(i): return seen.has(i)).size(), ids.size()])
+	add_overlay_button(list.get_parent(), "FOSSILS", show_fossils)
+	list.add_child(label("Rocks keep moments as well as animals: a mudslide, a fall of ash, a giant's last walk. Places you have been are kept here, and new ones turn up first.", 19, UI.MUTED))
+	for id in ids.filter(func(i): return seen.has(i)) + ids.filter(func(i): return not seen.has(i)):
+		list.add_child(place_row(id, seen.has(id)))
+
+func place_row(id: String, known: bool) -> Control:
+	var SR = preload("res://data/SpecialRooms.gd")
+	var eras: Array = SR.ERAS.get(id, [1])
+	var era: int = eras[0]
+	var card = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UI.panel(UI.MEMBRANE, 18, 0.7, 12.0))
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	card.add_child(row)
+	var pic = TextureRect.new()
+	pic.custom_minimum_size = Vector2(96, 96)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	if ResourceLoader.exists(SR.pic(id)):
+		var sheet: Texture2D = load(SR.pic(id))
+		var frame = AtlasTexture.new()
+		frame.atlas = sheet
+		frame.region = Rect2(0, 0, sheet.get_height(), sheet.get_height())
+		pic.texture = frame
+	if known:
+		pic.material = UI.sepia_material()
+	else:
+		pic.modulate = Color(0.10, 0.065, 0.04, 0.95)
+	row.add_child(pic)
+	var col = VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(col)
+	var when = ", ".join(eras.map(func(e): return ERA_NAMES[e - 1])) if eras.size() < 7 else "Every era"
+	var n = label(("%s  ·  %s" % [SR.title(id, era), when]) if known else "?  Not yet found  ·  " + when, 22, UI.SUN if known else UI.MUTED)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	col.add_child(n)
+	var body = label(SR.fact(id, era) if known else SR.how(id, era), 18, UI.CREAM if known else UI.MUTED)
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(body)
 	return card

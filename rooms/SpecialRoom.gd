@@ -24,6 +24,7 @@ var prey_left: int = 0
 
 func begin(first: bool):
 	state = room.room_data.special_state
+	preload("res://data/Codex.gd").note_place(kind)
 	player = get_tree().get_first_node_in_group("player")
 	match kind:
 		"vent": _vent()

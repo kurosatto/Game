@@ -107,6 +107,33 @@ static func note_trace(id: String) -> bool:
     config.save(SAVE_PATH)
     return true
 
+# ---- Places ----
+# Every special room kind (data/SpecialRooms.gd) walked into in any run: the
+# floor deal puts kinds never seen before first, so new places turn up
+static var _places: Array = []
+static var _places_loaded := false
+
+static func load_places() -> Array:
+    if not _places_loaded:
+        var config = ConfigFile.new()
+        if config.load(SAVE_PATH) == OK:
+            _places = config.get_value("fossils", "places", [])
+        _places_loaded = true
+    return _places
+
+static func note_place(kind: String) -> bool:
+    if load_places().has(kind):
+        return false
+    _places.append(kind)
+    var tree = Engine.get_main_loop()
+    if tree and tree.get_script() != null:
+        return true # tools/*.gd runs: remember for this run only
+    var config = ConfigFile.new()
+    config.load(SAVE_PATH)
+    config.set_value("fossils", "places", _places)
+    config.save(SAVE_PATH)
+    return true
+
 # ---- Behaviours ----
 # Every behaviour (data/Behaviours.gd) seen in any run, for the BEHAVIOURS page
 static var _behaviours: Array = []
