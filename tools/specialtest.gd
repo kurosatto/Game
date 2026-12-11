@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -610,6 +610,58 @@ func t_range():
 	await frames(10, Vector2(300, 540))
 	var g2 = feature("HuntingGround.gd")
 	check(g2 != null and g2.hunter == null and g2.state.caches[0].taken, "a revisit: no hunter, the kill picked over")
+
+func t_hyoliths():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("hyoliths", 2)
+	main.behaviour_quiet_until = 0
+	check(not main.in_combat(), "the hyolith field has open doors")
+	var g = feature("HyolithField.gd")
+	check(g != null and g.hyos.size() == g.HYOLITHS and g.worms.size() == g.WORMS, "hyoliths and worm burrows")
+	if g == null:
+		return
+	p.invincibility_time = 99.0
+	# Eat one, far from any worm
+	var h0 = null
+	for h in g.hyos:
+		if g.worms.all(func(w): return w.pos.distance_to(h.pos) > g.REACH + 60.0):
+			h0 = h
+			break
+	if h0 == null:
+		h0 = g.hyos[0]
+	var els0 = total(p.elements)
+	await frames(int(g.EAT_TIME * 60) + 20, room().global_position + h0.pos)
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(h0.gone and (orbs > 0 or total(p.elements) > els0), "resting by a hyolith you eat it")
+	# A worm strikes at the nearest hyolith and swallows it
+	var w = g.worms[0]
+	var prey = {"pos": w.pos + Vector2(30, 0), "angle": 0.0, "gone": false}
+	g.hyos.append(prey)
+	w.wait = 0.0
+	w.phase = "wait"
+	await frames(int((g.TELL + g.STRIKE) * 60) + 20, room().global_position + w.pos + Vector2(0, 260))
+	check(prey.gone and int(g.state.swallowed) >= 1, "a worm shoots out and swallows a hyolith")
+	check(main.hud.journal.any(func(j): return j[0] == "SWALLOWED WHOLE"), "its gut contents go in the journal")
+	await snap("hyoliths", true)
+	# Stand in its reach when it strikes
+	for x in g.worms:
+		x.wait = 99.0
+	var left = g.hyos.filter(func(h): return not h.gone)
+	for h in left:
+		h.gone = true # nothing else for it to strike at
+	w.phase = "wait"
+	w.wait = 0.0
+	p.invincibility_time = 0.0
+	var hp0 = p.health
+	await frames(int((g.TELL + g.STRIKE) * 60) + 20, room().global_position + w.pos + Vector2(0, 36), false)
+	check(p.health < hp0, "caught in its reach, it bites you (%d -> %d)" % [hp0, p.health])
+	p.health = p.max_health
+	for h in left:
+		h.gone = false
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(300, 540))
+	var g2 = feature("HyolithField.gd")
+	check(g2 != null and g2.hyos.filter(func(h): return h.gone).size() >= 2, "a revisit keeps what was eaten")
 
 func t_anoxia():
 	preload("res://data/Worlds.gd").sea = true
