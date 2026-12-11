@@ -569,6 +569,7 @@ func t_ash():
 	check(not g.falling.is_empty(), "a dashed ring shows where ash will settle")
 	await snap("ash_tell", true)
 	p.global_position = g.global_position + f0.pos + Vector2(40, 0)
+	p.invincibility_time = 0.0 # slows don't take while invincible
 	for i in int(g.TELL * 60) + 10:
 		p.global_position = g.global_position + f0.pos + Vector2(40, 0)
 		p.velocity = Vector2.ZERO
@@ -604,6 +605,7 @@ func t_dawn():
 	check(g.warm_blooded or p.slow_mult < 0.8, "you start slow with cold too (%.2f)" % p.slow_mult)
 	var sun = foes[0]
 	var shade = foes[1]
+	main.behaviour_quiet_until = 0
 	var far := Vector2.ZERO
 	for k in 40:
 		far = Vector2(randf_range(200, 1700), randf_range(200, 880))
