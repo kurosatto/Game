@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -74,10 +74,12 @@ const ERAS = {
 	"range": [3, 5, 6],
 	# Burgess Shale mud: Haplophrentis hyoliths and the Ottoia worms that ate them
 	"hyoliths": [2],
+	# Mazon Creek, Illinois: the Tully monster, a puzzle since 1958
+	"tully": [6],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
-const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash", "fall", "range", "hyoliths"]
+const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash", "fall", "range", "hyoliths", "tully"]
 
 const Worlds = preload("res://data/Worlds.gd")
 
@@ -134,6 +136,7 @@ static func title(kind: String, f: int) -> String:
 		"fall": return "FALLEN GIANT"
 		"range": return "HUNTER'S RANGE"
 		"hyoliths": return "HYOLITH FIELD"
+		"tully": return "TULLY MONSTER"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -186,6 +189,8 @@ static func fact(kind: String, f: int) -> String:
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
 		"trapdoors":
 			return "Arthrolycosa belonged to the Mesothelae, spiders with a segmented belly, and one family of them still lives in Southeast Asia: Liphistius. It waits in a burrow under a hinged silk lid, with lines of silk fanned out over the ground around it. A footfall on a line, and it rushes out and drags the prey under. Spiders hunted this way long before any spun a web to catch flying insects."
+		"tully":
+			return "Mazon Creek in Illinois was a muddy estuary, and thousands of Tully monsters are fossilised there: soft swimmers with eyes on a stiff bar and a long proboscis ending in a toothed claw. Nobody agrees what kind of animal it was."
 		"hyoliths":
 			return "Hyoliths like Haplophrentis lay on the Cambrian mud, little cone-shaped shells with a lid, propped up on two curved struts. Priapulid worms like Ottoia lay in burrows among them and shot out a hooked proboscis to seize them: Ottoia fossils have hyoliths in their guts, swallowed whole."
 		"range":
@@ -249,6 +254,7 @@ static func how(kind: String, f: int) -> String:
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
 		"trapdoors": return "Tread softly near silk lines: creep up or shoot a lid to flush its spider out dazed."
+		"tully": return "It is shy: rush near it and it darts off. Hold still close by to sketch it."
 		"hyoliths": return "Rest by a hyolith to eat it. Where the mud stirs, a worm is about to strike: keep out of its reach."
 		"range": return "Keep out of its sight, or hide in the growth, and pick over the remains of its kills. If it sees you, it attacks."
 		"fall": return "Rest on the carcass to feed. But the scent carries, and every few bites a big shark follows it in."
