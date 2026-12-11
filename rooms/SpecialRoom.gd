@@ -66,6 +66,7 @@ func begin(first: bool):
 		"spawning": _spawning()
 		"aegirocassis": _aegirocassis()
 		"trackway": _trackway()
+		"concretions": _concretions()
 	if first and kind != "ambush":
 		introduce()
 
@@ -436,6 +437,34 @@ func _anoxia(first: bool):
 func _tully():
 	peaceful()
 	add_feature("TullyMonster.gd", {"room": room, "state": state})
+
+# ---- Ironstone nodules: split Mazon Creek concretions on their fossils ----
+const NODULES := 7
+const NODULE_NOTE := 4
+const NODULE_FACT = "At Mazon Creek in Illinois, 309 million years ago, animals of a muddy estuary were buried so fast that lumps of siderite, iron carbonate, grew round their bodies before they rotted. Split one along the fossil and each half holds one face of it, part and counterpart. Collectors have opened hundreds of thousands: most hold only the blob of the jellyfish Essexella, but some hold horseshoe crabs, shrimps, worms, young sharks, the first octopus-like animals and the Tully monster."
+
+func _concretions():
+	peaceful()
+	if not state.has("nodules"):
+		var area = room.interior_rect(130.0)
+		var finds = ["essexella", "essexella", "essexella", "euproops", "pohlsepia", "bandringa", "pecopteris", "belotelson", "esconites"]
+		var list: Array = []
+		for i in NODULES:
+			var pos = room.free_spot(Vector2(randf_range(area.position.x, area.end.x), randf_range(area.position.y, area.end.y)), 70.0)
+			list.append({"pos": pos, "find": finds.pick_random(), "angle": randf_range(-0.6, 0.6), "broken": false})
+		state["nodules"] = list
+		state["opened"] = 0
+	for i in state.nodules.size():
+		var n = state.nodules[i]
+		add_feature("Concretion.gd", {"position": n.pos, "idx": i, "find": n.find, "angle": n.angle, "broken": n.broken, "on_broken": _nodule_opened})
+
+func _nodule_opened(i: int):
+	state.nodules[i].broken = true
+	state.opened = int(state.opened) + 1
+	if int(state.opened) == NODULE_NOTE:
+		var main = get_tree().get_first_node_in_group("main")
+		if main and main.get("hud"):
+			main.hud.note_journal("MAZON CREEK NODULES", NODULE_FACT, "")
 
 # ---- Giant tracks: follow an Arthropleura trackway to its shed skin ----
 func _trackway():

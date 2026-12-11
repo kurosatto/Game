@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "aegirocassis", "trackway", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "aegirocassis", "trackway", "concretions", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -725,6 +725,31 @@ func t_hallucigenia():
 	check(main.hud.journal.any(func(j): return j[0] == "HALLUCIGENIA"), "it goes in the journal")
 	await frames(20, room().global_position + g.pos + Vector2(-120, 80))
 	await snap("hallucigenia_right", true)
+
+func t_concretions():
+	preload("res://data/Worlds.gd").sea = true
+	var d = await setup("concretions", 6)
+	check(not main.in_combat(), "the nodule room has open doors")
+	var ns = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("Concretion.gd"))
+	check(ns.size() == 7, "ironstone nodules lie about (%d)" % ns.size())
+	if ns.is_empty():
+		return
+	var els0 = total(p.elements)
+	for i in 4:
+		for k in ns[i].HITS:
+			ns[i].take_damage(5.0)
+	await frames(30, Vector2(300, 900))
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(ns[0].broken and ns[3].broken and not ns[4].broken, "a few hits split a nodule")
+	check(orbs > 0 or total(p.elements) > els0, "the siderite gives iron")
+	check(main.hud.journal.any(func(j): return j[0] == "MAZON CREEK NODULES"), "it goes in the journal")
+	p.global_position = ns[0].global_position + Vector2(0, 140)
+	await frames(20, p.global_position)
+	await snap("concretions", true)
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(300, 900))
+	var ns2 = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("Concretion.gd"))
+	check(ns2.size() == 7 and ns2.filter(func(n): return n.broken).size() == 4, "a revisit keeps the split nodules")
 
 func t_trackway():
 	preload("res://data/Worlds.gd").sea = false
