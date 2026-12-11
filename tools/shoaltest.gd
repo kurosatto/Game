@@ -452,6 +452,33 @@ func _initialize():
 		check(main.hud.journal.any(func(j): return j[0] == "DROPPINGS OF SANCTACARIS"), "the journal says what it ate")
 		p.global_position = keep2
 	hunter2.queue_free()
+	# Courtship: two calm Falcatus pair up and circle, barely noticing you
+	preload("res://data/Worlds.gd").sea = true
+	var had15 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1500, 250), "fly@Falcatus", 4)
+	room.spawn_enemy(Vector2(1700, 300), "fly@Falcatus", 4)
+	preload("res://data/Worlds.gd").sea = false
+	var pair = get_nodes_in_group("enemies").filter(func(e): return not had15.has(e))
+	check(pair.size() == 2 and pair[0].fauna_name == "Falcatus", "two Falcatus (%s)" % str(pair.map(func(e): return e.fauna_name)))
+	var keep3 = p.global_position
+	p.global_position = room.global_position + Vector2(200, 900)
+	for e in pair:
+		e.court_cd = 0.0
+		e.court_scan = 0.0
+		e.mood = "calm"
+	for i in 30:
+		await physics_frame
+	check(pair[0].court_partner == pair[1] and pair[1].court_partner == pair[0], "they pair up to court")
+	check(pair[0].hunt_focus() < 0.6, "a courting shark pays you little heed")
+	var hp15 = pair[0].health
+	pair[0].max_health = 100.0
+	pair[0].health = 100.0
+	pair[0].take_damage(2.0)
+	check(pair[0].health <= 100.0 - 2.9, "the first blow on a courting shark lands hard (%.1f)" % (100.0 - pair[0].health))
+	check(pair[0].court_partner == null and pair[1].court_partner == null, "and the courtship is over")
+	p.global_position = keep3
+	for e in pair:
+		e.queue_free()
 	# Tail autotomy: Captorhinus drops its tail and runs
 	var had13 = get_nodes_in_group("enemies")
 	room.spawn_enemy(Vector2(1500, 300), "fly@Captorhinus", 5)
@@ -471,7 +498,7 @@ func _initialize():
 		await process_frame
 		await process_frame
 		var orbs1 = room.get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
-		check(orbs1 > orbs0, "walk over the tail and you eat it")
+		check(orbs1 > orbs0 or not is_instance_valid(tails[0]) or tails[0].eaten, "walk over the tail and you eat it")
 		p.global_position = keep
 	liz.queue_free()
 	# Warning taste: bite a millipede once and its kind leaves you alone

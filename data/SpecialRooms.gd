@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -54,10 +54,12 @@ const ERAS = {
 	"mudflow": [2],
 	# Ediacaran sea floors were carpeted with bacterial mats, grazed by Dickinsonia
 	"mat": [1],
+	# Joggins, Nova Scotia: hollow scale-tree stumps holding the first reptiles
+	"stumps": [4],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
-const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat"]
+const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps"]
 
 const Worlds = preload("res://data/Worlds.gd")
 
@@ -104,6 +106,7 @@ static func title(kind: String, f: int) -> String:
 		"dunes": return "DUNE SEA"
 		"mudflow": return "MUDFLOW"
 		"mat": return "MICROBIAL MAT"
+		"stumps": return "HOLLOW STUMPS"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -154,6 +157,8 @@ static func fact(kind: String, f: int) -> String:
 			return "Early Permian deserts held sand seas as big as the Sahara, and their dunes are now the Coconino and Cornberg sandstones. The steep slip faces are covered in trackways: Chelichnus, left by synapsids plodding up and down the sand, and the tiny tracks of spiders and scorpions, Octopodichnus and Paleohelcura."
 		"baitball":
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
+		"stumps":
+			return "At Joggins in Nova Scotia, floods buried scale-tree stumps upright; they rotted hollow and filled with mud. Inside them are the bones of Hylonomus, the oldest known reptile, and the amphibian Dendrerpeton, the shells of Dendropupa, one of the first land snails, and millipedes. Small animals sheltered in the stumps, or fell in and were trapped."
 		"mat":
 			return "Before animals burrowed, Ediacaran sea floors were carpeted with bacterial mats, wrinkled like elephant skin. Dickinsonia lay on the mat and digested it through its underside, then glided on: chains of its faint oval feeding scars, called Epibaion, end at a Dickinsonia fossil. Collar cells like you live on bacteria too."
 		"mudflow":
@@ -196,6 +201,7 @@ static func how(kind: String, f: int) -> String:
 		"fire": return "A fire front sweeps the room. Stay ahead of it or dash through."
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
+		"stumps": return "Stand by a stump to look inside. Catch whatever bolts out, and dig out shells and bones for elements."
 		"mat": return "Rest on a mat patch to graze it. The Dickinsonia are grazing the same patches: get to the good ones first."
 		"mudflow": return "The slope is about to give way. Get beyond the dashed line, and leave the animals behind it to be buried. Stand on a fossil to dig it out."
 		"dunes": return "Loose sand on the steep side of each dune slides you downwind. When the sand blows, animals lose sight of you."

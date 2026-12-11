@@ -9,7 +9,7 @@
 # lived in its bark run out of it, a meal.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+const INK = Color(0.07, 0.045, 0.02) # era 4 floors are dark (EraLook ink_light 0.22): ink must be darker to read
 const WAIT := 6.0          # seconds into the fight before it creaks
 const TELL := 2.6          # creaking, shadow showing
 const FALL := 0.45         # the fall itself
@@ -192,7 +192,7 @@ func _trunk(length: float):
 	var n = dir.orthogonal()
 	var w = HALF_W * 0.8
 	var end = base + dir * length
-	var bark = Color(0.42, 0.3, 0.2)
+	var bark = Color(0.2, 0.14, 0.09)
 	if length < 1.0:
 		return # not grown out yet: nothing to draw
 	draw_colored_polygon(PackedVector2Array([base + n * w, end + n * w * 0.75, end - n * w * 0.75, base - n * w]), bark)

@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "obrution", "autotomy", "coprolite", "mat_grazing", "slime"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "obrution", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -117,6 +117,12 @@ const ALL = {
 	"slime": {"pic": "lineages/atlantic_hagfish", "title": "SLIME",
 		"fact": "Grabbed, a hagfish floods the water with slime: a teaspoon of mucus and threads swells into a litre in a fraction of a second and clogs the attacker's gills, so even sharks spit it out. Tethymyxine, a fossil hagfish 100 million years old, already had the row of slime glands.",
 		"short": "Bite a hagfish and choke on slime"},
+	"courtship": {"pic": "lineages/early_shark", "title": "COURTSHIP",
+		"fact": "One slab from Bear Gulch, Montana, holds two little Falcatus sharks together: the male gripping the female's fin with the hooked spine over his head, perhaps the oldest fossil courtship. The brush-topped fin spine of Stethacanthus males was most likely a display too. A courting pair has eyes only for each other.",
+		"short": "Courting pairs barely notice you"},
+	"stumps": {"pic": "lineages/sauropsid", "title": "SHELTER IN A STUMP",
+		"fact": "Hollow tree stumps were shelters, and traps. At Joggins in Nova Scotia, the stumps of scale trees buried 310 million years ago hold the bones of the oldest known reptile, Hylonomus, alongside amphibians, land snails and millipedes that crept or fell inside.",
+		"short": "Small animals shelter in hollow stumps"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},
