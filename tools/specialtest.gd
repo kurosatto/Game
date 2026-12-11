@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "aegirocassis", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "aegirocassis", "trackway", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -725,6 +725,36 @@ func t_hallucigenia():
 	check(main.hud.journal.any(func(j): return j[0] == "HALLUCIGENIA"), "it goes in the journal")
 	await frames(20, room().global_position + g.pos + Vector2(-120, 80))
 	await snap("hallucigenia_right", true)
+
+func t_trackway():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("trackway", 4)
+	check(not main.in_combat(), "the trackway room has open doors")
+	var g = feature("GiantTracks.gd")
+	check(g != null and g.state.track.size() > 15, "a long trackway (%d rows)" % (g.state.track.size() if g else 0))
+	if g == null:
+		return
+	check(not g.found(), "its end is hidden at first")
+	await snap("trackway_faint", true)
+	for i in range(0, g.state.track.size(), 3):
+		await frames(3, room().global_position + g.state.track[i])
+	check(g.found(), "walk along it to read it (%.2f)" % g.read_fraction())
+	p.global_position = room().global_position + g.state.moult.pos + Vector2(0, 220)
+	await frames(10, p.global_position)
+	await snap("trackway_found", true)
+	var els0 = total(p.elements)
+	await frames(100, room().global_position + g.state.moult.pos)
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(g.state.eaten, "rest on the shed skin to eat it")
+	check(orbs > 0 or total(p.elements) > els0, "the shed skin gives Ca")
+	check(main.hud.journal.any(func(j): return j[0] == "GIANT TRACKS"), "it goes in the journal")
+	p.global_position = room().global_position + g.state.moult.pos + Vector2(0, 200)
+	await frames(20, p.global_position)
+	await snap("trackway", true)
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(300, 900))
+	var g2 = feature("GiantTracks.gd")
+	check(g2 != null and g2.found() and g2.state.eaten, "a revisit keeps the read track and the eaten skin")
 
 func t_aegirocassis():
 	preload("res://data/Worlds.gd").sea = false
