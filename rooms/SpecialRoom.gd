@@ -63,6 +63,7 @@ func begin(first: bool):
 		"hallucigenia": _hallucigenia()
 		"conodont": _conodont()
 		"spawning": _spawning()
+		"aegirocassis": _aegirocassis()
 	if first and kind != "ambush":
 		introduce()
 
@@ -433,6 +434,11 @@ func _anoxia(first: bool):
 func _tully():
 	peaceful()
 	add_feature("TullyMonster.gd", {"room": room, "state": state})
+
+# ---- Gentle giant: a filter-feeding radiodont cruises through ----
+func _aegirocassis():
+	peaceful()
+	add_feature("FilterGiant.gd", {"room": room, "state": state})
 
 # ---- Mass spawning: Funisia clumps release spawn all at once ----
 func _spawning():
