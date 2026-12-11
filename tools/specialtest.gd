@@ -521,6 +521,9 @@ func t_dawn():
 		await physics_frame
 	check(sun.chill > shade.chill + 0.04, "the sun warms an animal faster (%.2f vs %.2f)" % [sun.chill, shade.chill])
 	check(main.behaviours_seen.has("basking"), "basking goes in the journal")
+	var calm_cold = foes.filter(func(e): return is_instance_valid(e) and e.mood == "calm" and e != sun and e != shade)
+	if calm_cold.size() > 0:
+		check(g.in_sun(calm_cold[0].home_pos - g.global_position), "a cold animal left in peace heads for the sun")
 	await snap("dawn")
 	g.dawn = 0.995
 	g.warmth.clear()

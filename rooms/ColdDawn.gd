@@ -6,7 +6,8 @@
 # (hatched ground) and the sunlit patches spread as the sun climbs. Every
 # animal starts sluggish and warms up, far faster in the sun; so do you,
 # unless your line already makes its own heat (the synapsids, mammal kin).
-# Strike while they are cold.
+# Cold animals left in peace creep into the sun to bask. Strike while they
+# are cold.
 extends Node2D
 
 var INK: Color = preload("res://data/EraLook.gd").room_ink()
@@ -89,6 +90,13 @@ func _physics_process(delta: float):
 		w = min(1.0, w + delta / WARM_TIME * (SUN_WARM if sunny else 1.0))
 		warmth[id] = w
 		e.chill = pace_for(w)
+		# A cold animal that isn't busy with you creeps off to bask
+		if w < 0.8 and e.get("mood") == "calm" and e.get("home_pos") != null:
+			var best: Vector2 = patches[0]
+			for c in patches:
+				if c.distance_to(e.global_position - global_position) < best.distance_to(e.global_position - global_position):
+					best = c
+			e.home_pos = global_position + best
 		if sunny and w < 0.9 and main and main.has_method("note_behaviour"):
 			main.note_behaviour("basking", e.global_position)
 	# You
