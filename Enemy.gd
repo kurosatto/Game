@@ -101,6 +101,11 @@ var enroll_cooldown: float = 0.0
 # Inking (rooms/InkCloud.gd): coleoid cephalopods have an ink sac; hurt,
 # they squirt a cloud and jet off, hidden while it hangs in the water
 const INKERS = ["Syllipsimopodi"]
+# Shelled cephalopods escape like squid: water squirted out of the funnel
+# shoots them backwards, shell first, out of reach
+const JETTERS = ["Orthoceras", "Goniatites", "Waagenoceras", "Plectronoceras"]
+const JET_COOLDOWN := 4.0
+var jet_cd: float = 0.0
 # Captorhinus is the oldest animal known to drop its tail to escape: its
 # tail bones have the same fracture planes as a living skink's. Grabbed or
 # bitten, it leaves the tail wriggling behind and sprints off.
@@ -124,7 +129,7 @@ var stampede_dir: Vector2 = Vector2.RIGHT
 var stampede_cd: float = 0.0
 # Bites that carry venom: a centipede's fangs (its first legs), a scorpion's
 # sting. They slow you for a moment, like Euchambersia's bite.
-const VENOM_BITERS = ["Latzelia", "Pulmonoscorpius"]
+const VENOM_BITERS = ["Latzelia", "Pulmonoscorpius", "Euchambersia"]
 var tail_dropped: bool = false
 # Some seconds after a meal a hunter leaves a coprolite (rooms/Coprolite.gd)
 var last_meal: String = ""
@@ -793,6 +798,8 @@ func _physics_tick(delta: float):
 		return
 	if stampede_cd > 0.0:
 		stampede_cd -= delta
+	if jet_cd > 0.0:
+		jet_cd -= delta
 	if stampede > 0.0:
 		process_stampede(delta)
 		return
@@ -2312,6 +2319,8 @@ func take_damage(amount: float):
 		squirt_ink()
 	if health > 0 and not tail_dropped and fauna_name in AUTOTOMY:
 		drop_tail()
+	if health > 0 and fauna_name in JETTERS and jet_cd <= 0.0 and charge_state != "dash" and stun_timer <= 0.0:
+		jet_away()
 	if health > 0 and fauna_name in HERDERS and stampede_cd <= 0.0:
 		start_stampede()
 	hit_flash_timer = 0.18
@@ -2345,6 +2354,25 @@ func squirt_ink():
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(e) and e.get("hunt_target") == self:
 			e.hunt_target = null
+
+func jet_away():
+	if not player or not is_instance_valid(player):
+		return
+	jet_cd = JET_COOLDOWN
+	var away: Vector2 = (global_position - player.global_position).normalized()
+	if away == Vector2.ZERO:
+		away = Vector2.RIGHT.rotated(randf() * TAU)
+	if charge_state != "":
+		charge_state = ""
+		$Sprite2D.modulate = base_tint
+		charge_cooldown = max(charge_cooldown, 1.2)
+	knockback_velocity = away * 900.0
+	# The squirt of water goes the other way, towards you
+	var Silt = preload("res://rooms/SiltPuffs.gd")
+	for i in 3:
+		Silt.wake(global_position - away * (20.0 + 18.0 * i), 1.3 - 0.25 * i, -away)
+	SoundManager.play_sfx("dash", 1.2, -6.0)
+	note_behaviour("jet")
 
 # The tail comes off and thrashes where it fell; the lizard runs. A hunter
 # after it takes the tail instead, and for a moment you lose it too.

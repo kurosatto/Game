@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -82,6 +82,9 @@ const ALL = {
 	"stampede": {"pic": "fauna/lystrosaurus", "title": "HERD BOLTS",
 		"fact": "In the Karoo of South Africa, Lystrosaurus fossils lie by the dozen in bonebeds, many animals that died together, and big plant-eaters today live in herds. A herd has many eyes; when one animal is caught, the rest bolt together, all one way, and anything in their path is run down.",
 		"short": "Hurt one, and its herd bolts and tramples"},
+	"jet": {"pic": "lineages/nautilus", "title": "JET ESCAPE",
+		"fact": "A nautilus, a squid or an ammonoid breathes water into its mantle and squirts it out through a funnel, which shoots it backwards. Struck, the shelled cephalopods of the Palaeozoic jetted off shell first, as Nautilus does today.",
+		"short": "Hit a shelled cephalopod and it jets backwards"},
 	"basking": {"pic": "fauna/lystrosaurus", "title": "BASKING",
 		"fact": "An animal that makes little heat of its own warms up in the sun. A lizard at dawn lies flat to the light and can barely run until it is warm; then it is quick. Permian reptiles, amphibians and early synapsids lived the same way, and the sails of Dimetrodon may have caught the morning sun.",
 		"short": "Cold animals are slow until the sun warms them"},
@@ -134,8 +137,8 @@ const ALL = {
 		"fact": "Disturbed, many beetles drop, pull in their legs and lie still, sometimes for minutes. Lots of hunters only strike at prey that moves, so a beetle that freezes is often left alone. Beetles first appear in the Permian, and Permocupes is one of the oldest.",
 		"short": "Corner a beetle and it lies still"},
 	"venom": {"pic": "lineages/centipede", "title": "VENOM",
-		"fact": "Centipedes have carried venom for over 300 million years: their first pair of legs is a pair of fangs, and Carboniferous Latzelia already had them. Scorpions have stung since they lived in the sea. Venom works fast, so a hunter can let go and wait.",
-		"short": "Centipede and scorpion bites slow you"},
+		"fact": "Centipedes have carried venom for over 300 million years: their first pair of legs is a pair of fangs, and Carboniferous Latzelia already had them. Scorpions have stung since they lived in the sea. Even a relative of mammals may have had it: the Permian Euchambersia had a pit by each canine that probably held a venom gland. Venom works fast, so a hunter can let go and wait.",
+		"short": "Centipede, scorpion and Euchambersia bites slow you"},
 	"spines": {"pic": "fauna/wiwaxia", "title": "SPINES",
 		"fact": "Spines are among the oldest defences. Cambrian Wiwaxia was covered in overlapping scales with rows of long blades sticking up, and sea urchins have bristled with spines since the Ordovician. A hunter has to find a way round them, or not bite at all.",
 		"short": "Bite a spiny animal and you get hurt: shoot it instead"},
