@@ -58,6 +58,7 @@ func begin(first: bool):
 		"trapdoors": _trapdoors(first)
 		"fall": _fall()
 		"range": _range()
+		"hyoliths": _hyoliths()
 	if first and kind != "ambush":
 		introduce()
 
@@ -423,6 +424,11 @@ func _trapdoors(first: bool):
 func _anoxia(first: bool):
 	fight(first)
 	add_feature("DeadWater.gd", {"room": room, "state": state})
+
+# ---- Hyolith field: eat the hyoliths before the Ottoia worms do ----
+func _hyoliths():
+	peaceful()
+	add_feature("HyolithField.gd", {"room": room, "state": state})
 
 # ---- Hunter's range: sneak past an elder hunter on its rounds ----
 func _range():

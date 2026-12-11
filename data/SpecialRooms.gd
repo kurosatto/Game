@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -72,10 +72,12 @@ const ERAS = {
 	"fall": [6, 7],
 	# A big hunter walking its home range: sea scorpion, gorgonopsid, river shark
 	"range": [3, 5, 6],
+	# Burgess Shale mud: Haplophrentis hyoliths and the Ottoia worms that ate them
+	"hyoliths": [2],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
-const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash", "fall", "range"]
+const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash", "fall", "range", "hyoliths"]
 
 const Worlds = preload("res://data/Worlds.gd")
 
@@ -131,6 +133,7 @@ static func title(kind: String, f: int) -> String:
 		"trapdoors": return "TRAPDOOR SPIDERS"
 		"fall": return "FALLEN GIANT"
 		"range": return "HUNTER'S RANGE"
+		"hyoliths": return "HYOLITH FIELD"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -183,6 +186,8 @@ static func fact(kind: String, f: int) -> String:
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
 		"trapdoors":
 			return "Arthrolycosa belonged to the Mesothelae, spiders with a segmented belly, and one family of them still lives in Southeast Asia: Liphistius. It waits in a burrow under a hinged silk lid, with lines of silk fanned out over the ground around it. A footfall on a line, and it rushes out and drags the prey under. Spiders hunted this way long before any spun a web to catch flying insects."
+		"hyoliths":
+			return "Hyoliths like Haplophrentis lay on the Cambrian mud, little cone-shaped shells with a lid, propped up on two curved struts. Priapulid worms like Ottoia lay in burrows among them and shot out a hooked proboscis to seize them: Ottoia fossils have hyoliths in their guts, swallowed whole."
 		"range":
 			var hunter = {3: "Megalograptus, a sea scorpion", 5: "Inostrancevia, a sabre-toothed gorgonopsian", 6: "Orthacanthus, a river shark"}.get(Worlds.era(f), "a big hunter")
 			return "This is the home range of an old %s. Big hunters walk their range over and over, and the animals living there keep still and keep to cover as it passes." % hunter
@@ -244,6 +249,7 @@ static func how(kind: String, f: int) -> String:
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
 		"trapdoors": return "Tread softly near silk lines: creep up or shoot a lid to flush its spider out dazed."
+		"hyoliths": return "Rest by a hyolith to eat it. Where the mud stirs, a worm is about to strike: keep out of its reach."
 		"range": return "Keep out of its sight, or hide in the growth, and pick over the remains of its kills. If it sees you, it attacks."
 		"fall": return "Rest on the carcass to feed. But the scent carries, and every few bites a big shark follows it in."
 		"anoxia": return "Dead water creeps in. Lure animals into it to suffocate, and stay out unless you breathe air."
