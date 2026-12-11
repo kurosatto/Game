@@ -86,27 +86,20 @@ func _initialize():
 		if p.health < h: hurt += 1
 	check(hurt == 0 and f.lash_state == "", "leaves a player at a distance alone")
 	await snap("1_charnia_swaying")
-	# Close: winds up, then lashes
-	var saw_windup := false
-	var shot_windup := false
-	var shot_lash := false
-	for i in 240:
-		p.global_position = home + Vector2(-120, 40)
-		p.health = p.max_health
+	# Close: Charnia is harmless (made so on purpose): it leans away, never hurts
+	var spr: Sprite2D = f.get_node("Sprite2D")
+	var lean := 0.0
+	for i in 120:
+		p.global_position = home + Vector2(-60, 40)
+		p.invincibility_time = 0.0
 		var h = p.health
 		await physics_frame
-		if f.lash_state == "windup":
-			saw_windup = true
-			if f.lash_timer < 0.2 and not shot_windup:
-				shot_windup = true
-				await snap("2_charnia_winding_up")
-		if f.lash_state == "lash" and f.lash_timer < 0.08 and not shot_lash:
-			shot_lash = true
-			await snap("3_charnia_lashing")
+		lean = spr.rotation
 		if p.health < h: hurt += 1
-	check(saw_windup, "bends back before it lashes")
-	check(hurt > 0, "lash hurts a player who comes close (%d hits)" % hurt)
-	check(f.global_position.distance_to(home) < 1.0, "still rooted after lashing")
+	await snap("2_charnia_leaning")
+	check(lean > 0.1, "leans away from a player close by on its left (%.2f)" % lean)
+	check(hurt == 0, "never hurts the player (%d hits)" % hurt)
+	check(f.global_position.distance_to(home) < 1.0, "still rooted")
 	# Shots kill it
 	p.invincibility_time = 9999.0
 	p.global_position = home + Vector2(-110, 0) # close, so no scenery sits between

@@ -10,7 +10,9 @@ var main
 var fails := 0
 
 func inside(p: Vector2) -> bool:
-	return p.x > 0 and p.x < 1920 and p.y > 0 and p.y < 1080
+	# Open basins (Room.is_basin) are wider than the screen: side_margin each side
+	var m: float = main.current_room_node.side_margin if main.current_room_node else 0.0
+	return p.x > -m and p.x < 1920 + m and p.y > 0 and p.y < 1080
 
 func _initialize():
 	main = load("res://Main.tscn").instantiate()
