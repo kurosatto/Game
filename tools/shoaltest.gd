@@ -427,6 +427,31 @@ func _initialize():
 	check(absf(adult.speed - sp0) < 0.01, "and calms back to its own pace")
 	adult.queue_free()
 	young.queue_free()
+	# Coprolites: a fed hunter leaves droppings that tell what it ate
+	var had14 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1500, 300), "pacer@Sanctacaris", 2)
+	room.spawn_enemy(Vector2(1540, 300), "skittish@Marrella", 2)
+	var fresh14 = get_nodes_in_group("enemies").filter(func(e): return not had14.has(e))
+	var hunter2 = fresh14.filter(func(e): return e.fauna_name == "Sanctacaris")[0]
+	var meal2 = fresh14.filter(func(e): return e.fauna_name == "Marrella")[0]
+	hunter2.eat(meal2, 0.3)
+	check(hunter2.last_meal == "Marrella" and hunter2.dung_timer > 0.0, "a hunter that eats will leave droppings")
+	hunter2.dung_timer = 0.02
+	for i in 4:
+		await physics_frame
+	var cops = get_nodes_in_group("coprolites")
+	check(cops.size() == 1 and cops[0].maker == "Sanctacaris" and cops[0].meal == "Marrella", "it leaves a coprolite with Marrella inside")
+	if cops.size() == 1:
+		cops[0].time = 1.0
+		var keep2 = p.global_position
+		var j0 = main.hud.journal.size()
+		p.global_position = cops[0].global_position
+		await process_frame
+		await process_frame
+		check(not is_instance_valid(cops[0]) or cops[0].is_queued_for_deletion(), "walk over it and you pick it up")
+		check(main.hud.journal.any(func(j): return j[0] == "DROPPINGS OF SANCTACARIS"), "the journal says what it ate")
+		p.global_position = keep2
+	hunter2.queue_free()
 	# Tail autotomy: Captorhinus drops its tail and runs
 	var had13 = get_nodes_in_group("enemies")
 	room.spawn_enemy(Vector2(1500, 300), "fly@Captorhinus", 5)
@@ -463,7 +488,19 @@ func _initialize():
 	biter.take_damage(0.5)
 	biter.notice()
 	check(biter.mood != "calm" or biter.health < biter.max_health, "hurt it first and it fights back")
+	# Hagfish slime: the biter reels off gagging
+	p.current_character_id = "atlantic_hagfish"
+	p.avoided_by.clear()
+	p.slime_cd = 0.0
+	biter.stun_timer = 0.0
+	biter.slime_attacker()
+	check(biter.stun_timer > 1.5 and p.slime_cd > 0.0, "a hunter that bites a hagfish chokes on slime")
+	biter.stun_timer = 0.0
+	biter.slime_attacker()
+	check(biter.stun_timer <= 0.0, "the slime needs a while to build up again")
+	check(preload("res://data/Behaviours.gd").perks_for("atlantic_hagfish").has("slime"), "the hagfish card names its slime")
 	p.current_character_id = "jawless_fish"
+	check(not p.is_slimer(), "a plain fish has no slime")
 	check(not p.is_distasteful(), "a plain fish is no warning to anyone")
 	p.current_character_id = was_form3
 	p.avoided_by.clear()

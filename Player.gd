@@ -266,6 +266,8 @@ func _physics_process(delta: float):
     else:
         cover_hidden = 0.0
         ambush_ready = max(0.0, ambush_ready - delta)
+    if slime_cd > 0.0:
+        slime_cd -= delta
     if invincibility_time > 0:
         invincibility_time -= delta
         $Sprite2D.visible = sin(invincibility_time * 32.0) > 0.0
@@ -682,6 +684,20 @@ func is_distasteful() -> bool:
         var line: Array = preload("res://data/Reproduction.gd").ancestry(current_character_id)
         _distasteful = DISTASTEFUL.any(func(c): return line.has(c))
     return _distasteful
+# Hagfish slime (Enemy.slime_attacker): a hunter that bites you gets a
+# mouthful of slime that clogs its gills, and reels off gagging
+const SLIMERS = ["hagfish"]
+const SLIME_COOLDOWN := 6.0
+var slime_cd: float = 0.0
+var _slimer_form := "?"
+var _slimer := false
+
+func is_slimer() -> bool:
+    if _slimer_form != current_character_id:
+        _slimer_form = current_character_id
+        var line: Array = preload("res://data/Reproduction.gd").ancestry(current_character_id)
+        _slimer = SLIMERS.any(func(c): return line.has(c))
+    return _slimer
 var shoal_time: float = 0.0 # among a shoal of your own kind (Enemy.KIN)
 var cover_hidden: float = 0.0 # seconds in cover so far
 var ambush_ready: float = 0.0 # a strike from hiding is ready (ambush lineages)

@@ -106,6 +106,23 @@ const INKERS = ["Syllipsimopodi"]
 # bitten, it leaves the tail wriggling behind and sprints off.
 const AUTOTOMY = ["Captorhinus"]
 var tail_dropped: bool = false
+# Some seconds after a meal a hunter leaves a coprolite (rooms/Coprolite.gd)
+var last_meal: String = ""
+var dung_timer: float = 0.0
+# Fish with a spiral valve in the gut (sharks, ratfish, lobe-fins, early
+# ray-fins) leave screw-shaped droppings
+const SPIRAL_GUTS = ["early_shark", "shark_line", "chimaera", "lobe_finned_shorewalker", "ray_finned_fish"]
+
+func drop_coprolite():
+	if get_parent() == null or last_meal == "":
+		return
+	var c = preload("res://rooms/Coprolite.gd").new()
+	c.maker = fauna_name
+	c.meal = last_meal
+	c.spiral = body_art != null and body_art.form_id in SPIRAL_GUTS
+	c.position = position - Vector2.RIGHT.rotated($Sprite2D.rotation - PI / 2) * ($CollisionShape2D.shape.radius + 8.0)
+	c.rotation = randf() * TAU
+	get_parent().add_child(c)
 const INK_COOLDOWN := 5.0
 var ink_cooldown: float = 0.0
 var ink_hide: float = 0.0
@@ -712,6 +729,10 @@ func _physics_tick(delta: float):
 		ink_cooldown -= delta
 	if ink_hide > 0:
 		ink_hide -= delta
+	if dung_timer > 0.0:
+		dung_timer -= delta
+		if dung_timer <= 0.0 and not dead:
+			drop_coprolite()
 	if guard_time > 0.0:
 		guard_time -= delta
 		if guard_time <= 0.0:
@@ -1823,6 +1844,7 @@ func check_contact_damage():
 	if player.touched_by(self):
 		player.take_damage(damage, killer_name())
 		taste_player()
+		slime_attacker()
 
 # Warning colours (aposematism): bite a millipede, a nudibranch or a sea
 # hare and you get a mouthful of poison. The animal spits it out, reels,
@@ -1856,6 +1878,28 @@ func taste_player():
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(e) and e != self and e.get("fauna_name") == fauna_name and e.get("mood") == "hostile" and e.health >= e.max_health and e.has_method("lose_track"):
 			e.lose_track()
+
+# Hagfish slime: seconds after a bite the hunter's mouth and gills are
+# clogged with slime, and it reels off gagging. Anything else close by gets
+# a faceful too. Not remembered like a warning taste: it may try again.
+func slime_attacker():
+	if dead or is_boss() or not player.has_method("is_slimer") or not player.is_slimer() or player.slime_cd > 0.0:
+		return
+	player.slime_cd = player.SLIME_COOLDOWN
+	player.popup_text(global_position, "SLIMED", Color(0.8, 0.95, 0.85))
+	var at = player.global_position
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or e.get("dead") or (e.has_method("is_boss") and e.is_boss()) or e.get_parent() != get_parent():
+			continue
+		if e != self and e.global_position.distance_to(at) > 130.0:
+			continue
+		e.apply_stun(2.0)
+		e.knockback_velocity = (e.global_position - at).normalized() * 420.0
+		e.show_mood("~", Color(0.8, 0.95, 0.85))
+	if get_parent():
+		for k in 7:
+			HitFX.pop(get_parent(), at + Vector2.from_angle(TAU * k / 7.0) * randf_range(20.0, 60.0), Color(0.85, 0.92, 0.88, 0.85), 10.0, 54.0, 0.6)
+	note_behaviour("slime")
 
 func avoids_player() -> bool:
 	return player != null and is_instance_valid(player) and player.get("avoided_by") != null and player.avoided_by.has(fauna_name)
@@ -2731,6 +2775,8 @@ func eat(prey: Node2D, feed_for: float):
 	face_sprite(prey.global_position - global_position, 1.0, 1.0, idle_face_offset())
 	drawn_strike()
 	eaten_worth += prey.kill_worth() * 0.5
+	last_meal = prey.fauna_name
+	dung_timer = randf_range(5.0, 9.0)
 	prey.eaten_by(self)
 	feed_timer = feed_for
 	meals += 1

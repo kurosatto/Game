@@ -48,6 +48,7 @@ func begin(first: bool):
 		"baitball": _baitball()
 		"dunes": _dunes(first)
 		"mudflow": _mudflow(first)
+		"mat": _mat()
 	if first and kind != "ambush":
 		introduce()
 
@@ -403,6 +404,11 @@ func _cupreef():
 func _dunes(first: bool):
 	fight(first)
 	add_feature("Dunes.gd", {"room": room, "state": state})
+
+# ---- Microbial mat: graze the bacteria before the Dickinsonia do ----
+func _mat():
+	peaceful()
+	add_feature("MicrobialMat.gd", {"room": room, "state": state})
 
 # ---- Mudflow: mud slides off the reef wall and buries what it reaches ----
 func _mudflow(first: bool):

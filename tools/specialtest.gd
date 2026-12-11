@@ -110,7 +110,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -548,6 +548,33 @@ func t_mudflow():
 	await frames(10)
 	check(g3.hurt_player and p.health < hp, "the flow hurts you if it catches you")
 	check((p.global_position.x - room().global_position.x - g3.front) * g3.side > 0.0, "and sweeps you ahead of it")
+
+func t_mat():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("mat", 1)
+	check(not main.in_combat(), "the microbial mat has open doors")
+	var g = feature("MicrobialMat.gd")
+	check(g != null and g.patches.size() >= 5, "mat patches cover the floor (%d)" % (g.patches.size() if g else 0))
+	check(g.grazers.size() == g.GRAZERS, "Dickinsonia graze there")
+	main.behaviour_quiet_until = 0
+	var q = g.patches[g.patches.size() - 1]
+	var els0 = total(p.elements)
+	await frames(150, room().global_position + q.pos)
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(q.left < 0.9, "resting on a patch grazes it (%.2f left)" % q.left)
+	check(orbs > 0 or total(p.elements) > els0, "grazing gives elements")
+	check(main.behaviours_seen.has("mat_grazing"), "grazing goes in the journal")
+	await snap("mat", true)
+	# The Dickinsonia graze too and leave Epibaion scars
+	await frames(60 * 9, Vector2(250, 250))
+	check(g.scars.size() >= 1, "Dickinsonia leave oval feeding scars (%d)" % g.scars.size())
+	var others = g.patches.filter(func(x): return x != q and x.left < 0.99)
+	check(others.size() >= 1, "and empty other patches")
+	await snap("mat_later", true)
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(250, 250))
+	var g2 = feature("MicrobialMat.gd")
+	check(g2 != null and g2.scars.size() >= 1 and g2.patches.any(func(x): return x.left < 0.9), "a revisit keeps the grazed mat and the scars")
 
 func t_baitball():
 	for f in [3, 5]:
