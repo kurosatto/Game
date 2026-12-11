@@ -61,6 +61,7 @@ func begin(first: bool):
 		"hyoliths": _hyoliths()
 		"tully": _tully()
 		"hallucigenia": _hallucigenia()
+		"conodont": _conodont()
 	if first and kind != "ambush":
 		introduce()
 
@@ -431,6 +432,11 @@ func _anoxia(first: bool):
 func _tully():
 	peaceful()
 	add_feature("TullyMonster.gd", {"room": room, "state": state})
+
+# ---- Conodont teeth: gather them and meet the animal behind them ----
+func _conodont():
+	peaceful()
+	add_feature("ConodontTeeth.gd", {"room": room, "state": state})
 
 # ---- Hallucigenia: sketch it, and see it the right way up ----
 func _hallucigenia():

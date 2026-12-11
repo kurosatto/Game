@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -724,6 +724,29 @@ func t_hallucigenia():
 	check(main.hud.journal.any(func(j): return j[0] == "HALLUCIGENIA"), "it goes in the journal")
 	await frames(20, room().global_position + g.pos + Vector2(-120, 80))
 	await snap("hallucigenia_right", true)
+
+func t_conodont():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("conodont", 3)
+	check(not main.in_combat(), "the conodont room has open doors")
+	var g = feature("ConodontTeeth.gd")
+	check(g != null and g.state.teeth.size() == g.TEETH, "teeth on the floor")
+	if g == null:
+		return
+	var els0 = total(p.elements)
+	for i in g.NEED:
+		var t = g.state.teeth[i]
+		await frames(4, room().global_position + t.pos)
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(int(g.state.found) >= g.NEED and (orbs > 0 or total(p.elements) > els0), "you gather them for phosphorus (%d)" % int(g.state.found))
+	check(g.swim >= 0.0, "their owner swims in")
+	check(main.hud.journal.any(func(j): return j[0] == "THE ANIMAL BEHIND THE TEETH"), "it goes in the journal")
+	await frames(150, p.global_position)
+	await snap("conodont", true)
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(300, 540))
+	var g2 = feature("ConodontTeeth.gd")
+	check(g2 != null and g2.state.seen and g2.swim < 0.0, "a revisit: teeth gathered, the animal gone")
 
 func t_anoxia():
 	preload("res://data/Worlds.gd").sea = true
