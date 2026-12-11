@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -491,6 +491,36 @@ func t_dunes():
 	dn.next_gust = 99.0
 	await frames(3, Vector2(300, 540))
 	await snap("dunes")
+
+func t_ash():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("ash", 1)
+	check(not main.in_combat(), "the ash room has open doors")
+	var g = feature("AshBed.gd")
+	check(g != null and g.fronds.size() == g.FRONDS, "a forest of fronds")
+	var f0 = g.fronds[0]
+	g.next_fall = 0.0
+	await frames(2, Vector2(300, 900))
+	g.falling.pos = f0.pos
+	check(not g.falling.is_empty(), "a dashed ring shows where ash will settle")
+	await snap("ash_tell", true)
+	p.global_position = g.global_position + f0.pos + Vector2(40, 0)
+	for i in int(g.TELL * 60) + 10:
+		p.global_position = g.global_position + f0.pos + Vector2(40, 0)
+		p.velocity = Vector2.ZERO
+		await physics_frame
+	check(f0.buried, "the frond under it is buried")
+	check(p.slow_timer > 0.0, "caught under the ash, you are slowed")
+	var els0 = total(p.elements)
+	await frames(90, g.global_position + f0.pos)
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(f0.dug, "resting on the imprint studies it")
+	check(orbs > 0 or total(p.elements) > els0, "studying gives P")
+	await snap("ash", true)
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(300, 900))
+	var g2 = feature("AshBed.gd")
+	check(g2 != null and g2.fronds[0].buried and g2.fronds[0].dug and g2.ash.size() >= 1, "a revisit keeps the ash and the imprints")
 
 func t_dawn():
 	preload("res://data/Worlds.gd").sea = false
