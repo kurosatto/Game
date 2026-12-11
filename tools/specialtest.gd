@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "aegirocassis", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -725,6 +725,58 @@ func t_hallucigenia():
 	check(main.hud.journal.any(func(j): return j[0] == "HALLUCIGENIA"), "it goes in the journal")
 	await frames(20, room().global_position + g.pos + Vector2(-120, 80))
 	await snap("hallucigenia_right", true)
+
+func t_aegirocassis():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("aegirocassis", 3)
+	check(not main.in_combat(), "the gentle giant room has open doors")
+	var g = feature("FilterGiant.gd")
+	check(g != null and g.plankton.size() == g.PLANKTON, "plankton drifts in the water")
+	if g == null:
+		return
+	var x0 = g.pos.x
+	await frames(60, Vector2(300, 900))
+	check(absf(g.pos.x - x0) > 30.0, "the giant cruises along")
+	# Put plankton in front of its combs: it rakes it in
+	for i in 5:
+		g.plankton[i].pos = g.mouth() + g.dir * 90.0 + Vector2(0, (i - 2) * 12.0)
+		g.plankton[i].fade = 1.0
+	var by0 = g.eaten_by_giant
+	await frames(90, Vector2(300, 900))
+	check(g.eaten_by_giant > by0, "its combs sweep up plankton (%d)" % (g.eaten_by_giant - by0))
+	# Eat some yourself
+	var els0 = total(p.elements)
+	for i in g.PER_ORB + 2:
+		var q = g.plankton[20 + i]
+		q.fade = 1.0
+		await frames(2, room().global_position + q.pos)
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(int(g.state.eaten) >= g.PER_ORB, "you eat plankton (%d)" % int(g.state.eaten))
+	check(orbs > 0 or total(p.elements) > els0, "plankton gives P")
+	# Swim into its flank: pushed aside, not hurt
+	var h0 = p.health
+	var side = g.pos - g.dir * 150.0
+	p.global_position = room().global_position + side
+	for i in 30:
+		p.velocity = Vector2.ZERO
+		await physics_frame
+	var lp = p.global_position - room().global_position
+	var seg = Geometry2D.get_closest_point_to_segment(lp, g.pos, g.pos - g.dir * g.LENGTH * 0.85)
+	check(lp.distance_to(seg) > g.BODY_R * 0.7 and p.health == h0, "its flaps push you aside, unhurt")
+	main.behaviour_quiet_until = 0
+	for i in int(g.WATCH_TIME * 60) + 30:
+		if g.state.watched:
+			break
+		p.global_position = room().global_position + g.pos - g.dir * 130.0 + g.dir.orthogonal() * 140.0
+		await physics_frame
+	check(g.state.watched, "swim beside it to watch it feed")
+	check(main.hud.journal.any(func(j): return j[0] == "AEGIROCASSIS"), "it goes in the journal")
+	await frames(20, p.global_position)
+	await snap("aegirocassis", true)
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(300, 900))
+	var g2 = feature("FilterGiant.gd")
+	check(g2 != null and g2.state.watched, "a revisit remembers you watched it")
 
 func t_spawning():
 	preload("res://data/Worlds.gd").sea = false
