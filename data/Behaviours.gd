@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "obrution", "autotomy"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "obrution", "autotomy", "coprolite", "mat_grazing", "slime"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -18,6 +18,7 @@ const FORM_PERKS = {
 	"carrion_feeder": ["hagfish", "horseshoe_crab", "malacostracan", "sea_star"],
 	"pry": ["sea_star_line", "sea_star", "predatory_sea_snail", "moon_snail"],
 	"hawking": ["dragonfly_line"],
+	"slime": ["hagfish"],
 }
 
 static func perks_for(form_id: String) -> Array:
@@ -107,6 +108,15 @@ const ALL = {
 	"autotomy": {"pic": "lineages/sauropsid", "title": "DROPPING THE TAIL",
 		"fact": "Many lizards can shed their tail when caught: it snaps off along weak planes in the bones and keeps thrashing while its owner runs. The oldest animal known to do it is Captorhinus, a small Early Permian reptile with the same fracture planes in its tail bones, 289 million years ago.",
 		"short": "It leaves its tail wriggling and runs"},
+	"coprolite": {"pic": "lineages/early_shark", "title": "FOSSIL DUNG",
+		"fact": "Coprolites, fossil droppings, show who ate whom: Permian ones from Texas are packed with fish scales and amphibian bones, and shark droppings come out twisted like a screw from the spiral valve in their gut. They are rich in phosphate; in the 1800s English farmers dug them up by the ton as fertiliser.",
+		"short": "Hunters leave droppings: see what they ate"},
+	"mat_grazing": {"pic": "fauna/dickinsonia", "title": "GRAZING THE MAT",
+		"fact": "The first animals fed on the bacterial mats that covered the Ediacaran sea floor. Dickinsonia had no mouth: it lay on the mat and digested it through its underside, leaving an oval scar each time it moved on.",
+		"short": "Rest on the mat to graze it"},
+	"slime": {"pic": "lineages/atlantic_hagfish", "title": "SLIME",
+		"fact": "Grabbed, a hagfish floods the water with slime: a teaspoon of mucus and threads swells into a litre in a fraction of a second and clogs the attacker's gills, so even sharks spit it out. Tethymyxine, a fossil hagfish 100 million years old, already had the row of slime glands.",
+		"short": "Bite a hagfish and choke on slime"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},
