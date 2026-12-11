@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -88,6 +88,9 @@ const ALL = {
 	"dark_senses": {"pic": "lineages/lissamphibian", "title": "HUNTING IN THE DARK",
 		"fact": "In the dark, eyes fail but other senses don't. Cacops had a huge eardrum notch and probably hunted by sound at night; scorpions feel footsteps through the ground, sharks smell blood and feel the faint electricity of a heartbeat. In a dark room, animals that hunt by sight see you only close up; these find you anyway.",
 		"short": "In the dark, hunters by sound, touch and smell still find you"},
+	"righting": {"pic": "lineages/horseshoe_crab", "title": "TURNED TURTLE",
+		"fact": "A horseshoe crab flipped on its back by a wave lies helpless, legs paddling, until it digs its long tail spine into the sand and levers itself over. Many die stranded on beaches every spring. Lunataspis, the oldest horseshoe crab, 445 million years old, already had the same shield and spine.",
+		"short": "Hit a horseshoe crab from the side to flip it"},
 	"territory": {"pic": "fauna/meganeura", "title": "HOLDING TERRITORY",
 		"fact": "Male dragonflies patrol a stretch of pond and drive off rivals in fast, spiralling clashes, wings clattering. Griffinflies like Meganeura, with wings 70 cm across, were the dragonflies' cousins and the biggest flying insects ever.",
 		"short": "Rival griffinflies spiral round each other and part"},

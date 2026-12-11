@@ -110,6 +110,15 @@ var rake_t: float = 0.0
 const SHELL_CRUSHERS = ["Janassa"]
 const CRUNCH_EVERY := 2.4
 var crunch_t: float = 0.0
+# Righting: a horseshoe crab turned on its back is helpless until it levers
+# itself over with its tail spine, as Limulus still does on the beach. A blow
+# from the side or behind can flip Lunataspis; upside down it takes more.
+const FLIPPERS = ["Lunataspis"]
+const FLIP_TIME := 1.9
+const FLIP_CHANCE := 0.4
+const FLIP_MULT := 1.5
+var flipped: float = 0.0
+var flip_cd: float = 0.0
 # Territory: dragonflies hold a stretch of air and drive rivals off. Two
 # calm griffinflies that meet spiral round each other, clashing, then part.
 const TERRITORIAL = ["Meganeura"]
@@ -834,6 +843,18 @@ func _physics_tick(delta: float):
 		clash_cd -= delta
 	if clash > 0.0:
 		process_clash(delta)
+		return
+	if flip_cd > 0.0:
+		flip_cd -= delta
+	if flipped > 0.0:
+		flipped -= delta
+		velocity = Vector2.ZERO
+		# Legs paddling, the tail spine levering; the pale underside up
+		$Sprite2D.rotation += sin(anim_timer * 14.0) * 0.8 * delta
+		$Sprite2D.modulate = base_tint * Color(1.25, 1.2, 1.1)
+		if flipped <= 0.0:
+			$Sprite2D.scale.y = absf($Sprite2D.scale.y)
+			flip_cd = 5.0
 		return
 	if fauna_name in DEATH_FEIGNERS and dead_play_cd <= 0.0 and not dead and health > 0 \
 			and player.global_position.distance_to(global_position) < FEIGN_NEAR:
@@ -2330,9 +2351,14 @@ func take_damage(amount: float):
 	# Chemical sense: blood in the water, wounded prey is easier to finish
 	if health < max_health and player and is_instance_valid(player) and player.has_method("taste_bonus"):
 		amount *= 1.0 + player.taste_bonus()
-	if armour_blocks():
+	var blocked := armour_blocks()
+	if blocked:
 		amount *= 0.25
 		SoundManager.play_sfx("hit_glance", randf_range(0.8, 0.95))
+	if flipped > 0.0:
+		amount *= FLIP_MULT
+	elif fauna_name in FLIPPERS and not blocked and flip_cd <= 0.0 and health - amount > 0.0 and randf() < FLIP_CHANCE:
+		flip_over()
 	if enemy_type == "swarm":
 		scatter_swarm()
 	# Struck from a hiding place by an ambush hunter (octopus, scorpion,
@@ -2450,6 +2476,15 @@ func crunch_shells(delta: float):
 		orb.position = at
 		get_parent().add_child(orb)
 	note_behaviour("durophagy")
+
+func flip_over():
+	flipped = FLIP_TIME
+	charge_state = ""
+	lunge_state = ""
+	$Sprite2D.scale.y = -absf($Sprite2D.scale.y)
+	if player and is_instance_valid(player):
+		player.popup_text(global_position, "FLIPPED", Color(1.0, 0.8, 0.4))
+	note_behaviour("righting")
 
 func seek_rival():
 	clash_cd = randf_range(1.0, 2.0)

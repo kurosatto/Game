@@ -53,5 +53,26 @@ func _initialize():
 	for i in 10: await physics_frame
 	check(absf(o.global_position.x - x1) < 60.0 or o.charge_state != "", "not again straight away")
 	check("Euchambersia" in o.VENOM_BITERS, "Euchambersia's bite is venomous")
+	# A horseshoe crab hit from behind can be flipped
+	room.spawn_enemy(Vector2(1200, 700), "armoured@Lunataspis", 3)
+	var hc = room.active_enemies.back()
+	await physics_frame
+	var got := false
+	for k in 30:
+		hc.health = hc.max_health
+		hc.flip_cd = 0.0
+		hc.flipped = 0.0
+		p.global_position = hc.global_position + Vector2(-150, 0)
+		hc.facing = Vector2.RIGHT # shield faces away from you
+		hc.take_damage(0.2)
+		if hc.flipped > 0.0:
+			got = true
+			break
+	check(got, "a horseshoe crab hit from behind flips over")
+	var h0 = hc.health
+	hc.take_damage(1.0)
+	check(h0 - hc.health > 1.2, "upside down it takes more (%.2f)" % (h0 - hc.health))
+	for i in 130: await physics_frame
+	check(hc.flipped <= 0.0 and hc.get_node("Sprite2D").scale.y > 0.0, "it rights itself")
 	print("JET done, %d failures" % failures)
 	quit(1 if failures > 0 else 0)
