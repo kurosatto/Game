@@ -86,6 +86,8 @@ func _initialize():
 	while not focus_text().contains("CODEX") and guard < 8:
 		if focus_text().contains("CHALLENGES"):
 			await button(JOY_BUTTON_DPAD_RIGHT)
+		elif focus_text().contains("MORE"): # CODEX sits left of MORE
+			await button(JOY_BUTTON_DPAD_LEFT)
 		else:
 			await button(JOY_BUTTON_DPAD_DOWN)
 		print("  at ", focus_text())
