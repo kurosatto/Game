@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -522,6 +522,39 @@ func t_trapdoors():
 	check(b1.sprung and is_instance_valid(sp2) and sp2.stun_timer > 0.5, "creeping up flushes it out dazed")
 	await frames(20, Vector2(300, 540))
 	await snap("trapdoors_open", true)
+
+func t_fall():
+	preload("res://data/Worlds.gd").sea = true
+	var d = await setup("fall", int(OS.get_environment("FALL_FLOOR")) if OS.get_environment("FALL_FLOOR") != "" else 4)
+	check(not main.in_combat(), "the fallen giant room starts with open doors")
+	var g = feature("SharkFall.gd")
+	check(g != null, "a dead giant lies on the floor")
+	if g == null:
+		return
+	var scav = get_nodes_in_group("enemies").filter(func(e): return e.get_parent() == room() and e.enemy_type == "skittish")
+	check(scav.size() >= 3, "little fish around it (%d)" % scav.size())
+	check(g.is_in_group("carcasses") and g.alive(), "scavengers can feed on it")
+	p.invincibility_time = 99.0
+	var on_it = g.global_position + g.axis * 40.0
+	var els0 = total(p.elements)
+	await frames(int(g.PLAYER_BITE * 60.0 * 2.0) + 20, on_it)
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(int(g.state.fall.scraps) >= 2, "resting on it you feed (%d scraps)" % int(g.state.fall.scraps))
+	check(orbs > 0 or total(p.elements) > els0, "feeding gives elements")
+	await snap("fall", true)
+	await frames(int(g.PLAYER_BITE * 60.0 * 1.5) + 70, on_it)
+	var sharks = room().active_enemies.filter(func(e): return is_instance_valid(e) and e.fauna_name in ["Orthacanthus", "Xenacanthus"])
+	check(sharks.size() >= 1 and main.in_combat(), "the scent brings a shark in (%d)" % sharks.size())
+	check(main.hud.journal.any(func(j): return j[0] == "FALLEN GIANT"), "the fall goes in the journal")
+	await snap("fall_shark", true)
+	p.global_position = Vector2(300, 540) # off the carcass, or the scent brings the next one
+	await kill_all()
+	await frames(30, Vector2(300, 540))
+	check(not main.in_combat(), "with the shark dead the doors open again")
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(300, 540))
+	var g2 = feature("SharkFall.gd")
+	check(g2 != null and int(g2.state.fall.scraps) >= 3 and g2.left < g2.BITES, "a revisit keeps what was eaten")
 
 func t_anoxia():
 	preload("res://data/Worlds.gd").sea = true

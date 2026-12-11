@@ -56,6 +56,7 @@ func begin(first: bool):
 		"ash": _ash()
 		"anoxia": _anoxia(first)
 		"trapdoors": _trapdoors(first)
+		"fall": _fall()
 	if first and kind != "ambush":
 		introduce()
 
@@ -421,6 +422,24 @@ func _trapdoors(first: bool):
 func _anoxia(first: bool):
 	fight(first)
 	add_feature("DeadWater.gd", {"room": room, "state": state})
+
+# ---- Fallen giant: a dead eugeneodont, scavengers, and sharks on the scent ----
+const FALL_SCAVENGERS := 3
+
+func _fall():
+	peaceful() # until the scent brings a shark in (SharkFall._call_shark)
+	var first_time = not state.has("fall")
+	var node = add_feature("SharkFall.gd", {"room": room, "state": state})
+	if not first_time:
+		return
+	# Little fish already picking at it
+	var info = preload("res://data/Fauna.gd").FLOORS[preload("res://data/Worlds.gd").era(floor_num)].get("skittish", {})
+	if info.is_empty():
+		return
+	for i in FALL_SCAVENGERS:
+		var at = room.free_spot(node.position + Vector2.from_angle(TAU * i / FALL_SCAVENGERS + 0.5) * randf_range(200.0, 320.0), 30.0)
+		room.spawn_enemy(at, "skittish@" + info.name, floor_num)
+		room.active_enemies.erase(room.active_enemies.back()) # prey, not a fight
 
 # ---- Volcanic ash: frond forest smothered, imprints to study ----
 func _ash():

@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -68,10 +68,12 @@ const ERAS = {
 	"anoxia": [7],
 	# Segmented trapdoor spiders like Arthrolycosa on the coal-swamp floor
 	"trapdoors": [4],
+	# A dead giant on the sea floor: Edestus, Helicoprion; hagfish already scavenged
+	"fall": [6, 7],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
-const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash"]
+const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash", "fall"]
 
 const Worlds = preload("res://data/Worlds.gd")
 
@@ -125,6 +127,7 @@ static func title(kind: String, f: int) -> String:
 		"ash": return "VOLCANIC ASH"
 		"anoxia": return "DEAD WATER"
 		"trapdoors": return "TRAPDOOR SPIDERS"
+		"fall": return "FALLEN GIANT"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -177,6 +180,9 @@ static func fact(kind: String, f: int) -> String:
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
 		"trapdoors":
 			return "Arthrolycosa belonged to the Mesothelae, spiders with a segmented belly, and one family of them still lives in Southeast Asia: Liphistius. It waits in a burrow under a hinged silk lid, with lines of silk fanned out over the ground around it. A footfall on a line, and it rushes out and drags the prey under. Spiders hunted this way long before any spun a web to catch flying insects."
+		"fall":
+			var who = "Helicoprion, with its spiral whorl of teeth" if Worlds.era(f) == 7 else "Edestus, with its shear-like rows of teeth"
+			return "A dead %s has sunk to the sea floor. A big body feeds a crowd for weeks: small fish and crustaceans first, then sharks drawn by the smell. Hagfish were already scavenging 300 million years ago." % who
 		"anoxia":
 			return "In the Permian Zechstein Sea, bottom water now and then lost its oxygen and filled with hydrogen sulphide. Fish that swam into it died where they were, and with no scavengers to touch them they lie whole in the Kupferschiefer shale of Germany, whole shoals of Palaeoniscum together, every scale in place."
 		"ash":
@@ -232,6 +238,7 @@ static func how(kind: String, f: int) -> String:
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
 		"trapdoors": return "Tread softly near silk lines: creep up or shoot a lid to flush its spider out dazed."
+		"fall": return "Rest on the carcass to feed. But the scent carries, and every few bites a big shark follows it in."
 		"anoxia": return "Dead water creeps in. Lure animals into it to suffocate, and stay out unless you breathe air."
 		"ash": return "Ash settles inside the dashed rings: step out or be slowed. Rest on a buried frond to study its imprint."
 		"dawn": return "Everything is slow with cold until the sun warms it, and warms far faster in the sunlit patches. Strike while they are cold."
