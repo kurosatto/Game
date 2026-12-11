@@ -986,12 +986,14 @@ func process_mood(delta: float):
 		if alert_timer <= 0:
 			become_hostile()
 		return
-	var reach = aggro_radius * player_notice() * hunt_focus() * dark_sight()
+	var reach = aggro_radius * player_notice() * hunt_focus() * dark_sight() * wind_sense()
 	if process_display(delta, to_p, reach):
 		return
 	if d < reach:
 		if in_dark_room() and fauna_name in DARK_SENSERS and temper != "timid":
 			note_behaviour("dark_senses")
+		if fauna_name in WIND_SENSERS and player.velocity.length() > 150.0:
+			note_behaviour("wind_sense")
 		if temper == "timid":
 			# Backs off rather than fights, until it is hurt or cornered
 			velocity = -to_p.normalized().rotated(sin(anim_timer * 4.0 + weave_phase) * 0.5) * speed * 0.75
@@ -1012,6 +1014,16 @@ func process_mood(delta: float):
 	for i in get_slide_collision_count():
 		if get_slide_collision(i).get_collider() == player:
 			notice()
+
+# Cockroaches feel the air move on the two cerci at the tail end: a rush of
+# air sets them running before they see anything, a slow creep barely
+# stirs it. Archimylacris, a Carboniferous roachoid, had them too.
+const WIND_SENSERS = ["Archimylacris"]
+
+func wind_sense() -> float:
+	if fauna_name not in WIND_SENSERS or player == null or not is_instance_valid(player):
+		return 1.0
+	return lerp(0.35, 1.25, clamp(player.velocity.length() / 260.0, 0.0, 1.0))
 
 # Threat display: a scorpion rears up with its claws open and tail over its
 # back, a mantis shrimp spreads its folded strikers wide (the "meral
