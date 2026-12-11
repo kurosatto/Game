@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -491,6 +491,39 @@ func t_dunes():
 	dn.next_gust = 99.0
 	await frames(3, Vector2(300, 540))
 	await snap("dunes")
+
+func t_anoxia():
+	preload("res://data/Worlds.gd").sea = true
+	var d = await setup("anoxia", 5)
+	check(main.in_combat(), "the dead water room is a fight")
+	var g = feature("DeadWater.gd")
+	check(g != null, "dead water is there")
+	g.front = 1.0
+	var foes = room().active_enemies.filter(func(e): return is_instance_valid(e) and e.get("chill") != null and not e.is_boss())
+	check(foes.size() > 0, "animals to lure (%d)" % foes.size())
+	if foes.size() == 0:
+		return
+	var e0 = foes[0]
+	e0.stun_timer = 99.0
+	var inside = Vector2(g.area.position.x + 60.0 if g.side < 0.0 else g.area.end.x - 60.0, 540.0)
+	var outside = Vector2(g.area.end.x - 80.0 if g.side < 0.0 else g.area.position.x + 80.0, 540.0)
+	var h0 = e0.health
+	for i in 60:
+		if is_instance_valid(e0): e0.global_position = g.global_position + inside
+		p.global_position = g.global_position + outside
+		await physics_frame
+	check(not is_instance_valid(e0) or e0.dead or e0.health < h0, "an animal in dead water suffocates")
+	check(not is_instance_valid(e0) or e0.dead or e0.chill < 1.0, "and slows")
+	await snap("anoxia", true)
+	if not g.air_breather:
+		p.invincibility_time = 0.0
+		var ph = p.health
+		for i in 200:
+			p.global_position = g.global_position + inside
+			p.invincibility_time = min(p.invincibility_time, 0.0)
+			await physics_frame
+		check(p.health < ph, "you suffocate in it too")
+		p.health = p.max_health
 
 func t_ash():
 	preload("res://data/Worlds.gd").sea = false
