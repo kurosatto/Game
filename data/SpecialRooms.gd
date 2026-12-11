@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -56,10 +56,14 @@ const ERAS = {
 	"mat": [1],
 	# Joggins, Nova Scotia: hollow scale-tree stumps holding the first reptiles
 	"stumps": [4],
+	# The Phosphoria Sea: Permian upwelling that laid down a phosphate giant
+	"upwelling": [7],
+	# Shallow shark nurseries: Bandringa at Mazon Creek, Palaeoxyris egg cases
+	"nursery": [6],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
-const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps"]
+const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery"]
 
 const Worlds = preload("res://data/Worlds.gd")
 
@@ -107,6 +111,8 @@ static func title(kind: String, f: int) -> String:
 		"mudflow": return "MUDFLOW"
 		"mat": return "MICROBIAL MAT"
 		"stumps": return "HOLLOW STUMPS"
+		"upwelling": return "UPWELLING"
+		"nursery": return "SHARK NURSERY"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -157,6 +163,10 @@ static func fact(kind: String, f: int) -> String:
 			return "Early Permian deserts held sand seas as big as the Sahara, and their dunes are now the Coconino and Cornberg sandstones. The steep slip faces are covered in trackways: Chelichnus, left by synapsids plodding up and down the sand, and the tiny tracks of spiders and scorpions, Octopodichnus and Paleohelcura."
 		"baitball":
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
+		"nursery":
+			return "Carboniferous sharks laid their eggs in shallow, sheltered water, away from the big hunters offshore. At Mazon Creek in Illinois, the young of Bandringa, a long-snouted shark, are found with spiral Palaeoxyris egg cases in what was a coastal nursery, while the adults lived out at sea. Sharks still use nurseries like this today."
+		"upwelling":
+			return "Along the Permian Phosphoria Sea, cold deep water rich in phosphate welled up to the surface. The plankton bloomed and shoals of fish crowded in to feed, and the phosphate settled on the sea floor as the biggest phosphorite deposit in the United States, still mined for fertiliser."
 		"stumps":
 			return "At Joggins in Nova Scotia, floods buried scale-tree stumps upright; they rotted hollow and filled with mud. Inside them are the bones of Hylonomus, the oldest known reptile, and the amphibian Dendrerpeton, the shells of Dendropupa, one of the first land snails, and millipedes. Small animals sheltered in the stumps, or fell in and were trapped."
 		"mat":
@@ -201,6 +211,8 @@ static func how(kind: String, f: int) -> String:
 		"fire": return "A fire front sweeps the room. Stay ahead of it or dash through."
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
+		"nursery": return "Young sharks dart about the shallows: quick, but weak. Rest by the egg cases to open them."
+		"upwelling": return "Stand in a plume of rising water to gather phosphorus. The shoal follows the richest one."
 		"stumps": return "Stand by a stump to look inside. Catch whatever bolts out, and dig out shells and bones for elements."
 		"mat": return "Rest on a mat patch to graze it. The Dickinsonia are grazing the same patches: get to the good ones first."
 		"mudflow": return "The slope is about to give way. Get beyond the dashed line, and leave the animals behind it to be buried. Stand on a fossil to dig it out."
