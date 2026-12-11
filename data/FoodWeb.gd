@@ -11,7 +11,9 @@
 #   swimmers and crawlers like Marrella and Waptia; Opabinia caught small
 #   prey with its clawed nozzle.
 # - Ordovician: eurypterids such as Megalograptus and the nautiloids hunted
-#   the first armoured fish and small arthropods.
+#   the first armoured fish and small arthropods. Some of the first sea
+#   stars are found humped over snail and clam shells, feeding as sea stars
+#   still do: Petraster creeps up on Maclurites.
 # - Carboniferous: griffinflies caught other insects on the wing; scorpions,
 #   spiders and centipedes hunted roachoids and millipedes on the swamp floor.
 # - Permian: gorgonopsians like Inostrancevia were the top hunters of
@@ -29,6 +31,7 @@ const EATS = {
 	# Ordovician
 	"Megalograptus": ["Sacabambaspis", "Arandaspis", "Lunataspis"],
 	"Orthoceras": ["Sacabambaspis", "Arandaspis"],
+	"Petraster": ["Maclurites"],
 	# Carboniferous
 	"Meganeura": ["Archimylacris"],
 	"Pulmonoscorpius": ["Archimylacris", "Euphoberia", "Hylonomus"],
