@@ -22,6 +22,12 @@ const DART := 420.0
 const SIZE := 1.35
 const TULLY_FACT = "Tullimonstrum, the Tully monster, is the state fossil of Illinois: thousands come from the Mazon Creek ironstone nodules. A soft swimmer about 30 cm long, with eyes on the ends of a stiff bar across its body and a long thin proboscis ending in a toothed claw. Nobody agrees what it was. It has been called a worm, a mollusc, an arthropod and a vertebrate kin to lampreys, and the argument still goes on."
 
+# Hallucigenia (Cambrian) uses the same room: a slow lobopod walker that the
+# first describers drew upside down and back to front. It is drawn their
+# way until your sketch is done, then turns the right way up.
+const HALLU_FACT = "Hallucigenia was named in 1977 for its dreamlike look, and drawn walking on its stiff spines with a row of tentacles waving on its back, a blob for a head. In 1991 a second row of legs turned up: it had been upside down. Then in 2015 eyes and a mouth were found at the end thought to be its tail: the blob was gut contents. It was a lobopodian, a cousin of velvet worms."
+
+var kind: String = "tully"
 var floor_num: int = 6
 var room: Node2D = null
 var state: Dictionary = {}
@@ -44,6 +50,8 @@ func _ready():
 	var area = room.interior_rect(220.0)
 	pos = Vector2(randf_range(area.position.x, area.end.x), randf_range(area.position.y, area.end.y))
 	heading = randf() * TAU
+	if kind == "hallucigenia":
+		heading = 0.0 if randf() < 0.5 else PI
 
 func _physics_process(delta: float):
 	time += delta
@@ -64,15 +72,21 @@ func _physics_process(delta: float):
 		pos += Vector2.from_angle(heading) * DART * (dart / 1.2) * delta
 	else:
 		# Lazy drifting, weaving, turning back from the edges
-		heading += sin(time * 0.7) * 0.6 * delta
+		var walker = kind == "hallucigenia"
+		if not walker:
+			heading += sin(time * 0.7) * 0.6 * delta
 		var ahead = pos + Vector2.from_angle(heading) * 120.0
 		if not area.has_point(ahead):
-			heading = lerp_angle(heading, (area.get_center() - pos).angle(), delta * 1.6)
-		pos += Vector2.from_angle(heading) * DRIFT * delta
+			if walker:
+				heading = PI - heading if absf(ahead.x - area.get_center().x) > area.size.x * 0.5 else heading
+				pos.y = clamp(pos.y, area.position.y, area.end.y)
+			else:
+				heading = lerp_angle(heading, (area.get_center() - pos).angle(), delta * 1.6)
+		pos += Vector2.from_angle(heading) * (DRIFT * 0.45 if walker else DRIFT) * delta
 		if d < SPOOK_NEAR and player.velocity.length() > SPOOK:
 			# Startled: it darts away, and the sketch slips
-			heading = (pos - lp).angle()
-			dart = 1.2
+			heading = (pos - lp).angle() if kind != "hallucigenia" else (0.0 if pos.x > lp.x else PI)
+			dart = 1.2 if kind != "hallucigenia" else 0.6
 			progress = max(0.0, progress - 0.35)
 			SoundManager.play_sfx("dash", 1.6, -10.0)
 	pos = Vector2(clamp(pos.x, area.position.x, area.end.x), clamp(pos.y, area.position.y, area.end.y))
@@ -96,16 +110,23 @@ func _sketched():
 		orb.element = el
 		orb.position = room.to_local(player.global_position) + Vector2.from_angle(randf() * TAU) * 30.0
 		room.add_child(orb)
-	player.popup_text(player.global_position + Vector2(0, -70), "SKETCHED!", Color(0.98, 0.82, 0.5))
+	player.popup_text(player.global_position + Vector2(0, -70), "UPSIDE DOWN!" if kind == "hallucigenia" else "SKETCHED!", Color(0.98, 0.82, 0.5))
 	SoundManager.play_sfx("hit_soft", 1.4, -4.0)
 	var m = get_tree().get_first_node_in_group("main")
 	if m and m.get("hud") and m.hud.has_method("note_journal"):
-		m.hud.note_journal("TULLY MONSTER", TULLY_FACT, "")
+		if kind == "hallucigenia":
+			m.hud.note_journal("HALLUCIGENIA", HALLU_FACT, "")
+		else:
+			m.hud.note_journal("TULLY MONSTER", TULLY_FACT, "")
 	if m and m.has_method("tally"):
 		m.tally("sketch")
 
 func _draw():
 	pen.begin(self)
+	if kind == "hallucigenia":
+		_draw_hallucigenia()
+		_draw_ring()
+		return
 	pen.draw_set_transform(pos * (1.0 - SIZE), 0.0, Vector2(SIZE, SIZE)) # scaled about itself
 	var ax = Vector2.from_angle(heading)
 	var n = ax.orthogonal()
@@ -161,7 +182,10 @@ func _draw():
 			pen.draw_line(q, q - jaw.orthogonal() * side * 3.0, ink, 1.0, true)
 	pen.flush()
 	pen.draw_set_transform(Vector2.ZERO)
-	# The sketch ring, drawn on as you watch
+	_draw_ring()
+
+# The sketch ring, drawn on as you watch
+func _draw_ring():
 	if progress > 0.0:
 		var r = 120.0
 		var end = -PI * 0.5 + TAU * progress
@@ -170,3 +194,56 @@ func _draw():
 		var nib_at = pos + Vector2.from_angle(end) * r
 		pen.draw_circle(nib_at, 4.0, Color(INK, 0.9))
 		pen.flush()
+
+# Side view: a soft tube on paired claw-tipped legs, a row of stiff spines
+# along the back, a small head with eyes. Until the sketch is done it is
+# drawn as first described: turned half round, so it walks on its spines,
+# legs wave on its back and the tail end wears a blob for a head.
+func _draw_hallucigenia():
+	var right_way = leaving > 0.0
+	var facing = 1.0 if cos(heading) >= 0.0 else -1.0
+	var rot = 0.0 if right_way else PI
+	var sc = Vector2(facing * 2.0, 2.0)
+	pen.draw_set_transform_matrix(Transform2D(rot, sc, 0.0, pos))
+	var ink = Color(INK, 0.95)
+	var step = sin(time * 4.0)
+	# Body: a slender tube, thicker in the middle
+	var top := PackedVector2Array()
+	var bot := PackedVector2Array()
+	for k in 13:
+		var t = k / 12.0
+		var x = (t - 0.5) * 90.0
+		var w = 5.0 + 3.0 * sin(t * PI)
+		top.append(Vector2(x, -w + sin(t * 6.0 + time * 2.0) * 0.8))
+		bot.append(Vector2(x, w + sin(t * 6.0 + time * 2.0) * 0.8))
+	var body := PackedVector2Array(top)
+	for k in range(12, -1, -1):
+		body.append(bot[k])
+	pen.draw_colored_polygon(body, Color(0.86, 0.76, 0.6, 0.9))
+	pen.draw_polyline(top, ink, 1.8, true)
+	pen.draw_polyline(bot, ink, 1.8, true)
+	# Seven pairs of stiff spines along the back
+	for k in 7:
+		var x = -30.0 + k * 9.0
+		var base = Vector2(x, -7.0)
+		pen.draw_line(base, base + Vector2(4.0, -22.0), ink, 1.8, true)
+	# Legs below: soft lobopods with little claws, stepping
+	for k in 7:
+		var x = -30.0 + k * 9.0
+		var swing = step * (1.0 if k % 2 == 0 else -1.0) * 3.0
+		var foot = Vector2(x + swing, 24.0)
+		pen.draw_line(Vector2(x, 7.0), foot, ink, 1.6, true)
+		pen.draw_line(foot, foot + Vector2(3.0, 2.0), ink, 1.2, true)
+	# Three pairs of slender tentacles near the neck
+	for k in 3:
+		var x = 22.0 + k * 5.0
+		pen.draw_line(Vector2(x, 6.0), Vector2(x + 6.0 + sin(time * 3.0 + k) * 2.0, 18.0), Color(INK, 0.75), 1.2, true)
+	# Head: small, with a pair of eyes
+	pen.draw_circle(Vector2(48.0, 0.0), 6.0, Color(0.86, 0.76, 0.6, 0.95))
+	pen.draw_arc(Vector2(48.0, 0.0), 6.0, -PI * 0.5, PI * 0.5, 8, ink, 1.6, true)
+	pen.draw_circle(Vector2(50.0, -2.5), 1.6, ink)
+	if not right_way:
+		# The "head" the first describers saw: a dark blob at the tail end
+		pen.draw_circle(Vector2(-48.0, 0.0), 8.0, Color(0.25, 0.17, 0.1, 0.75))
+	pen.flush()
+	pen.draw_set_transform(Vector2.ZERO)
