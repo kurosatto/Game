@@ -403,6 +403,17 @@ func _initialize():
 		tris[0].health = 50.0
 		tris[0].take_damage(1.0)
 		check(tris[1].is_enrolled(), "hit one and its neighbour rolls up too")
+		# Shell crushers bite through a rolled-up trilobite
+		var form0 = p.current_character_id
+		var h1 = tris[1].health
+		tris[1].take_damage(1.0)
+		check(tris[1].health == h1 or p.is_crusher(), "a rolled-up trilobite shrugs off an ordinary blow")
+		p.current_character_id = "chimaera"
+		tris[1].enroll_time = 1.0
+		h1 = tris[1].health
+		tris[1].take_damage(1.0)
+		check(tris[1].health < h1, "a ratfish crunches straight through")
+		p.current_character_id = form0
 	# Young ones: smaller, weaker, worth less
 	var had11 = get_nodes_in_group("enemies")
 	room.spawn_enemy(Vector2(1500, 500), "pacer@Sanctacaris", 2)

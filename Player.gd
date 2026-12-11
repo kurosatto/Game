@@ -686,6 +686,20 @@ func is_distasteful() -> bool:
         var line: Array = preload("res://data/Reproduction.gd").ancestry(current_character_id)
         _distasteful = DISTASTEFUL.any(func(c): return line.has(c))
     return _distasteful
+# Shell crushers: ratfish grind shellfish with tooth plates, horseshoe crabs
+# crack clams between the spiny bases of their legs. Armour and rolled-up
+# trilobites don't stop them (Enemy.take_damage, Enemy.armour_blocks).
+const CRUSHERS = ["chimaera", "horseshoe_crab"]
+var _crusher_form := "?"
+var _crusher := false
+
+func is_crusher() -> bool:
+    if _crusher_form != current_character_id:
+        _crusher_form = current_character_id
+        var line: Array = preload("res://data/Reproduction.gd").ancestry(current_character_id)
+        _crusher = CRUSHERS.any(func(c): return line.has(c))
+    return _crusher
+
 # Hagfish slime (Enemy.slime_attacker): a hunter that bites you gets a
 # mouthful of slime that clogs its gills, and reels off gagging
 const SLIMERS = ["hagfish"]
