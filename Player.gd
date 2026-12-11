@@ -268,6 +268,8 @@ func _physics_process(delta: float):
         ambush_ready = max(0.0, ambush_ready - delta)
     if slime_cd > 0.0:
         slime_cd -= delta
+    if prick_cd > 0.0:
+        prick_cd -= delta
     if invincibility_time > 0:
         invincibility_time -= delta
         $Sprite2D.visible = sin(invincibility_time * 32.0) > 0.0
@@ -1116,6 +1118,21 @@ func spawn_tear(dir: Vector2, alpha: bool = false, boomerang: bool = false):
 # Close-range attack for forms whose real weapon is a mouth, claw or arm.
 # Hits every enemy (and chips any obstacle) in an arc toward dir, and swats
 # enemy shots inside it, so melee forms can fight back against spitters.
+# Bite or grab a spiny animal and you get a mouthful of spines: Wiwaxia's
+# sclerite blades, a sea urchin's spines. Shoot them from afar instead.
+const SPINY = ["Wiwaxia", "Archaeocidaris", "Miocidaris"]
+var prick_cd: float = 0.0
+
+func prick_on_spines(e: Node):
+    if prick_cd > 0.0 or not is_instance_valid(e) or e.get("fauna_name") not in SPINY or invincibility_time > 0.0:
+        return
+    prick_cd = 2.5
+    take_damage(1, "the spines of " + str(e.fauna_name))
+    popup_text(global_position + Vector2(0, -50), "SPINES!", Color(1.0, 0.7, 0.5))
+    var m = get_tree().get_first_node_in_group("main")
+    if m and m.has_method("note_behaviour"):
+        m.note_behaviour("spines")
+
 func melee_attack(dir: Vector2):
     var w = lineages.weapon_stats(current_weapon)
     shoot_cooldown = fire_delay * w.cooldown
@@ -1180,6 +1197,7 @@ func melee_attack(dir: Vector2):
             marks += 1
             HitFX.strike(get_parent(), at - away * er * 0.25, away, current_weapon, body_col, er, mult > 1.0)
         e.take_damage(dmg * mult)
+        prick_on_spines(e)
         if venom:
             apply_venom(e, dmg * 0.25)
         if current_weapon == "tongue" and is_instance_valid(e):

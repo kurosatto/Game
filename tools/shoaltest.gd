@@ -540,6 +540,22 @@ func _initialize():
 	check(p.health < hp18, "then the nozzle shoots out and grabs you")
 	p.global_position = keep5
 	opa.queue_free()
+	# Spines: bite a Wiwaxia and you get hurt
+	var had19 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1300, 700), "armoured", 2)
+	var wiw = get_nodes_in_group("enemies").filter(func(e): return not had19.has(e))[0]
+	room.active_enemies.erase(wiw)
+	check(wiw.fauna_name == "Wiwaxia", "a Wiwaxia (%s)" % wiw.fauna_name)
+	p.invincibility_time = 0.0
+	p.prick_cd = 0.0
+	p.health = max(p.health, 4)
+	var hp19 = p.health
+	p.prick_on_spines(wiw)
+	check(p.health == hp19 - 1 and p.prick_cd > 0.0, "biting a Wiwaxia gets you a mouthful of spines")
+	p.invincibility_time = 0.0
+	p.prick_on_spines(wiw)
+	check(p.health == hp19 - 1, "not again straight away")
+	wiw.queue_free()
 	# Tail autotomy: Captorhinus drops its tail and runs
 	var had13 = get_nodes_in_group("enemies")
 	room.spawn_enemy(Vector2(1500, 300), "fly@Captorhinus", 5)
