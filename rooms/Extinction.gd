@@ -8,7 +8,7 @@ extends Node2D
 
 const SR = preload("res://data/SpecialRooms.gd")
 const HitFX = preload("res://HitFX.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const CACHES := 6
 const CACHE_UNITS := 1.3
 const HURT_EVERY := 2.0

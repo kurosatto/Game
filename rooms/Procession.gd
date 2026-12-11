@@ -9,7 +9,7 @@
 extends Node2D
 
 const SR = preload("res://data/SpecialRooms.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const COUNT := 12
 const SPACING := 62.0     # px of path between one and the next
 const PACE := 70.0        # px/s along the path

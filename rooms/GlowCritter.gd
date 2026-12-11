@@ -6,7 +6,7 @@
 # pens flash when something brushes them.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const GLOW = Color(1.0, 0.93, 0.62)
 
 var floor_num: int = 2

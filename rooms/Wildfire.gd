@@ -11,7 +11,7 @@ extends Node2D
 
 const SR = preload("res://data/SpecialRooms.gd")
 const HitFX = preload("res://HitFX.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const DELAY := 4.0        # seconds from walking in to the lightning strike (the warning shows meanwhile)
 const SPEED := 95.0       # px/s the front moves
 const BAND := 190.0       # depth of the burning band behind the front

@@ -18,7 +18,7 @@ const SCRAPS := 3
 
 const LIFE := 30.0
 const BITES := 10.0 # seconds of nibbling before it's picked clean
-const INK := Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 
 var radius: float = 22.0
 var left: float = BITES

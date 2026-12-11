@@ -9,7 +9,7 @@
 extends Node2D
 
 const SR = preload("res://data/SpecialRooms.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const PUSH := 95.0          # px/s the current carries everything
 const TURN_EVERY := 9.0     # seconds between swings of the current
 const TURN_TIME := 1.6      # seconds a swing takes

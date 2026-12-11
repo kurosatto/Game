@@ -4,7 +4,7 @@
 # small meal of phosphorus. Left alone it stops moving and fades.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const LIFE := 8.0
 const THRASH := 4.0  # seconds it keeps wriggling
 const LENGTH := 46.0

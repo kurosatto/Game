@@ -14,7 +14,7 @@
 extends Node2D
 
 const HitFX = preload("res://HitFX.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 
 const INFO = {
 	"brine": {"name": "Brine pool", "fact": "Brine pools are lakes of super-salty water on the seafloor, so dense they have shores and waves."},

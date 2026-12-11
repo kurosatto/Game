@@ -12,7 +12,7 @@
 extends Node2D
 
 const SR = preload("res://data/SpecialRooms.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const CENTRE := Vector2(960, 540)
 const FULL := Vector2(380, 215)   # the pool's half-axes when you arrive
 const LOW := Vector2(120, 72)     # what's left at the end

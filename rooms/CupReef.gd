@@ -7,7 +7,7 @@
 # and catch it in the open.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const CUPS := 9
 const HIDERS := 6
 const CUP_R := 34.0

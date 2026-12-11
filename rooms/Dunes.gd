@@ -10,7 +10,7 @@
 # of you as if you were hidden in growth.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const SLIDE := 120.0        # px/s down a slip face
 const SLIP_WIDTH := 90.0    # how far downwind of a crest the slip face runs
 const GUST_EVERY := 10.0

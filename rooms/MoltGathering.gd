@@ -7,7 +7,7 @@
 extends Node2D
 
 const SR = preload("res://data/SpecialRooms.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const EVERY := 1.9        # seconds between molts
 const SOFT_TIME := 6.0    # seconds a fresh molt stays soft
 const HARD_MULT := 0.35   # damage while still in the old shell

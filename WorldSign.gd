@@ -6,7 +6,7 @@
 # erupting volcano goes on into the Great Dying.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const PAPER = Color(0.95, 0.9, 0.78)
 const SEA = Color(0.35, 0.62, 0.78)
 const LAND = Color(0.45, 0.6, 0.28)

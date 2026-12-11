@@ -9,7 +9,7 @@
 # lived in its bark run out of it, a meal.
 extends Node2D
 
-const INK = Color(0.07, 0.045, 0.02) # era 4 floors are dark (EraLook ink_light 0.22): ink must be darker to read
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const WAIT := 6.0          # seconds into the fight before it creaks
 const TELL := 2.6          # creaking, shadow showing
 const FALL := 0.45         # the fall itself

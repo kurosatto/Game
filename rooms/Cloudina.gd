@@ -9,7 +9,7 @@
 # Room.spawn_cloudina puts one in some Ediacaran fight rooms.
 extends Node2D
 
-const INK := Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const BORE_TIME := 1.1
 const REACH := 46.0
 const STILL := 90.0 # px/s: slower than this counts as resting against it

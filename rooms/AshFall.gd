@@ -5,7 +5,7 @@
 # water. Drawn in ink like the rest, a few dozen flecks, cheap on phones.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const COUNT := 70
 
 var sea: bool = false

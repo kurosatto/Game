@@ -9,7 +9,7 @@
 # Dickinsonia are grazing the same patches: get to the good ones first.
 extends Node2D
 
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 const MAT = Color(0.22, 0.24, 0.12)
 const PATCHES := 7
 const GRAZERS := 3

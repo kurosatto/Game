@@ -68,6 +68,18 @@ const ERAS = [
 ]
 
 # A floor (in the world being played) or an era 6/7 (data/Worlds.gd)
+# Room pen-and-ink features draw in INK. The sepia pass sets paper by the
+# era's floor brightness (ink_light), so on the dark coal-swamp floor (0.22)
+# that brown reads as pale pink. This darkens it to match the era being played.
+const ROOM_INK = Color(0.24, 0.15, 0.08)
+
+static func room_ink() -> Color:
+	var main = Engine.get_main_loop().current_scene if Engine.get_main_loop() else null
+	if main == null or not ("floor_number" in main):
+		return ROOM_INK
+	var light: float = get_look(main.floor_number).get("ink_light", 0.45)
+	return ROOM_INK.darkened(clampf((0.45 - light) / 0.3, 0.0, 0.72))
+
 static func get_look(floor_num: int) -> Dictionary:
 	return ERAS[preload("res://data/Worlds.gd").era(floor_num) - 1]
 

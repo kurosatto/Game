@@ -11,7 +11,7 @@ extends Node2D
 const BIOMINERALS = preload("res://data/Biominerals.gd")
 const HitFX = preload("res://HitFX.gd")
 const FAUNA = preload("res://data/Fauna.gd")
-const INK = Color(0.24, 0.15, 0.08)
+var INK: Color = preload("res://data/EraLook.gd").room_ink()
 
 # Elements and heal handed out, in GROW units (a recipe costs about 4 to 6)
 const UNITS := 3.0 # split between two of the era's elements

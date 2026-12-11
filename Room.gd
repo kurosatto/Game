@@ -137,6 +137,7 @@ func setup_room(data, floor_number: int):
         spawn_covers(floor_number)
         spawn_prey_swarm(floor_number)
         spawn_cloudina(floor_number)
+        spawn_worm_burrows(floor_number)
         spawn_egg_cases(floor_number)
         spawn_migration(floor_number)
 
@@ -1056,6 +1057,26 @@ func spawn_cloudina(floor_number: int):
     var node = preload("res://rooms/Cloudina.gd").new()
     node.position = c.pos
     node.state = c
+    add_child(node)
+
+# Cambrian and Ordovician: worms moving under the mud in some fight rooms,
+# dug out by you or by the trilobites (rooms/WormBurrows.gd)
+const WORM_CHANCE := 0.4
+
+func spawn_worm_burrows(floor_number: int):
+    if preload("res://data/Worlds.gd").era(floor_number) not in [2, 3]:
+        return
+    var st: Dictionary = room_data.special_state
+    if not st.has("worms"):
+        var rng = RandomNumberGenerator.new()
+        rng.seed = int(room_data.grid_pos.x * 6007 + room_data.grid_pos.y * 3251 + floor_number * 23)
+        st["worms"] = preload("res://rooms/WormBurrows.gd").roll(rng, interior_rect(160.0)) if rng.randf() < WORM_CHANCE else {}
+    if st["worms"].is_empty():
+        return
+    var node = preload("res://rooms/WormBurrows.gd").new()
+    node.room = self
+    node.state = st["worms"]
+    node.floor_num = floor_number
     add_child(node)
 
 # Sea worlds: a cluster of Palaeoxyris shark egg cases on a plant stem
