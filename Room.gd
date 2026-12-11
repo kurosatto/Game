@@ -1270,13 +1270,26 @@ func spawn_covers(floor_number: int):
         room_data.covers_rolled = true
         if randf() < 0.5:
             room_data.covers = roll_covers()
+        # Empty cephalopod shells on the sea floor (rooms/EmptyConch.gd)
+        var e = preload("res://data/Worlds.gd").era(floor_number)
+        if e in [3, 6, 7] and randf() < SHELL_CHANCE:
+            var at = free_spot(Vector2(randf_range(500, 1420), randf_range(300, 780)), 110.0)
+            room_data.covers.append({"pos": at, "size": Vector2(95, 34), "seed": randi(), "conch": true, "coiled": e != 3, "angle": randf() * TAU})
     for c in room_data.covers:
-        var cv = preload("res://Cover.gd").new()
-        cv.floor_num = floor_number
-        cv.position = c.pos
-        cv.size = c.size
-        cv.seed_val = c.seed
-        add_child(cv)
+        add_cover(c, floor_number)
+
+const SHELL_CHANCE := 0.35
+
+func add_cover(c: Dictionary, floor_number: int):
+    var cv = (preload("res://rooms/EmptyConch.gd") if c.get("conch", false) else preload("res://Cover.gd")).new()
+    cv.floor_num = floor_number
+    cv.position = c.pos
+    cv.size = c.size
+    cv.seed_val = c.seed
+    if c.get("conch", false):
+        cv.coiled = c.coiled
+        cv.angle = c.angle
+    add_child(cv)
 
 func roll_covers() -> Array:
     var out: Array = []

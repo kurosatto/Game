@@ -1836,7 +1836,7 @@ func hide_in(c: Node2D):
 	if "push" in c:
 		c.push = 1.0
 	$Sprite2D.modulate = base_tint * Color(1, 1, 1, 0.55)
-	note_behaviour("cover")
+	note_behaviour("shell_shelter" if c.get("coiled") != null else "cover")
 
 func flush_out(threat: Vector2):
 	var c = in_cover
@@ -2847,6 +2847,7 @@ func die():
 	else:
 		spawn_corpse()
 	leave_carcass()
+	leave_shell()
 	enemy_died.emit()
 	queue_free()
 
@@ -2869,6 +2870,19 @@ func caught_on_the_wing():
 	note_behaviour("hawking")
 
 # Scraps for scavengers (rooms/Carcass.gd): from anything but small prey
+# A shelled cephalopod leaves its empty shell on the floor: cover for small
+# animals, and for you (rooms/EmptyConch.gd). Kept with the room's covers.
+const COILED_SHELLS = ["Goniatites", "Waagenoceras"]
+
+func leave_shell():
+	if fauna_name not in JETTERS or juvenile or is_boss() or get_parent() == null or not get_parent().get("room_data"):
+		return
+	var room = get_parent()
+	var c = {"pos": position, "size": Vector2(95, 34), "seed": randi(), "conch": true,
+		"coiled": fauna_name in COILED_SHELLS, "angle": randf() * TAU}
+	room.room_data.covers.append(c)
+	room.add_cover.call_deferred(c, floor_num)
+
 func leave_carcass():
 	if is_boss() or enemy_type in HARMLESS or get_parent() == null:
 		return
