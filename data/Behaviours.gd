@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "obrution", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "obrution", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -132,6 +132,9 @@ const ALL = {
 	"venom": {"pic": "lineages/centipede", "title": "VENOM",
 		"fact": "Centipedes have carried venom for over 300 million years: their first pair of legs is a pair of fangs, and Carboniferous Latzelia already had them. Scorpions have stung since they lived in the sea. Venom works fast, so a hunter can let go and wait.",
 		"short": "Centipede and scorpion bites slow you"},
+	"spines": {"pic": "fauna/wiwaxia", "title": "SPINES",
+		"fact": "Spines are among the oldest defences. Cambrian Wiwaxia was covered in overlapping scales with rows of long blades sticking up, and sea urchins have bristled with spines since the Ordovician. A hunter has to find a way round them, or not bite at all.",
+		"short": "Bite a spiny animal and you get hurt: shoot it instead"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},
