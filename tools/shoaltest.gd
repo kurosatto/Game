@@ -479,6 +479,41 @@ func _initialize():
 	p.global_position = keep3
 	for e in pair:
 		e.queue_free()
+	# Playing dead: a cornered beetle lies still and can't be locked onto
+	var had16 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1400, 700), "swarm@Permocupes", 5)
+	var bug = get_nodes_in_group("enemies").filter(func(e): return not had16.has(e))[0]
+	room.active_enemies.erase(bug)
+	check(bug.fauna_name == "Permocupes", "a Permocupes beetle (%s)" % bug.fauna_name)
+	var keep4 = p.global_position
+	for i in 4:
+		p.global_position = bug.global_position + Vector2(50, 0)
+		await physics_frame
+	check(bug.dead_play > 0.0 and not bug.can_be_caught(), "come close and it plays dead")
+	var aim = p.aim_assist((bug.global_position - p.global_position).normalized().rotated(0.2))
+	check(absf(aim.angle_to((bug.global_position - p.global_position).normalized())) > 0.005, "aim assist doesn't lock onto a beetle lying still")
+	bug.dead_play = 0.01
+	await physics_frame
+	await physics_frame
+	check(bug.dead_play <= 0.0 and bug.flee_timer > 0.0 and bug.get_node("Sprite2D").scale.y > 0.0, "then it gets up and runs")
+	p.global_position = keep4
+	bug.queue_free()
+	# Venom: a centipede's bite slows you
+	var had17 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1400, 300), "fly@Latzelia", 4)
+	var cent = get_nodes_in_group("enemies").filter(func(e): return not had17.has(e))[0]
+	room.active_enemies.erase(cent)
+	cent.set_physics_process(false)
+	p.invincibility_time = 0.0
+	p.health = max(p.health, 4)
+	p.slow_timer = 0.0
+	p.global_position = cent.global_position
+	await physics_frame
+	var hp17 = p.health
+	cent.check_contact_damage()
+	check(p.slow_timer > 0.0 and p.slow_mult < 1.0, "a centipede's venom slows you")
+	p.global_position = keep4
+	cent.queue_free()
 	# Tail autotomy: Captorhinus drops its tail and runs
 	var had13 = get_nodes_in_group("enemies")
 	room.spawn_enemy(Vector2(1500, 300), "fly@Captorhinus", 5)

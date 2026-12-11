@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "obrution", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "obrution", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -126,6 +126,12 @@ const ALL = {
 	"worm_hunt": {"pic": "fauna/olenoides", "title": "DIGGING FOR WORMS",
 		"fact": "Cambrian rocks in Sweden and elsewhere hold trilobite resting marks, Rusophycus, dug right on top of worm burrows: the trilobite felt a worm moving in the mud and dug it out. It is the oldest record of a hunter digging up its prey. Priapulid worms like Ottoia were common in the Burgess Shale mud.",
 		"short": "Stand on a moving burrow to dig the worm out"},
+	"play_dead": {"pic": "lineages/beetle", "title": "PLAYING DEAD",
+		"fact": "Disturbed, many beetles drop, pull in their legs and lie still, sometimes for minutes. Lots of hunters only strike at prey that moves, so a beetle that freezes is often left alone. Beetles first appear in the Permian, and Permocupes is one of the oldest.",
+		"short": "Corner a beetle and it lies still"},
+	"venom": {"pic": "lineages/centipede", "title": "VENOM",
+		"fact": "Centipedes have carried venom for over 300 million years: their first pair of legs is a pair of fangs, and Carboniferous Latzelia already had them. Scorpions have stung since they lived in the sea. Venom works fast, so a hunter can let go and wait.",
+		"short": "Centipede and scorpion bites slow you"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},

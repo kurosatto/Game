@@ -160,7 +160,7 @@ static func fact(kind: String, f: int) -> String:
 		"stumps":
 			return "At Joggins in Nova Scotia, floods buried scale-tree stumps upright; they rotted hollow and filled with mud. Inside them are the bones of Hylonomus, the oldest known reptile, and the amphibian Dendrerpeton, the shells of Dendropupa, one of the first land snails, and millipedes. Small animals sheltered in the stumps, or fell in and were trapped."
 		"mat":
-			return "Before animals burrowed, Ediacaran sea floors were carpeted with bacterial mats, wrinkled like elephant skin. Dickinsonia lay on the mat and digested it through its underside, then glided on: chains of its faint oval feeding scars, called Epibaion, end at a Dickinsonia fossil. Collar cells like you live on bacteria too."
+			return "Before animals burrowed, Ediacaran sea floors were carpeted with bacterial mats, wrinkled like elephant skin. Dickinsonia lay on the mat and digested it through its underside, then glided on: chains of its faint oval feeding scars, called Epibaion, end at a Dickinsonia fossil. Kimberella scraped the mat with a proboscis, leaving fans of paired scratches. Collar cells like you live on bacteria too."
 		"mudflow":
 			return "The Burgess Shale animals lived at the foot of the Cathedral Escarpment, a reef cliff hundreds of metres high. Now and then its muddy slope gave way and a cloud of mud slid down over the sea floor, burying everything alive. Sealed off from scavengers and oxygen, their soft bodies, guts and gills were kept as the finest fossils of the Cambrian."
 		"cupreef":
