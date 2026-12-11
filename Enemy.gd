@@ -3050,13 +3050,22 @@ func hunt_focus() -> float:
 	return 1.0
 
 # The nearest prey this hunter eats, in its own room
+# Xenacanth sharks ate their own young: Orthacanthus coprolites and gut
+# contents hold the teeth of juvenile xenacanths. A grown one will take a
+# young one of its kind, though never its own.
+const CANNIBALS = ["Orthacanthus", "Xenacanthus"]
+
+func is_cannibal_meal(e: Node) -> bool:
+	return fauna_name in CANNIBALS and not juvenile and e.get("fauna_name") == fauna_name \
+		and e.get("juvenile") == true and e.get("young_of") != self
+
 func find_prey(radius: float) -> Node2D:
 	var best: Node2D = null
 	var best_d := radius
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e == self or not is_instance_valid(e) or e.get_parent() != get_parent():
 			continue
-		if not FoodWeb.eats(fauna_name, e.get("fauna_name")):
+		if not FoodWeb.eats(fauna_name, e.get("fauna_name")) and not is_cannibal_meal(e):
 			continue
 		# Prey hiding in the very patch a hunter lies in wait in is no safer
 		var in_my_patch = lurk_in != null and e.get("in_cover") == lurk_in and not e.dead
@@ -3298,6 +3307,8 @@ func eat(prey: Node2D, feed_for: float):
 	eaten_worth += prey.kill_worth() * 0.5
 	last_meal = prey.fauna_name
 	dung_timer = randf_range(5.0, 9.0)
+	if is_cannibal_meal(prey):
+		note_behaviour("cannibal")
 	prey.eaten_by(self)
 	feed_timer = feed_for
 	meals += 1

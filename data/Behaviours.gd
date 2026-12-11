@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting", "trapdoor"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting", "trapdoor", "cannibal"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -91,6 +91,9 @@ const ALL = {
 	"trapdoor": {"pic": "lineages/spider", "title": "TRAPDOOR AND TRIP LINES",
 		"fact": "Liphistius, the last of the segmented spiders, lives under a hinged silk lid with silk lines fanned out around the burrow. It feels a footfall on a line through its legs and rushes out. Spiders hunted from burrows like this long before any spun webs.",
 		"short": "Silk lines round a lid: tread softly"},
+	"cannibal": {"pic": "lineages/shark_line", "title": "EATING ITS OWN",
+		"fact": "Fossil droppings of the river shark Orthacanthus hold the teeth of young xenacanth sharks, maybe its own kind: the young grew up in shallow nurseries, and the adults ate them when they could. Pike and many sharks still eat their own young.",
+		"short": "Grown xenacanth sharks eat young of their kind"},
 	"righting": {"pic": "lineages/horseshoe_crab", "title": "TURNED TURTLE",
 		"fact": "A horseshoe crab flipped on its back by a wave lies helpless, legs paddling, until it digs its long tail spine into the sand and levers itself over. Many die stranded on beaches every spring. Lunataspis, the oldest horseshoe crab, 445 million years old, already had the same shield and spine.",
 		"short": "Hit a horseshoe crab from the side to flip it"},
