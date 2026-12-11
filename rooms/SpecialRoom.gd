@@ -57,6 +57,7 @@ func begin(first: bool):
 		"anoxia": _anoxia(first)
 		"trapdoors": _trapdoors(first)
 		"fall": _fall()
+		"range": _range()
 	if first and kind != "ambush":
 		introduce()
 
@@ -422,6 +423,20 @@ func _trapdoors(first: bool):
 func _anoxia(first: bool):
 	fight(first)
 	add_feature("DeadWater.gd", {"room": room, "state": state})
+
+# ---- Hunter's range: sneak past an elder hunter on its rounds ----
+func _range():
+	peaceful() # until it sees you (HuntingGround._spotted)
+	# Somewhere to hide from it
+	if not state.has("caches"):
+		var tries = 0
+		while room.room_data.covers.size() < 3 and tries < 4:
+			room.room_data.covers.append_array(room.roll_covers())
+			tries += 1
+		room.room_data.covers_rolled = true
+	for c in room.room_data.covers:
+		room.add_cover(c, floor_num)
+	add_feature("HuntingGround.gd", {"room": room, "state": state})
 
 # ---- Fallen giant: a dead eugeneodont, scavengers, and sharks on the scent ----
 const FALL_SCAVENGERS := 3
