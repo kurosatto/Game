@@ -101,8 +101,9 @@ var enroll_cooldown: float = 0.0
 # Inking (rooms/InkCloud.gd): coleoid cephalopods have an ink sac; hurt,
 # they squirt a cloud and jet off, hidden while it hangs in the water
 const INKERS = ["Syllipsimopodi"]
-# Sweep feeding: Hibbertopterus rakes the mud as it forages (rooms/RakeMarks.gd)
-const RAKERS = ["Hibbertopterus"]
+# Sweep feeding: Hibbertopterus and its Permian cousin Campylocephalus (both
+# hibbertopterids) rake the mud as they forage (rooms/RakeMarks.gd)
+const RAKERS = ["Hibbertopterus", "Campylocephalus"]
 const RAKE_EVERY := 1.1
 const RAKE_MISS := 0.15 # a morsel left behind in the scrape
 var rake_t: float = 0.0
@@ -997,6 +998,8 @@ func process_mood(delta: float):
 		if temper == "timid":
 			# Backs off rather than fights, until it is hurt or cornered
 			velocity = -to_p.normalized().rotated(sin(anim_timer * 4.0 + weave_phase) * 0.5) * speed * 0.75
+			if fauna_name in FINLESS:
+				velocity = steer_finless(velocity, delta)
 			if move_and_slide() and d < reach * 0.45:
 				notice()
 			face_sprite(velocity, delta, 10.0, idle_face_offset())
@@ -1014,6 +1017,23 @@ func process_mood(delta: float):
 	for i in get_slide_collision_count():
 		if get_slide_collision(i).get_collider() == player:
 			notice()
+
+# The first fish had no paired fins, only a tail: Sacabambaspis and
+# Arandaspis could drive forward but steered badly, turning in wide arcs.
+# Running from you they swing round slowly, so you can cut them off.
+const FINLESS = ["Sacabambaspis", "Arandaspis"]
+const FINLESS_TURN := 1.6 # radians a second
+var finless_dir: Vector2 = Vector2.ZERO
+
+func steer_finless(want: Vector2, delta: float) -> Vector2:
+	if finless_dir == Vector2.ZERO:
+		finless_dir = want.normalized() if want.length() > 0.1 else Vector2.RIGHT
+	var diff = wrapf(want.angle() - finless_dir.angle(), -PI, PI)
+	var turn = clamp(diff, -FINLESS_TURN * delta, FINLESS_TURN * delta)
+	finless_dir = finless_dir.rotated(turn)
+	if absf(diff) > 1.2:
+		note_behaviour("finless")
+	return finless_dir * want.length()
 
 # Cockroaches feel the air move on the two cerci at the tail end: a rush of
 # air sets them running before they see anything, a slow creep barely

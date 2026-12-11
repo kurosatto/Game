@@ -75,5 +75,16 @@ func _initialize():
 		p.global_position = j.global_position + Vector2(-200, 100)
 		for i in 8: await process_frame
 		root.get_texture().get_image().save_png(dir.path_join("janassa_shells.png"))
+	# Campylocephalus, the Permian hibbertopterid, rakes too
+	room.spawn_enemy(Vector2(1300, 700), "pacer@Campylocephalus", 5)
+	var c5 = room.active_enemies.back()
+	var m0 = rm.marks.size() if rm else 0
+	for i in 600:
+		p.global_position = c5.global_position + Vector2(-380, 160)
+		await physics_frame
+	for c in room.get_children():
+		if c.get_script() and c.get_script().resource_path.ends_with("RakeMarks.gd"):
+			rm = c
+	check(rm != null and rm.marks.size() > m0, "Campylocephalus rakes the mud too (%d -> %d)" % [m0, rm.marks.size() if rm else 0])
 	print("RAKE done, %d failures" % failures)
 	quit(1 if failures > 0 else 0)
