@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -62,10 +62,12 @@ const ERAS = {
 	"nursery": [6],
 	# Cold-blooded animals of the Permian lowlands basking in the first sun
 	"dawn": [5],
+	# Mistaken Point: frond forests smothered by volcanic ash settling through the sea
+	"ash": [1],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
-const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery"]
+const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash"]
 
 const Worlds = preload("res://data/Worlds.gd")
 
@@ -116,6 +118,7 @@ static func title(kind: String, f: int) -> String:
 		"upwelling": return "UPWELLING"
 		"nursery": return "SHARK NURSERY"
 		"dawn": return "COLD DAWN"
+		"ash": return "VOLCANIC ASH"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -166,6 +169,8 @@ static func fact(kind: String, f: int) -> String:
 			return "Early Permian deserts held sand seas as big as the Sahara, and their dunes are now the Coconino and Cornberg sandstones. The steep slip faces are covered in trackways: Chelichnus, left by synapsids plodding up and down the sand, and the tiny tracks of spiders and scorpions, Octopodichnus and Paleohelcura."
 		"baitball":
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
+		"ash":
+			return "At Mistaken Point in Newfoundland, falls of volcanic ash settling through the sea smothered whole forests of Ediacaran fronds where they stood, and kept their outlines as imprints, thousands to a bedding plane. Because they were buried alive and in place, these beds show how the first large animals lived side by side."
 		"dawn":
 			return "Reptiles, amphibians and the early synapsids made little heat of their own. After a cold night they were sluggish until the sun warmed them, so, like lizards and crocodiles today, they basked in the first light. The tall sails of Dimetrodon and Edaphosaurus may have helped them warm up faster, though that is still argued over: some think the sails were for show. The synapsid line went on to make its own heat, as mammals do."
 		"nursery":
@@ -216,6 +221,7 @@ static func how(kind: String, f: int) -> String:
 		"fire": return "A fire front sweeps the room. Stay ahead of it or dash through."
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
+		"ash": return "Ash settles inside the dashed rings: step out or be slowed. Rest on a buried frond to study its imprint."
 		"dawn": return "Everything is slow with cold until the sun warms it, and warms far faster in the sunlit patches. Strike while they are cold."
 		"nursery": return "Young sharks dart about the shallows: quick, but weak. Rest by the egg cases to open them."
 		"upwelling": return "Stand in a plume of rising water to gather phosphorus. The shoal follows the richest one."
