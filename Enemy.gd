@@ -110,6 +110,14 @@ var rake_t: float = 0.0
 const SHELL_CRUSHERS = ["Janassa"]
 const CRUNCH_EVERY := 2.4
 var crunch_t: float = 0.0
+# Territory: dragonflies hold a stretch of air and drive rivals off. Two
+# calm griffinflies that meet spiral round each other, clashing, then part.
+const TERRITORIAL = ["Meganeura"]
+const CLASH_NEAR := 260.0
+const CLASH_TIME := 1.8
+var clash: float = 0.0
+var clash_with: Node2D = null
+var clash_cd: float = 4.0
 # Brood care: some Waptia carry a clutch of eggs under the shell
 const BROODERS = ["Waptia"]
 const BROOD_CHANCE := 0.5
@@ -822,6 +830,11 @@ func _physics_tick(delta: float):
 	if stampede > 0.0:
 		process_stampede(delta)
 		return
+	if clash_cd > 0.0:
+		clash_cd -= delta
+	if clash > 0.0:
+		process_clash(delta)
+		return
 	if fauna_name in DEATH_FEIGNERS and dead_play_cd <= 0.0 and not dead and health > 0 \
 			and player.global_position.distance_to(global_position) < FEIGN_NEAR:
 		play_dead()
@@ -840,6 +853,8 @@ func _physics_tick(delta: float):
 			rake(delta)
 		elif fauna_name in SHELL_CRUSHERS:
 			crunch_shells(delta)
+		elif fauna_name in TERRITORIAL and clash_cd <= 0.0:
+			seek_rival()
 		return
 
 	if fauna_name == "Opabinia" and process_nozzle(delta):
@@ -2413,6 +2428,44 @@ func crunch_shells(delta: float):
 		get_parent().add_child(orb)
 	note_behaviour("durophagy")
 
+func seek_rival():
+	clash_cd = randf_range(1.0, 2.0)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == self or not is_instance_valid(e) or e.dead or e.get("fauna_name") != fauna_name or e.get_parent() != get_parent():
+			continue
+		# (a cooldown over 3 s means it has just fought; shorter is only its search pause)
+		if e.mood != "calm" or e.clash > 0.0 or e.clash_cd > 3.0 or e.juvenile or juvenile:
+			continue
+		if e.global_position.distance_to(global_position) < CLASH_NEAR:
+			clash = CLASH_TIME
+			clash_with = e
+			e.clash = CLASH_TIME
+			e.clash_with = self
+			note_behaviour("territory")
+			return
+
+func process_clash(delta: float):
+	clash -= delta
+	if not is_instance_valid(clash_with) or clash_with.dead or mood != "calm":
+		clash = 0.0
+	var mid: Vector2 = global_position
+	if clash > 0.0:
+		mid = (global_position + clash_with.global_position) * 0.5
+	var r = global_position - mid
+	if clash > 0.0:
+		# Spiral round the middle, wingtips almost touching
+		var want = mid + r.normalized().rotated(delta * 7.0) * max(28.0, r.length() * 0.9)
+		velocity = (want - global_position) / max(delta, 0.001)
+		velocity = velocity.limit_length(speed * 2.2)
+		move_and_slide()
+		face_sprite(velocity, delta, 14.0)
+		return
+	# Parted: the loser (or both) shoots off, home a fresh patch of air
+	clash_cd = randf_range(8.0, 12.0)
+	var away = r.normalized() if r != Vector2.ZERO else Vector2.RIGHT.rotated(randf() * TAU)
+	home_pos = global_position + away * 320.0
+	flee_timer = 0.0
+
 # Its eggs spill where it falls: food
 func drop_brood():
 	if brood == null or not is_instance_valid(brood):
@@ -3064,11 +3117,12 @@ func process_steal(delta: float) -> bool:
 	$Sprite2D.frame = int(fmod(anim_timer * 12.0, 4.0))
 	return true
 
-# Sit-and-wait hunters (scorpions, wolf spiders, sea scorpions, Cacops) go
+# Sit-and-wait hunters (scorpions, wolf spiders, sea scorpions, Cacops, and
+# Tyrannophontes, as mantis shrimps wait in their burrows today) go
 # and wait in a patch of growth, dim and still, and let prey wander close;
 # then they burst out far faster than their usual chase. Coming near, you
 # spoil the wait.
-const LURKERS = ["Pulmonoscorpius", "Arthrolycosa", "Megalograptus", "Cacops"]
+const LURKERS = ["Pulmonoscorpius", "Arthrolycosa", "Megalograptus", "Cacops", "Tyrannophontes"]
 const LURK_SEEK := 480.0
 const LURK_STRIKE := 230.0
 var lurk_in: Node2D = null
