@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting", "trapdoor", "cannibal", "healed_bite", "threat_display", "shell_shelter"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting", "trapdoor", "cannibal", "healed_bite", "threat_display", "shell_shelter", "home_range"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -100,6 +100,9 @@ const ALL = {
 	"shell_shelter": {"pic": "fauna/orthoceras", "title": "HIDING IN SHELLS",
 		"fact": "Ordovician trilobites are found tucked inside the empty shells of straight-shelled nautiloids, sheltering there, perhaps to molt in safety. Dead cephalopods left their shells all over the sea floor: the Orthoceras limestone of Sweden is packed with them. Small animals still hide in empty shells today.",
 		"short": "Small animals hide in empty shells"},
+	"home_range": {"pic": "fauna/inostrancevia", "title": "HOME RANGE",
+		"fact": "Big hunters keep to a home range and walk it over and over. The animals that live there learn its rounds: they keep still and keep to cover while it passes, and feed when it has gone by.",
+		"short": "A big hunter walks its range"},
 	"cannibal": {"pic": "lineages/shark_line", "title": "EATING ITS OWN",
 		"fact": "Fossil droppings of the river shark Orthacanthus hold the teeth of young xenacanth sharks, maybe its own kind: the young grew up in shallow nurseries, and the adults ate them when they could. Pike and many sharks still eat their own young.",
 		"short": "Grown xenacanth sharks eat young of their kind"},

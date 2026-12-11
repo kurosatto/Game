@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -555,6 +555,61 @@ func t_fall():
 	await frames(10, Vector2(300, 540))
 	var g2 = feature("SharkFall.gd")
 	check(g2 != null and int(g2.state.fall.scraps) >= 3 and g2.left < g2.BITES, "a revisit keeps what was eaten")
+
+func t_range():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("range", 3)
+	main.behaviour_quiet_until = 0
+	check(not main.in_combat(), "the hunter's range starts with open doors")
+	var g = feature("HuntingGround.gd")
+	check(g != null and g.hunter != null and g.hunter.elder, "an elder hunter walks its range")
+	if g == null or g.hunter == null:
+		return
+	var covers = get_nodes_in_group("covers").filter(func(c): return c.get_parent() == room())
+	check(covers.size() >= 2, "growth to hide in (%d)" % covers.size())
+	var h = g.hunter
+	var start = h.position
+	await frames(90, Vector2(300, 540))
+	check(h.position.distance_to(start) > 40.0, "it walks its rounds (%.0f px)" % h.position.distance_to(start))
+	# Pick over a kill out of its sight
+	var c0 = g.state.caches[0]
+	g.look_dir = (h.global_position - (room().global_position + c0.pos)).angle() # looking away
+	g.look_t = 99.0
+	g.look_base = g.look_dir
+	var picked := false
+	for i in 90:
+		g.look_t = 99.0
+		g.look_base = (h.global_position - (room().global_position + c0.pos)).angle()
+		p.global_position = room().global_position + c0.pos
+		p.velocity = Vector2.ZERO
+		await physics_frame
+		if c0.taken:
+			picked = true
+			break
+	check(picked and not main.in_combat(), "unseen, you pick over a kill")
+	g.look_base = (room().global_position + Vector2(960, 540) - h.global_position).angle()
+	await snap("range", true)
+	# Step in front of it (out of the growth: hidden, it would miss you)
+	for c in covers:
+		c.queue_free()
+	g.look_t = 0.0
+	p.stealth = 1.0
+	for i in 60:
+		g.look_dir = (p.global_position - h.global_position).angle()
+		p.global_position = h.global_position + Vector2.from_angle(g.look_dir) * 200.0
+		p.velocity = Vector2(80, 0)
+		await physics_frame
+		if g.state.spotted:
+			break
+	check(g.state.spotted and main.in_combat() and h.mood == "hostile", "seen, the doors shut and it attacks (%s %s %s cover %.2f nm %.2f)" % [g.state.spotted, main.in_combat(), h.mood, p.cover_time, p.notice_mult()])
+	check(main.behaviours_seen.has("home_range"), "its rounds go in the journal")
+	await kill_all()
+	await frames(30, Vector2(300, 540))
+	check(not main.in_combat(), "with it dead the doors open")
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(300, 540))
+	var g2 = feature("HuntingGround.gd")
+	check(g2 != null and g2.hunter == null and g2.state.caches[0].taken, "a revisit: no hunter, the kill picked over")
 
 func t_anoxia():
 	preload("res://data/Worlds.gd").sea = true
