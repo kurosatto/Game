@@ -101,6 +101,11 @@ var enroll_cooldown: float = 0.0
 # Inking (rooms/InkCloud.gd): coleoid cephalopods have an ink sac; hurt,
 # they squirt a cloud and jet off, hidden while it hangs in the water
 const INKERS = ["Syllipsimopodi"]
+# Sweep feeding: Hibbertopterus rakes the mud as it forages (rooms/RakeMarks.gd)
+const RAKERS = ["Hibbertopterus"]
+const RAKE_EVERY := 1.1
+const RAKE_MISS := 0.15 # a morsel left behind in the scrape
+var rake_t: float = 0.0
 # Brood care: some Waptia carry a clutch of eggs under the shell
 const BROODERS = ["Waptia"]
 const BROOD_CHANCE := 0.5
@@ -827,6 +832,8 @@ func _physics_tick(delta: float):
 
 	if mood != "hostile":
 		process_mood(delta)
+		if fauna_name in RAKERS:
+			rake(delta)
 		return
 
 	if fauna_name == "Opabinia" and process_nozzle(delta):
@@ -2364,6 +2371,24 @@ func squirt_ink():
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(e) and e.get("hunt_target") == self:
 			e.hunt_target = null
+
+func rake(delta: float):
+	rake_t -= delta
+	if rake_t > 0.0 or velocity.length() < 8.0 or not get_parent() or feed_timer > 0.0:
+		return
+	rake_t = RAKE_EVERY * randf_range(0.8, 1.2)
+	var dir = velocity.normalized()
+	var at = position + dir * ($CollisionShape2D.shape.radius * 0.8)
+	preload("res://rooms/RakeMarks.gd").for_room(get_parent()).add(at, dir.angle(), $CollisionShape2D.shape.radius / 50.0)
+	var Silt = preload("res://rooms/SiltPuffs.gd")
+	Silt.puff(global_position + dir * 30.0, 1.4, dir)
+	if randf() < RAKE_MISS:
+		var orb = biomass_orb_script.new()
+		orb.value = 0.04
+		orb.element = "P"
+		orb.position = at + dir.orthogonal() * randf_range(-30.0, 30.0)
+		get_parent().add_child(orb)
+	note_behaviour("sweep_feeding")
 
 # Its eggs spill where it falls: food
 func drop_brood():
