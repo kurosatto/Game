@@ -427,6 +427,28 @@ func _initialize():
 	check(absf(adult.speed - sp0) < 0.01, "and calms back to its own pace")
 	adult.queue_free()
 	young.queue_free()
+	# Tail autotomy: Captorhinus drops its tail and runs
+	var had13 = get_nodes_in_group("enemies")
+	room.spawn_enemy(Vector2(1500, 300), "fly@Captorhinus", 5)
+	var liz = get_nodes_in_group("enemies").filter(func(e): return not had13.has(e))[0]
+	check(liz.fauna_name == "Captorhinus", "a Captorhinus (%s)" % liz.fauna_name)
+	liz.max_health = 50.0
+	liz.health = 50.0
+	liz.take_damage(1.0)
+	var tails = get_nodes_in_group("dropped_tails")
+	check(liz.tail_dropped and tails.size() == 1 and liz.knockback_velocity.length() > 300.0, "a bitten Captorhinus drops its tail and sprints off")
+	liz.take_damage(1.0)
+	check(get_nodes_in_group("dropped_tails").size() == 1, "it has only one tail to drop")
+	if tails.size() == 1:
+		var orbs0 = room.get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+		var keep = p.global_position
+		p.global_position = tails[0].global_position
+		await process_frame
+		await process_frame
+		var orbs1 = room.get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+		check(orbs1 > orbs0, "walk over the tail and you eat it")
+		p.global_position = keep
+	liz.queue_free()
 	# Warning taste: bite a millipede once and its kind leaves you alone
 	var was_form3 = p.current_character_id
 	p.current_character_id = "millipede"

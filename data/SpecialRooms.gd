@@ -191,7 +191,7 @@ static func how(kind: String, f: int) -> String:
 		"fire": return "A fire front sweeps the room. Stay ahead of it or dash through."
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
-		"mudflow": return "The slope is about to give way. Get beyond the dashed line, and leave the animals behind it to be buried."
+		"mudflow": return "The slope is about to give way. Get beyond the dashed line, and leave the animals behind it to be buried. Stand on a fossil to dig it out."
 		"dunes": return "Loose sand on the steep side of each dune slides you downwind. When the sand blows, animals lose sight of you."
 		"baitball": return "A shoal circles in a tight ball while a hunter picks at it. Charge in to burst it, then chase the strays."
 		"cupreef": return "Little Marrella hide in the cups. Come close and they dart out to another cup: catch them in the open."

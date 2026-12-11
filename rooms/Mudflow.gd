@@ -8,7 +8,7 @@
 # A few seconds into the fight the ground rumbles and a dashed line shows how
 # far the flow will reach: get beyond it, and leave the animals behind it.
 # Whatever the mud overtakes is buried, and lies there as a flattened fossil
-# in the settled mud.
+# in the settled mud. Stand still on one to dig it out for a little Ca and P.
 extends Node2D
 
 const INK = Color(0.24, 0.15, 0.08)
@@ -32,6 +32,9 @@ var front: float = 0.0     # x of the front now
 var area: Rect2
 var buried: Array = []     # [pos, radius, angle, seed] of each fossil
 var hurt_player: bool = false
+var dig_t: float = 0.0
+const DIG_TIME := 1.0   # seconds standing still on a fossil to dig it out
+const DIG_R := 40.0
 var pen = preload("res://InkBatch.gd").new()
 
 func _ready():
@@ -85,7 +88,39 @@ func _process(delta: float):
 				phase = "settled"
 				state["settled"] = true
 				state["buried"] = buried
+		"settled":
+			_dig(delta)
 	queue_redraw()
+
+# Stand still on a fossil in the settled mud and you dig it out: the shell
+# and the phosphate of its body, a little Ca and P
+func _dig(delta: float):
+	if player == null or not is_instance_valid(player):
+		return
+	var pp = player.global_position - room.global_position
+	var near = -1
+	for i in buried.size():
+		if buried[i].size() < 5 and pp.distance_to(buried[i][0]) < DIG_R:
+			near = i
+			break
+	if near < 0 or player.velocity.length() > 30.0:
+		dig_t = 0.0
+		return
+	dig_t += delta
+	if dig_t < DIG_TIME:
+		return
+	dig_t = 0.0
+	buried[near].append(true) # dug
+	state["buried"] = buried
+	var orb_script = load("res://BiomassOrb.gd")
+	for el in ["Ca", "P"]:
+		var orb = orb_script.new()
+		orb.value = 0.05
+		orb.element = el
+		orb.position = buried[near][0] + Vector2.from_angle(randf() * TAU) * 12.0
+		room.add_child(orb)
+	SoundManager.play_sfx("hit_soft", 0.9, -4.0)
+	player.popup_text(player.global_position + Vector2(0, -50), "DUG UP", Color(0.98, 0.82, 0.5))
 
 func _shake(a: float):
 	var main = get_tree().get_first_node_in_group("main")
@@ -200,6 +235,8 @@ func _billows():
 func _fossils():
 	pen.begin(self)
 	for b in buried:
+		if b.size() >= 5:
+			continue # dug out: just a scrape left
 		var p: Vector2 = b[0]
 		var r: float = max(10.0, b[1])
 		var ang: float = b[2]

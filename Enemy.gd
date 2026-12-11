@@ -101,6 +101,11 @@ var enroll_cooldown: float = 0.0
 # Inking (rooms/InkCloud.gd): coleoid cephalopods have an ink sac; hurt,
 # they squirt a cloud and jet off, hidden while it hangs in the water
 const INKERS = ["Syllipsimopodi"]
+# Captorhinus is the oldest animal known to drop its tail to escape: its
+# tail bones have the same fracture planes as a living skink's. Grabbed or
+# bitten, it leaves the tail wriggling behind and sprints off.
+const AUTOTOMY = ["Captorhinus"]
+var tail_dropped: bool = false
 const INK_COOLDOWN := 5.0
 var ink_cooldown: float = 0.0
 var ink_hide: float = 0.0
@@ -2079,6 +2084,8 @@ func take_damage(amount: float):
 			note_behaviour("enrol")
 	if health > 0 and ink_cooldown <= 0 and fauna_name in INKERS:
 		squirt_ink()
+	if health > 0 and not tail_dropped and fauna_name in AUTOTOMY:
+		drop_tail()
 	hit_flash_timer = 0.18
 	hit_feedback(amount)
 	
@@ -2110,6 +2117,29 @@ func squirt_ink():
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(e) and e.get("hunt_target") == self:
 			e.hunt_target = null
+
+# The tail comes off and thrashes where it fell; the lizard runs. A hunter
+# after it takes the tail instead, and for a moment you lose it too.
+func drop_tail():
+	tail_dropped = true
+	ink_hide = 1.0
+	var away = Vector2.RIGHT.rotated(randf() * TAU)
+	if player and is_instance_valid(player):
+		away = (global_position - player.global_position).normalized().rotated(randf_range(-0.5, 0.5))
+	if body_art:
+		body_art.tail_cut = true
+	var tail = preload("res://rooms/DroppedTail.gd").new()
+	tail.position = position - away * 26.0
+	tail.angle = (-away).angle()
+	tail.col = base_tint
+	if get_parent():
+		get_parent().add_child(tail)
+	knockback_velocity = away * 800.0
+	SoundManager.play_sfx("dash", 1.5, -6.0)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e.get("hunt_target") == self:
+			e.hunt_target = null
+	note_behaviour("autotomy")
 
 func die():
 	if dead:

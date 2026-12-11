@@ -524,6 +524,10 @@ func t_mudflow():
 	check(main.behaviours_seen.has("obrution"), "burial goes in the journal")
 	check(p.health >= 2 and not g.hurt_player, "standing beyond the line keeps you safe")
 	await snap("mudflow_settled", true)
+	var els0 = total(p.elements)
+	await frames(80, gp + g.buried[0][0])
+	check(total(p.elements) > els0 or room().get_children().any(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")), "stand on a fossil and you dig it out")
+	check(g.buried[0].size() >= 5, "it is marked dug")
 	for k in 3:
 		await kill_all()
 	await frames(40)
