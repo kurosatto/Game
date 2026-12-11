@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting", "trapdoor", "cannibal", "healed_bite", "threat_display", "shell_shelter", "home_range", "wind_sense"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting", "trapdoor", "cannibal", "healed_bite", "threat_display", "shell_shelter", "home_range", "wind_sense", "finless"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -83,8 +83,8 @@ const ALL = {
 		"fact": "In the Karoo of South Africa, Lystrosaurus fossils lie by the dozen in bonebeds, many animals that died together, and big plant-eaters today live in herds. A herd has many eyes; when one animal is caught, the rest bolt together, all one way, and anything in their path is run down.",
 		"short": "Hurt one, and its herd bolts and tramples"},
 	"sweep_feeding": {"pic": "lineages/chelicerate", "title": "RAKING THE MUD",
-		"fact": "Hibbertopterus, a sea scorpion nearly 2 m long, had no grasping claws: its front legs were combs of long spines. It raked them through the mud as it pushed along and sieved out worms and small crustaceans, as a horseshoe crab still ploughs for clams. It missed a few.",
-		"short": "Hibbertopterus rakes the mud; it misses morsels"},
+		"fact": "Hibbertopterus, a sea scorpion nearly 2 m long, had no grasping claws: its front legs were combs of long spines. It raked them through the mud as it pushed along and sieved out worms and small crustaceans, as a horseshoe crab still ploughs for clams. It missed a few. Its Permian cousin Campylocephalus, one of the very last sea scorpions, fed the same way.",
+		"short": "Sea scorpions rake the mud; they miss morsels"},
 	"dark_senses": {"pic": "lineages/lissamphibian", "title": "HUNTING IN THE DARK",
 		"fact": "In the dark, eyes fail but other senses don't. Cacops had a huge eardrum notch and probably hunted by sound at night; scorpions feel footsteps through the ground, sharks smell blood and feel the faint electricity of a heartbeat. In a dark room, animals that hunt by sight see you only close up; these find you anyway.",
 		"short": "In the dark, hunters by sound, touch and smell still find you"},
@@ -106,6 +106,9 @@ const ALL = {
 	"wind_sense": {"pic": "fauna/archimylacris", "title": "FEELING THE AIR",
 		"fact": "Cockroaches feel the air move with two feelers at the tail end, the cerci, covered in fine hairs. A rush of air from a striking predator sets them running before they see anything; a slow creep barely stirs it. Roachoids like Archimylacris were scuttling through the coal forests 300 million years ago.",
 		"short": "Rush at roaches and they run; creep up instead"},
+	"finless": {"pic": "fauna/sacabambaspis", "title": "NO PAIRED FINS",
+		"fact": "The first fish, like Sacabambaspis and Arandaspis, had no paired fins, only a tail. They could drive forward but could not brake, hover or turn sharply, and swung round in wide arcs. Paired fins came later, and in time became the arms and legs of four-limbed animals, yours too if you are one.",
+		"short": "Finless fish turn in wide arcs: cut them off"},
 	"cannibal": {"pic": "lineages/shark_line", "title": "EATING ITS OWN",
 		"fact": "Fossil droppings of the river shark Orthacanthus hold the teeth of young xenacanth sharks, maybe its own kind: the young grew up in shallow nurseries, and the adults ate them when they could. Pike and many sharks still eat their own young.",
 		"short": "Grown xenacanth sharks eat young of their kind"},
