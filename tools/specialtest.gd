@@ -238,7 +238,8 @@ func t_meadow():
 		# Revisit: the same meadow
 		main.load_room(main.current_room_pos)
 		await frames(10)
-		var again = room().get_children().filter(func(c): return c.is_in_group("covers") and not c.is_queued_for_deletion())
+		# (a dead Orthoceras leaves its empty shell as one more cover: not counted)
+		var again = room().get_children().filter(func(c): return c.is_in_group("covers") and not c.is_queued_for_deletion() and c.get("coiled") == null)
 		check(again.size() == n, "the meadow is the same on a revisit (%d)" % again.size())
 	preload("res://data/Worlds.gd").sea = false
 
