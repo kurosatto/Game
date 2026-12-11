@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "obrution", "autotomy"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -98,6 +98,15 @@ const ALL = {
 	"juvenile": {"pic": "fauna/olenoides", "title": "GROWING UP",
 		"fact": "Animals grow, and the young often look quite different from their parents. Trilobites are known from every stage of growth, from tiny larvae a millimetre across to adults, because each moult left a shell behind. Young ones are smaller, weaker and easier prey.",
 		"short": "Young ones are smaller and weaker"},
+	"parent_care": {"pic": "lineages/synapsid", "title": "GUARDING THE YOUNG",
+		"fact": "Parents that look after their young are older than dinosaurs. Heleosaurus, a Middle Permian synapsid from South Africa, was found buried with four young huddled beside it, and Cambrian Waptia carried clutches of eggs under its shell. Hurt a young one and its parent comes for you.",
+		"short": "Hurt a young one and its parent charges"},
+	"obrution": {"pic": "fauna/marrella", "title": "BURIED ALIVE",
+		"fact": "Most animals rot or are eaten when they die. The Burgess Shale animals were buried alive by mudflows sliding off a reef cliff, sealed away from scavengers and oxygen, so even their guts, gills and legs were kept as dark films on the rock. Geologists call sudden burial like this obrution.",
+		"short": "Mud buries them where they stand"},
+	"autotomy": {"pic": "lineages/sauropsid", "title": "DROPPING THE TAIL",
+		"fact": "Many lizards can shed their tail when caught: it snaps off along weak planes in the bones and keeps thrashing while its owner runs. The oldest animal known to do it is Captorhinus, a small Early Permian reptile with the same fracture planes in its tail bones, 289 million years ago.",
+		"short": "It leaves its tail wriggling and runs"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
 		"short": "Quick catches spill extra elements"},

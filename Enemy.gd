@@ -101,6 +101,11 @@ var enroll_cooldown: float = 0.0
 # Inking (rooms/InkCloud.gd): coleoid cephalopods have an ink sac; hurt,
 # they squirt a cloud and jet off, hidden while it hangs in the water
 const INKERS = ["Syllipsimopodi"]
+# Captorhinus is the oldest animal known to drop its tail to escape: its
+# tail bones have the same fracture planes as a living skink's. Grabbed or
+# bitten, it leaves the tail wriggling behind and sprints off.
+const AUTOTOMY = ["Captorhinus"]
+var tail_dropped: bool = false
 const INK_COOLDOWN := 5.0
 var ink_cooldown: float = 0.0
 var ink_hide: float = 0.0
@@ -520,6 +525,21 @@ func make_elder():
 var juvenile: bool = false
 var young_of: Node2D = null # the grown one it trails
 var young_offset: Vector2 = Vector2.ZERO
+# A parent whose young was hurt comes for you, faster, for a few seconds
+# (Heleosaurus, a Permian varanopid found curled around its young; Waptia
+# carrying its eggs). Behaviour "parent_care".
+const GUARD_TIME := 5.0
+const GUARD_SPEED := 1.4
+var guard_time: float = 0.0
+
+func guard_young():
+	if dead or guard_time > 0.0:
+		return
+	guard_time = GUARD_TIME
+	speed *= GUARD_SPEED
+	become_hostile()
+	show_mood("!!", Color(1.0, 0.3, 0.2))
+	note_behaviour("parent_care")
 
 func make_juvenile():
 	if elder or juvenile or is_boss():
@@ -692,6 +712,10 @@ func _physics_tick(delta: float):
 		ink_cooldown -= delta
 	if ink_hide > 0:
 		ink_hide -= delta
+	if guard_time > 0.0:
+		guard_time -= delta
+		if guard_time <= 0.0:
+			speed /= GUARD_SPEED
 
 	# Bio-Electric knockback and stun processing
 	if knockback_velocity.length_squared() > 1.0:
@@ -2039,6 +2063,8 @@ func take_damage(amount: float):
 		become_hostile()
 	else:
 		alarm_kin()
+	if juvenile and is_instance_valid(young_of) and not young_of.dead:
+		young_of.guard_young()
 	health = max(0.0, health - amount)
 	if enemy_type == "enroll" and health > 0 and enroll_cooldown <= 0:
 		enroll_time = 1.8
@@ -2058,6 +2084,8 @@ func take_damage(amount: float):
 			note_behaviour("enrol")
 	if health > 0 and ink_cooldown <= 0 and fauna_name in INKERS:
 		squirt_ink()
+	if health > 0 and not tail_dropped and fauna_name in AUTOTOMY:
+		drop_tail()
 	hit_flash_timer = 0.18
 	hit_feedback(amount)
 	
@@ -2089,6 +2117,29 @@ func squirt_ink():
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(e) and e.get("hunt_target") == self:
 			e.hunt_target = null
+
+# The tail comes off and thrashes where it fell; the lizard runs. A hunter
+# after it takes the tail instead, and for a moment you lose it too.
+func drop_tail():
+	tail_dropped = true
+	ink_hide = 1.0
+	var away = Vector2.RIGHT.rotated(randf() * TAU)
+	if player and is_instance_valid(player):
+		away = (global_position - player.global_position).normalized().rotated(randf_range(-0.5, 0.5))
+	if body_art:
+		body_art.tail_cut = true
+	var tail = preload("res://rooms/DroppedTail.gd").new()
+	tail.position = position - away * 26.0
+	tail.angle = (-away).angle()
+	tail.col = base_tint
+	if get_parent():
+		get_parent().add_child(tail)
+	knockback_velocity = away * 800.0
+	SoundManager.play_sfx("dash", 1.5, -6.0)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e.get("hunt_target") == self:
+			e.hunt_target = null
+	note_behaviour("autotomy")
 
 func die():
 	if dead:

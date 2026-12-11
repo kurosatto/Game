@@ -110,7 +110,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -489,6 +489,65 @@ func t_dunes():
 	dn.next_gust = 99.0
 	await frames(3, Vector2(300, 540))
 	await snap("dunes")
+
+func t_mudflow():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("mudflow", 2)
+	d.waves_left = 0
+	var g = feature("Mudflow.gd")
+	check(g != null, "the mud slope is there")
+	check(main.in_combat(), "the mudflow room is a fight")
+	var foes = room().active_enemies.duplicate()
+	for e in foes:
+		e.set_physics_process(false)
+	var gp = room().global_position
+	# One animal right by the slope, one well beyond the reach line
+	var victim = foes[0]
+	victim.global_position = gp + Vector2(g.edge() + g.side * 120.0, 540.0)
+	var spared = foes[1] if foes.size() > 1 else null
+	if spared:
+		spared.global_position = gp + Vector2(g.reach + g.side * 260.0, 300.0)
+	var safe = gp + Vector2(g.reach + g.side * 200.0, 700.0)
+	await frames(int(60 * (g.WAIT + 0.5)), safe)
+	check(g.phase == "tell", "it rumbles first, the reach line showing (%s)" % g.phase)
+	await snap("mudflow_tell", true)
+	await frames(int(60 * (g.TELL + 0.3)), safe)
+	check(g.phase == "flow", "the mud slides (%s)" % g.phase)
+	main.behaviour_quiet_until = 0
+	await frames(30, safe)
+	await snap("mudflow_flow", true)
+	await frames(int(60 * (g.area.size.x / g.SPEED)), safe)
+	check(g.phase == "settled" and d.special_state.get("settled", false), "the mud settles at the line")
+	check(not is_instance_valid(victim) or victim.dead, "the animal by the slope is buried")
+	check(g.buried.size() >= 1, "it lies there as a fossil (%d)" % g.buried.size())
+	check(spared == null or (is_instance_valid(spared) and not spared.dead), "the one beyond the line is spared")
+	check(main.behaviours_seen.has("obrution"), "burial goes in the journal")
+	check(p.health >= 2 and not g.hurt_player, "standing beyond the line keeps you safe")
+	await snap("mudflow_settled", true)
+	var els0 = total(p.elements)
+	await frames(80, gp + g.buried[0][0])
+	check(total(p.elements) > els0 or room().get_children().any(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")), "stand on a fossil and you dig it out")
+	check(g.buried[0].size() >= 5, "it is marked dug")
+	for k in 3:
+		await kill_all()
+	await frames(40)
+	check(d.cleared, "the room clears")
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(250, 250))
+	var g2 = feature("Mudflow.gd")
+	check(g2 != null and g2.phase == "settled" and g2.buried.size() >= 1, "a revisit finds the mud settled, fossils in it")
+	# Caught by the front: hurt once, swept ahead of it
+	var d3 = await setup("mudflow", 2)
+	var g3 = feature("Mudflow.gd")
+	for e in room().active_enemies:
+		e.set_physics_process(false)
+	g3.phase = "flow"
+	var hp = p.health
+	p.invincibility_time = 0.0
+	await frames(1, room().global_position + Vector2(g3.edge() + g3.side * 40.0, 540.0), false)
+	await frames(10)
+	check(g3.hurt_player and p.health < hp, "the flow hurts you if it catches you")
+	check((p.global_position.x - room().global_position.x - g3.front) * g3.side > 0.0, "and sweeps you ahead of it")
 
 func t_baitball():
 	for f in [3, 5]:

@@ -50,6 +50,7 @@ var preview_parts: Dictionary = {}
 var preview_live: bool = false
 var _last_rot: float = 0.0
 var halo_pass: bool = false
+var tail_cut: bool = false # dropped its tail (Enemy.drop_tail): a stub left
 var body_only: bool = false # tools/fairhits.gd: leave out the paper rim
 # Attack timeline: seconds since the last strike (strike above is the pose
 # it drives), plus the body's whole-body lunge, a hurt flinch and a damped
@@ -1918,7 +1919,7 @@ func tetrapod(p: Dictionary):
 	var hw: float = p.hw
 	var bl: float = p.bl
 	var bw: float = p.bw
-	var tl: float = p.tl
+	var tl: float = p.tl * (0.22 if tail_cut else 1.0)
 	var tw: float = p.tw
 	var total = hl + bl + tl
 	var hx = total * 0.48
