@@ -704,7 +704,7 @@ func is_distasteful() -> bool:
 # Shell crushers: ratfish grind shellfish with tooth plates, horseshoe crabs
 # crack clams between the spiny bases of their legs. Armour and rolled-up
 # trilobites don't stop them (Enemy.take_damage, Enemy.armour_blocks).
-const CRUSHERS = ["chimaera", "horseshoe_crab"]
+const CRUSHERS = ["chimaera", "horseshoe_crab", "mantis_shrimp_line"]
 var _crusher_form := "?"
 var _crusher := false
 
