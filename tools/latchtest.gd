@@ -72,5 +72,8 @@ func _initialize():
 	check(p.latch_on == null, "it lets go after a while")
 	p.current_character_id = "ancestral_collar_cell"
 	check(not p.is_latcher(), "a cell can't latch")
+	# Mantis shrimps smash shells (Player.CRUSHERS)
+	p.current_character_id = "mantis_shrimp_line"
+	check(p.is_crusher(), "a mantis shrimp crushes shells")
 	print("LATCH done, %d failures" % failures)
 	quit(1 if failures > 0 else 0)

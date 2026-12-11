@@ -19,7 +19,7 @@ const FORM_PERKS = {
 	"pry": ["sea_star_line", "sea_star", "predatory_sea_snail", "moon_snail"],
 	"hawking": ["dragonfly_line"],
 	"slime": ["hagfish"],
-	"durophagy": ["chimaera", "horseshoe_crab"],
+	"durophagy": ["chimaera", "horseshoe_crab", "mantis_shrimp_line"],
 	"latch": ["lamprey"],
 }
 
@@ -186,7 +186,7 @@ const ALL = {
 		"fact": "Spines are among the oldest defences. Cambrian Wiwaxia was covered in overlapping scales with rows of long blades sticking up, and sea urchins have bristled with spines since the Ordovician. A hunter has to find a way round them, or not bite at all.",
 		"short": "Bite a spiny animal and you get hurt: shoot it instead"},
 	"durophagy": {"pic": "lineages/chimaera", "title": "SHELL CRUSHER",
-		"fact": "Armour only works until something evolves to crush it. Ratfish grind clams and snails between tooth plates they never shed, and horseshoe crabs crack shells between the spiny bases of their legs. Petalodont sharks like Janassa did the same in Palaeozoic seas.",
+		"fact": "Armour only works until something evolves to crush it. Ratfish grind clams and snails between tooth plates they never shed, horseshoe crabs crack shells between the spiny bases of their legs, and smashing mantis shrimps break snail shells with a club-like limb that strikes as fast as a bullet. Petalodont sharks like Janassa did the same in Palaeozoic seas.",
 		"short": "Shells and rolled-up trilobites don't stop you"},
 	"rush": {"pic": "lineages/shark_line", "title": "FEEDING RUSH",
 		"fact": "A hunter that finds a crowd of prey eats as fast as it can while the chance lasts. Today a sardine bait ball can be finished in minutes by sharks, dolphins and birds together.",
