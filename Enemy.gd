@@ -111,6 +111,17 @@ const DEATH_FEIGNERS = ["Permocupes"]
 const FEIGN_NEAR := 95.0
 var dead_play: float = 0.0
 var dead_play_cd: float = 0.0
+# Herds: Lystrosaurus bonebeds in the Karoo hold many animals that died
+# together, and big plant-eaters live in groups. Hurt one and the whole herd
+# bolts the same way, away from you, and tramples whatever is in its path.
+const HERDERS = ["Lystrosaurus", "Edaphosaurus"]
+const HERD_RANGE := 520.0
+const STAMPEDE_TIME := 2.4
+const STAMPEDE_PACE := 1.9
+const STAMPEDE_CD := 9.0
+var stampede: float = 0.0
+var stampede_dir: Vector2 = Vector2.RIGHT
+var stampede_cd: float = 0.0
 # Bites that carry venom: a centipede's fangs (its first legs), a scorpion's
 # sting. They slow you for a moment, like Euchambersia's bite.
 const VENOM_BITERS = ["Latzelia", "Pulmonoscorpius"]
@@ -779,6 +790,11 @@ func _physics_tick(delta: float):
 			# Up again and off
 			$Sprite2D.scale.y = absf($Sprite2D.scale.y)
 			flee_timer = 1.6
+		return
+	if stampede_cd > 0.0:
+		stampede_cd -= delta
+	if stampede > 0.0:
+		process_stampede(delta)
 		return
 	if fauna_name in DEATH_FEIGNERS and dead_play_cd <= 0.0 and not dead and health > 0 \
 			and player.global_position.distance_to(global_position) < FEIGN_NEAR:
@@ -1529,6 +1545,48 @@ func process_scavenge(delta: float) -> bool:
 	return true
 
 # The scare passes along the shoal, one neighbour after another
+func start_stampede():
+	if not player or not is_instance_valid(player):
+		return
+	var herd: Array = [self]
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != self and is_instance_valid(e) and not e.dead and e.get("fauna_name") == fauna_name \
+				and e.stampede_cd <= 0.0 and e.global_position.distance_to(global_position) < HERD_RANGE:
+			herd.append(e)
+	if herd.size() < 2:
+		return
+	var centre := Vector2.ZERO
+	for e in herd:
+		centre += e.global_position
+	centre /= herd.size()
+	# All one way: away from you, as seen from the middle of the herd. One on
+	# your far side runs straight at you.
+	var dir: Vector2 = (centre - player.global_position).normalized()
+	if dir == Vector2.ZERO:
+		dir = Vector2.RIGHT.rotated(randf() * TAU)
+	for e in herd:
+		e.stampede = STAMPEDE_TIME * randf_range(0.9, 1.1)
+		e.stampede_dir = dir.rotated(randf_range(-0.15, 0.15))
+		e.stampede_cd = STAMPEDE_CD
+		e.stun_timer = 0.0
+		# Alarmed: once it has run, it knows you for a threat
+		if e.mood != "hostile":
+			e.become_hostile()
+	note_behaviour("stampede")
+
+func process_stampede(delta: float):
+	stampede -= delta
+	velocity = stampede_dir * speed * STAMPEDE_PACE
+	if move_and_slide():
+		# Veer along a wall rather than pile into it
+		var n = get_last_slide_collision().get_normal()
+		stampede_dir = stampede_dir.bounce(n).normalized()
+	face_sprite(stampede_dir, delta, 10.0)
+	if player and is_instance_valid(player) and player.health > 0 and player.get("invincibility_time") <= 0.0 \
+			and player.has_method("touched_by") and player.touched_by(self):
+		player.popup_text(player.global_position, "TRAMPLED", Color(1.0, 0.6, 0.4))
+		player.take_damage(1, killer_name())
+
 func note_behaviour(id: String):
 	var m = get_tree().get_first_node_in_group("main")
 	if m and m.has_method("note_behaviour"):
@@ -2254,6 +2312,8 @@ func take_damage(amount: float):
 		squirt_ink()
 	if health > 0 and not tail_dropped and fauna_name in AUTOTOMY:
 		drop_tail()
+	if health > 0 and fauna_name in HERDERS and stampede_cd <= 0.0:
+		start_stampede()
 	hit_flash_timer = 0.18
 	hit_feedback(amount)
 	
