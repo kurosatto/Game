@@ -64,6 +64,7 @@ func begin(first: bool):
 		"conodont": _conodont()
 		"spawning": _spawning()
 		"aegirocassis": _aegirocassis()
+		"trackway": _trackway()
 	if first and kind != "ambush":
 		introduce()
 
@@ -434,6 +435,11 @@ func _anoxia(first: bool):
 func _tully():
 	peaceful()
 	add_feature("TullyMonster.gd", {"room": room, "state": state})
+
+# ---- Giant tracks: follow an Arthropleura trackway to its shed skin ----
+func _trackway():
+	peaceful()
+	add_feature("GiantTracks.gd", {"room": room, "state": state})
 
 # ---- Gentle giant: a filter-feeding radiodont cruises through ----
 func _aegirocassis():
