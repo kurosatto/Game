@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "aegirocassis", "trackway"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "aegirocassis", "trackway", "concretions"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -86,6 +86,8 @@ const ERAS = {
 	"aegirocassis": [3],
 	# Diplichnites cuithensis: Arthropleura trackways in Scotland and Nova Scotia
 	"trackway": [4],
+	# Mazon Creek, Illinois: fossils sealed inside siderite nodules
+	"concretions": [6],
 }
 
 # The picture each place has on the PLACES page of the fossil record
@@ -104,13 +106,14 @@ const PICS = {
 	"range": "fauna/inostrancevia", "hyoliths": "fauna/olenoides", "tully": "lineages/lamprey",
 	"hallucigenia": "fauna/helenodora", "conodont": "lineages/jawless_fish", "spawning": "fauna/fractofusus",
 	"aegirocassis": "lineages/early_arthropod", "trackway": "lineages/millipede",
+	"concretions": "lineages/horseshoe_crab",
 }
 
 static func pic(kind: String) -> String:
 	return "res://assets/%s_sheet.png" % PICS.get(kind, "lineages/ancestral_collar_cell")
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
-const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "aegirocassis", "trackway"]
+const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "aegirocassis", "trackway", "concretions"]
 
 const Worlds = preload("res://data/Worlds.gd")
 
@@ -173,6 +176,7 @@ static func title(kind: String, f: int) -> String:
 		"spawning": return "MASS SPAWNING"
 		"aegirocassis": return "GENTLE GIANT"
 		"trackway": return "GIANT TRACKS"
+		"concretions": return "IRONSTONE NODULES"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -225,6 +229,8 @@ static func fact(kind: String, f: int) -> String:
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
 		"trapdoors":
 			return "Arthrolycosa belonged to the Mesothelae, spiders with a segmented belly, and one family of them still lives in Southeast Asia: Liphistius. It waits in a burrow under a hinged silk lid, with lines of silk fanned out over the ground around it. A footfall on a line, and it rushes out and drags the prey under. Spiders hunted this way long before any spun a web to catch flying insects."
+		"concretions":
+			return "Lumps of ironstone lie in the estuary mud. Each one grew round something buried here: split it to see what."
 		"trackway":
 			return "Something with dozens of legs, half a metre wide, walked across this swamp floor. Its trackway is still here."
 		"aegirocassis":
@@ -300,6 +306,7 @@ static func how(kind: String, f: int) -> String:
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
 		"trapdoors": return "Tread softly near silk lines: creep up or shoot a lid to flush its spider out dazed."
+		"concretions": return "Break the nodules open for iron, and see what each one holds."
 		"trackway": return "Walk along the faint trackway to read it, and find what made it."
 		"aegirocassis": return "Eat the drifting plankton before its combs sweep it up. Swim beside it to watch."
 		"spawning": return "Wait for the spawn, then swim through the cloud to eat it."
