@@ -30,6 +30,7 @@ func _initialize():
 	main.current_room_pos = pick
 	main.load_room(pick)
 	var room = main.current_room_node
+	room.room_data.waves_left = 0 # an empty room would call a new wave
 	for e in get_nodes_in_group("enemies"):
 		room.active_enemies.erase(e)
 		e.queue_free()
@@ -41,6 +42,10 @@ func _initialize():
 	var a = room.active_enemies.back()
 	room.spawn_enemy(Vector2(1060, 540), "fly@Meganeura", 4)
 	var b = room.active_enemies.back()
+	# Some rooms wake their animals hostile; this test is about calm rivals
+	for e in [a, b]:
+		e.mood = "calm"
+		e.calm_timer = 0.0
 	main.behaviour_quiet_until = 0
 	p.invincibility_time = 99.0
 	p.stealth = 1.0

@@ -1665,6 +1665,9 @@ func start_stampede():
 
 func process_stampede(delta: float):
 	stampede -= delta
+	# Dust kicked up behind the running herd
+	if fmod(anim_timer, 0.12) < delta:
+		preload("res://rooms/SiltPuffs.gd").puff(global_position - stampede_dir * $CollisionShape2D.shape.radius, 1.6, -stampede_dir)
 	velocity = stampede_dir * speed * STAMPEDE_PACE
 	if move_and_slide():
 		# Veer along a wall rather than pile into it
@@ -1675,6 +1678,9 @@ func process_stampede(delta: float):
 			and player.has_method("touched_by") and player.touched_by(self):
 		player.popup_text(player.global_position, "TRAMPLED", Color(1.0, 0.6, 0.4))
 		player.take_damage(1, killer_name())
+		var main = get_tree().get_first_node_in_group("main")
+		if main and main.has_method("shake_camera"):
+			main.shake_camera(5.0)
 
 func note_behaviour(id: String):
 	var m = get_tree().get_first_node_in_group("main")
@@ -2512,6 +2518,9 @@ func process_clash(delta: float):
 	var r = global_position - mid
 	if clash > 0.0:
 		# Spiral round the middle, wingtips almost touching
+		# Wings clattering as they clash
+		if fmod(anim_timer, 0.45) < delta:
+			SoundManager.play_sfx("hit_glance", randf_range(1.4, 1.7), -14.0)
 		var want = mid + r.normalized().rotated(delta * 7.0) * max(28.0, r.length() * 0.9)
 		velocity = (want - global_position) / max(delta, 0.001)
 		velocity = velocity.limit_length(speed * 2.2)
