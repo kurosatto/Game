@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -82,6 +82,9 @@ const ALL = {
 	"stampede": {"pic": "fauna/lystrosaurus", "title": "HERD BOLTS",
 		"fact": "In the Karoo of South Africa, Lystrosaurus fossils lie by the dozen in bonebeds, many animals that died together, and big plant-eaters today live in herds. A herd has many eyes; when one animal is caught, the rest bolt together, all one way, and anything in their path is run down.",
 		"short": "Hurt one, and its herd bolts and tramples"},
+	"brood": {"pic": "lineages/early_arthropod", "title": "EGGS UNDER THE SHELL",
+		"fact": "Some Waptia fossils from the Burgess Shale carry up to about two dozen eggs tucked under the front of the shell, between the legs: the oldest known animal looking after its eggs, 508 million years ago. Crayfish and many shrimps still carry their eggs this way.",
+		"short": "Some Waptia carry eggs; they spill as food"},
 	"jet": {"pic": "lineages/nautilus", "title": "JET ESCAPE",
 		"fact": "A nautilus, a squid or an ammonoid breathes water into its mantle and squirts it out through a funnel, which shoots it backwards. Struck, the shelled cephalopods of the Palaeozoic jetted off shell first, as Nautilus does today.",
 		"short": "Hit a shelled cephalopod and it jets backwards"},
