@@ -954,8 +954,10 @@ func process_mood(delta: float):
 		if alert_timer <= 0:
 			become_hostile()
 		return
-	var reach = aggro_radius * player_notice() * hunt_focus()
+	var reach = aggro_radius * player_notice() * hunt_focus() * dark_sight()
 	if d < reach:
+		if in_dark_room() and fauna_name in DARK_SENSERS and temper != "timid":
+			note_behaviour("dark_senses")
 		if temper == "timid":
 			# Backs off rather than fights, until it is hurt or cornered
 			velocity = -to_p.normalized().rotated(sin(anim_timer * 4.0 + weave_phase) * 0.5) * speed * 0.75
@@ -1043,6 +1045,27 @@ func process_court(delta: float) -> bool:
 
 # Hard-to-spot forms, holding still or hiding shrink how far animals notice
 # you (Player.notice_mult)
+# In a pitch-dark room (special "dark") eyes are little use: animals that
+# hunt by sight notice you at half range. Those that live by other senses
+# don't care: Cacops by its big eardrum, sharks by smell, the lateral line
+# and the electric sense, scorpions and spiders by footfalls through the
+# ground, centipedes and velvet worms by touch.
+const DARK_SENSERS = ["Cacops", "Pulmonoscorpius", "Arthrolycosa", "Latzelia", "Helenodora",
+	"Falcatus", "Stethacanthus", "Orthacanthus", "Xenacanthus", "Echinochimaera", "Coelacanthus"]
+const DARK_SIGHT := 0.55
+var _dark: int = -1
+
+func in_dark_room() -> bool:
+	if _dark < 0:
+		var rd = get_parent().get("room_data") if get_parent() else null
+		_dark = 1 if (rd != null and rd.get("special") == "dark") else 0
+	return _dark == 1
+
+func dark_sight() -> float:
+	if fauna_name in DARK_SENSERS or not in_dark_room():
+		return 1.0
+	return DARK_SIGHT
+
 func player_notice() -> float:
 	return player.notice_mult() if player.has_method("notice_mult") else 1.0
 

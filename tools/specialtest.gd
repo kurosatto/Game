@@ -915,6 +915,12 @@ func t_dark():
 		check(fog.light_radius() < fog.radius * 0.5, "you see only a glimmer (%d of %d px)" % [fog.light_radius(), fog.radius])
 		check(main.get_tree().get_nodes_in_group("fog_lights").is_empty(), "nothing glows")
 		check(main.in_combat(), "the dark room has animals to fight")
+		if f == 5:
+			room().spawn_enemy(Vector2(1500, 300), "pacer@Cacops", 5)
+			var cac = room().active_enemies.back()
+			var sighted = room().active_enemies.filter(func(e): return is_instance_valid(e) and not (e.get("fauna_name") in e.DARK_SENSERS))
+			check(cac.dark_sight() == 1.0, "Cacops hears you in the dark at full range")
+			check(sighted.size() > 0 and sighted[0].dark_sight() < 0.6, "animals that hunt by sight notice you only close up")
 		if out != "":
 			# A form with a few good senses, and animals on the move, to show them
 			var prof = {1: {"Touch": 6, "Chemical sense": 7}, 3: {"Lateral line": 8, "Electroreception": 7, "Smell": 4}, 5: {"Smell": 8, "Vibration": 7, "Touch": 4}}[f]
