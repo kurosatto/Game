@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -491,6 +491,41 @@ func t_dunes():
 	dn.next_gust = 99.0
 	await frames(3, Vector2(300, 540))
 	await snap("dunes")
+
+func t_dawn():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("dawn", 5)
+	check(main.in_combat(), "the cold dawn is a fight")
+	var g = feature("ColdDawn.gd")
+	check(g != null and g.patches.size() == 3, "three patches of first sun")
+	var foes = room().active_enemies.filter(func(e): return is_instance_valid(e) and e.get("chill") != null)
+	check(foes.size() >= 2, "animals to warm (%d)" % foes.size())
+	if foes.size() < 2:
+		return
+	for e in foes:
+		e.stun_timer = 99.0
+	p.invincibility_time = 99.0
+	await frames(3, Vector2(300, 540))
+	check(foes[0].chill < 0.5, "animals start slow with cold (%.2f)" % foes[0].chill)
+	check(g.warm_blooded or p.slow_mult < 0.8, "you start slow with cold too (%.2f)" % p.slow_mult)
+	var sun = foes[0]
+	var shade = foes[1]
+	var far := Vector2.ZERO
+	for k in 40:
+		far = Vector2(randf_range(200, 1700), randf_range(200, 880))
+		if not g.in_sun(far): break
+	for i in 90:
+		sun.global_position = g.global_position + g.patches[0]
+		shade.global_position = g.global_position + far
+		p.global_position = Vector2(960, 540)
+		await physics_frame
+	check(sun.chill > shade.chill + 0.04, "the sun warms an animal faster (%.2f vs %.2f)" % [sun.chill, shade.chill])
+	check(main.behaviours_seen.has("basking"), "basking goes in the journal")
+	await snap("dawn")
+	g.dawn = 0.995
+	g.warmth.clear()
+	for i in 20: await physics_frame
+	check(g.in_sun(far) and room().room_data.special_state.get("done", false), "by full sun the whole room is lit")
 
 func t_mudflow():
 	preload("res://data/Worlds.gd").sea = false

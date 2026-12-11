@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -79,6 +79,9 @@ const ALL = {
 	"egg_case": {"pic": "lineages/shark_line", "title": "SPIRAL EGG CASE",
 		"fact": "Palaeoxyris is a fossil shark egg capsule, a spindle with spiral ridges and a long stalk once wound round water plants. Horn sharks and Port Jackson sharks still lay spiral egg cases and wedge them into rocks; a fat yolk feeds the pup for months, which makes an unguarded case a meal.",
 		"short": "Rest against an egg case to tear it open"},
+	"basking": {"pic": "fauna/lystrosaurus", "title": "BASKING",
+		"fact": "An animal that makes little heat of its own warms up in the sun. A lizard at dawn lies flat to the light and can barely run until it is warm; then it is quick. Permian reptiles, amphibians and early synapsids lived the same way, and the sails of Dimetrodon may have caught the morning sun.",
+		"short": "Cold animals are slow until the sun warms them"},
 	"sandstorm": {"pic": "fauna/diictodon", "title": "BLOWING SAND",
 		"fact": "In a sandstorm animals stop, shut their eyes and nostrils, or burrow. A hunter can't see prey a few metres off, and nothing can follow a track: the wind fills every footprint. Only tracks made on damp sand, then quickly buried by dry, survive as fossils.",
 		"short": "In a gust of sand, animals lose sight of you"},

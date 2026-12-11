@@ -719,13 +719,16 @@ func skitter_mult() -> float:
 	var s := sin(TAU * anim_timer / SKITTER_CYCLE + weave_phase * 3.0)
 	return lerp(SKITTER_LOW, SKITTER_HIGH, smoothstep(-0.35, 0.15, s))
 
+# Below 1 while cold (rooms/ColdDawn.gd): an ectotherm before the sun warms it
+var chill: float = 1.0
+
 func _physics_process(delta: float):
-	var k := skitter_mult()
+	var k := skitter_mult() * chill
 	if k == 1.0:
 		_physics_tick(delta)
 		return
 	speed *= k
-	_physics_tick(delta)
+	_physics_tick(delta * (0.5 + 0.5 * chill))
 	speed /= k
 
 func _physics_tick(delta: float):
