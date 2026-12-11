@@ -125,7 +125,9 @@ func step_to(target: Vector2i) -> bool:
 				return true
 		main.player.global_position = main.current_room_node.global_position + Vector2(960, 540)
 		await wait(70)
-	report("STUCK at %s trying door %s (open=%s locked=%s time_scale=%s transitioning=%s room=%s)" % [cur, dir, door.is_open, door.is_locked, Engine.time_scale, main.is_transitioning, main.current_room_pos])
+	var rd = main.dungeon_rooms.get(main.current_room_pos)
+	var alive = get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and not e.dead).map(func(e): return "%s/%s" % [e.get("fauna_name"), e.get("enemy_type")])
+	report("STUCK at %s trying door %s (open=%s locked=%s time_scale=%s transitioning=%s room=%s type=%s special=%s lair=%s cleared=%s combat=%s alive=%s)" % [cur, dir, door.is_open, door.is_locked, Engine.time_scale, main.is_transitioning, main.current_room_pos, rd.type if rd else -1, rd.special if rd else "", rd.lair if rd else "", rd.cleared if rd else false, main.hud.in_combat(), alive])
 	return false
 
 func run():
