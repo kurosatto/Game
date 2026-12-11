@@ -49,6 +49,7 @@ func begin(first: bool):
 		"dunes": _dunes(first)
 		"mudflow": _mudflow(first)
 		"mat": _mat()
+		"stumps": _stumps()
 	if first and kind != "ambush":
 		introduce()
 
@@ -404,6 +405,11 @@ func _cupreef():
 func _dunes(first: bool):
 	fight(first)
 	add_feature("Dunes.gd", {"room": room, "state": state})
+
+# ---- Hollow stumps: look inside for Hylonomus, snails and bones ----
+func _stumps():
+	peaceful()
+	add_feature("HollowStumps.gd", {"room": room, "state": state})
 
 # ---- Microbial mat: graze the bacteria before the Dickinsonia do ----
 func _mat():

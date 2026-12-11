@@ -88,6 +88,8 @@ func kill_all():
 		for e in room().active_enemies.duplicate():
 			if is_instance_valid(e) and not e.dead:
 				e.enroll_time = 0.0 # a follower's bite can leave a trilobite rolled up
+				if e.get("burrow_state") in ["under", "rise"]:
+					e.burrow_state = "walk" # a Diictodon underground can't be hit
 				e.take_damage(9999.0)
 		await frames(30)
 
@@ -110,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -575,6 +577,30 @@ func t_mat():
 	await frames(10, Vector2(250, 250))
 	var g2 = feature("MicrobialMat.gd")
 	check(g2 != null and g2.scars.size() >= 1 and g2.patches.any(func(x): return x.left < 0.9), "a revisit keeps the grazed mat and the scars")
+
+func t_stumps():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("stumps", 4)
+	check(not main.in_combat(), "the hollow stumps room has open doors")
+	var g = feature("HollowStumps.gd")
+	check(g != null and g.stumps.size() >= 5, "hollow stumps stand about (%d)" % (g.stumps.size() if g else 0))
+	main.behaviour_quiet_until = 0
+	var gp = room().global_position
+	var had = get_nodes_in_group("enemies")
+	var els0 = total(p.elements)
+	for q in g.stumps:
+		await frames(70, gp + q.pos + Vector2(0, 80))
+	check(g.stumps.all(func(q): return q.open), "standing by each stump looks inside")
+	var fresh = get_nodes_in_group("enemies").filter(func(e): return not had.has(e))
+	check(fresh.any(func(e): return e.fauna_name == "Hylonomus"), "a Hylonomus bolts out of one")
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(orbs > 0 or total(p.elements) > els0, "shells and bones give elements")
+	check(main.behaviours_seen.has("stumps"), "it goes in the journal")
+	await snap("stumps", true)
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(250, 250))
+	var g2 = feature("HollowStumps.gd")
+	check(g2 != null and g2.stumps.all(func(q): return q.open), "a revisit finds them already searched")
 
 func t_baitball():
 	for f in [3, 5]:

@@ -866,13 +866,77 @@ func process_mood(delta: float):
 	# Young ones keep close to their parent while all is calm
 	if juvenile and is_instance_valid(young_of) and not young_of.dead:
 		home_pos = young_of.global_position + young_offset
-	if flee_hunter(delta) or process_hunt(delta) or process_steal(delta) or process_carrion(delta) or process_lurk(delta):
+	if flee_hunter(delta) or process_hunt(delta) or process_steal(delta) or process_carrion(delta) or process_lurk(delta) or process_court(delta):
 		return
 	process_idle(delta, to_p)
 	# Bumping into a calm animal is rude
 	for i in get_slide_collision_count():
 		if get_slide_collision(i).get_collider() == player:
 			notice()
+
+# Courtship: a fossil pair of Falcatus from Bear Gulch, Montana, has the
+# male holding the female's fin with the hooked spine on his head, and the
+# brush-topped spine of Stethacanthus males was most likely a display. Two
+# calm ones of these sharks pair up now and then and circle each other; while
+# they court they pay you little heed, and the first blow lands hard.
+const COURTERS = ["Falcatus", "Stethacanthus"]
+const COURT_TIME := 9.0
+const COURT_REST := 20.0
+var court_partner: Node2D = null
+var court_time: float = 0.0
+var court_cd: float = 4.0
+var court_scan: float = 0.0
+
+func end_court():
+	var mate = court_partner
+	court_partner = null
+	court_time = 0.0
+	court_cd = COURT_REST
+	if is_instance_valid(mate) and mate.court_partner == self:
+		mate.end_court()
+
+func process_court(delta: float) -> bool:
+	if fauna_name not in COURTERS or juvenile:
+		return false
+	if court_partner == null:
+		if court_cd > 0.0:
+			court_cd -= delta
+			return false
+		court_scan -= delta
+		if court_scan > 0.0:
+			return false
+		court_scan = 1.0
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e == self or not is_instance_valid(e) or e.get("fauna_name") != fauna_name or e.dead or e.juvenile:
+				continue
+			if e.mood != "calm" or e.court_partner != null or e.global_position.distance_to(global_position) > 520.0:
+				continue
+			court_partner = e
+			court_time = COURT_TIME
+			e.court_partner = self
+			e.court_time = COURT_TIME
+			break
+		if court_partner == null:
+			return false
+	if not is_instance_valid(court_partner) or court_partner.dead or court_partner.mood != "calm":
+		end_court()
+		return false
+	court_time -= delta
+	if court_time <= 0.0:
+		end_court()
+		return false
+	# Circle each other round the point between them
+	var centre = (global_position + court_partner.global_position) * 0.5
+	var off = global_position - centre
+	if off.length() < 1.0:
+		off = Vector2.RIGHT.rotated(weave_phase)
+	var target = centre + off.normalized().rotated(1.1) * 55.0
+	velocity = (target - global_position).normalized() * min(speed * 0.55, (target - global_position).length() / max(delta, 0.001))
+	move_and_slide()
+	face_sprite(velocity if velocity.length() > 5.0 else court_partner.global_position - global_position, delta, 6.0, idle_face_offset())
+	$Sprite2D.frame = int(fmod(anim_timer * 6.0, 4.0))
+	note_behaviour("courtship")
+	return true
 
 # Hard-to-spot forms, holding still or hiding shrink how far animals notice
 # you (Player.notice_mult)
@@ -916,6 +980,7 @@ func become_hostile():
 		leave_lurk()
 	mood = "hostile"
 	calm_timer = 0.0
+	end_court()
 	$Sprite2D.scale = Vector2.ONE * base_scale
 	$Sprite2D.modulate = base_tint
 	# Ready to act, but not instantly: a fair beat after the "!"
@@ -2094,6 +2159,11 @@ func take_damage(amount: float):
 		amount *= AMBUSH_MULT
 		player.popup_text(global_position, "AMBUSH", Color(1.0, 0.8, 0.4))
 		note_behaviour("ambush")
+	# Caught courting, eyes only for its mate: the first blow lands hard
+	if court_time > 0.0 and mood != "hostile":
+		amount *= FEED_SURPRISE
+		if player and is_instance_valid(player):
+			player.popup_text(global_position, "×1.5", Color(1.0, 0.8, 0.4))
 	# Caught with its head down in a meal: the first blow lands hard
 	if feed_timer > 0.0:
 		if mood != "hostile":
@@ -2525,6 +2595,8 @@ func can_be_caught() -> bool:
 func hunt_focus() -> float:
 	if feed_timer > 0.0:
 		return 0.45
+	if court_time > 0.0:
+		return 0.5
 	if is_instance_valid(hunt_target):
 		return 0.65
 	return 1.0
