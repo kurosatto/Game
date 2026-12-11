@@ -101,6 +101,11 @@ var enroll_cooldown: float = 0.0
 # Inking (rooms/InkCloud.gd): coleoid cephalopods have an ink sac; hurt,
 # they squirt a cloud and jet off, hidden while it hangs in the water
 const INKERS = ["Syllipsimopodi"]
+# Brood care: some Waptia carry a clutch of eggs under the shell
+const BROODERS = ["Waptia"]
+const BROOD_CHANCE := 0.5
+var brood: Node2D = null
+var brood_rolled: bool = false
 # Shelled cephalopods escape like squid: water squirted out of the funnel
 # shoots them backwards, shell first, out of reach
 const JETTERS = ["Orthoceras", "Goniatites", "Waagenoceras", "Plectronoceras"]
@@ -749,6 +754,11 @@ func _physics_process(delta: float):
 
 func _physics_tick(delta: float):
 	anim_timer += delta
+	if not brood_rolled:
+		brood_rolled = true
+		if fauna_name in BROODERS and body_art and not juvenile and randf() < BROOD_CHANCE:
+			brood = preload("res://rooms/BroodEggs.gd").new()
+			body_art.add_child(brood)
 
 	if hit_flash_timer > 0:
 		hit_flash_timer -= delta
@@ -2355,6 +2365,22 @@ func squirt_ink():
 		if is_instance_valid(e) and e.get("hunt_target") == self:
 			e.hunt_target = null
 
+# Its eggs spill where it falls: food
+func drop_brood():
+	if brood == null or not is_instance_valid(brood):
+		return
+	brood.queue_free()
+	brood = null
+	if not get_parent():
+		return
+	for el in ["P", "P", "P"]:
+		var orb = biomass_orb_script.new()
+		orb.value = 0.05
+		orb.element = el
+		orb.position = position + Vector2.from_angle(randf() * TAU) * randf_range(8.0, 22.0)
+		get_parent().add_child.call_deferred(orb)
+	note_behaviour("brood")
+
 func jet_away():
 	if not player or not is_instance_valid(player):
 		return
@@ -2521,6 +2547,7 @@ func die():
 		return
 	dead = true
 	orphan_young()
+	drop_brood()
 	SoundManager.play_kill(body_material(), is_boss())
 	SettingsManager.buzz(14, 0.3) # a tick you feel for each catch
 	if juvenile:
