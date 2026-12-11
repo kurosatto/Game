@@ -6,7 +6,9 @@
 # these feeding traces (Epibaion) end at a Dickinsonia fossil.
 # Here mat patches cover the floor. Rest on one and you graze it, a little
 # phosphorus and sulphur at a time (a collar cell lives on bacteria). The
-# Dickinsonia are grazing the same patches: get to the good ones first.
+# Dickinsonia are grazing the same patches, and a Kimberella scrapes at them
+# with its proboscis, leaving fans of paired scratches (Kimberichnus): get to
+# the good ones first.
 extends Node2D
 
 var INK: Color = preload("res://data/EraLook.gd").room_ink()
@@ -25,7 +27,7 @@ var state: Dictionary = {}
 var player: Node2D = null
 var time: float = 0.0
 var patches: Array = []   # {pos, r, left, seed, owed}
-var scars: Array = []     # [pos, angle] Epibaion traces
+var scars: Array = []     # [pos, angle, kind] Epibaion ovals, Kimberichnus fans
 var grazers: Array = []   # {e, target, rest}
 var pen = preload("res://InkBatch.gd").new()
 var bite_n: int = 0
@@ -44,8 +46,9 @@ func _ready():
 	var Special = preload("res://rooms/SpecialRoom.gd")
 	for i in GRAZERS:
 		var q = patches[(i * 3) % patches.size()]
-		var e = Special.make_puppet(room, floor_num, "Dickinsonia", "tank", q.pos + Vector2(randf_range(-30, 30), randf_range(-30, 30)))
-		grazers.append({"e": e, "target": -1, "rest": randf_range(0.5, 2.0)})
+		var kim = i == GRAZERS - 1
+		var e = Special.make_puppet(room, floor_num, "Kimberella" if kim else "Dickinsonia", "pacer" if kim else "tank", q.pos + Vector2(randf_range(-30, 30), randf_range(-30, 30)))
+		grazers.append({"e": e, "target": -1, "rest": randf_range(0.5, 2.0), "fan": kim})
 
 func _lay() -> Array:
 	var out: Array = []
@@ -129,7 +132,7 @@ func _graze_dick(g: Dictionary, delta: float):
 	q.left -= take
 	if g.rest <= 0.0 or q.left <= 0.05:
 		# Glide on, leaving the oval scar where it lay
-		scars.append([e.position, e.get_node("Sprite2D").rotation])
+		scars.append([e.position, e.get_node("Sprite2D").rotation, "fan" if g.get("fan", false) else "oval"])
 		state["scars"] = scars
 		g.rest = 0.0
 		g.target = -1
@@ -142,6 +145,15 @@ func _draw():
 	for s in scars:
 		var p: Vector2 = s[0]
 		var ax = Vector2.from_angle(s[1] - PI / 2)
+		if s.size() > 2 and s[2] == "fan":
+			# Kimberichnus: paired scratches fanning out ahead of where it sat
+			for k in 9:
+				var a = s[1] - PI / 2 + lerp(-0.9, 0.9, k / 8.0)
+				var d = Vector2.from_angle(a)
+				for side in [-2.5, 2.5]:
+					var o = d.orthogonal() * side
+					pen.draw_line(p + d * 16.0 + o, p + d * 46.0 + o, Color(INK, 0.45), 1.2, true)
+			continue
 		var outline := PackedVector2Array()
 		for k in 21:
 			var a = TAU * k / 20.0

@@ -105,6 +105,15 @@ const INKERS = ["Syllipsimopodi"]
 # tail bones have the same fracture planes as a living skink's. Grabbed or
 # bitten, it leaves the tail wriggling behind and sprints off.
 const AUTOTOMY = ["Captorhinus"]
+# Playing dead: touched or cornered, many beetles drop, pull in their legs
+# and lie still; a hunter that only strikes at moving prey loses interest.
+const DEATH_FEIGNERS = ["Permocupes"]
+const FEIGN_NEAR := 95.0
+var dead_play: float = 0.0
+var dead_play_cd: float = 0.0
+# Bites that carry venom: a centipede's fangs (its first legs), a scorpion's
+# sting. They slow you for a moment, like Euchambersia's bite.
+const VENOM_BITERS = ["Latzelia", "Pulmonoscorpius"]
 var tail_dropped: bool = false
 # Some seconds after a meal a hunter leaves a coprolite (rooms/Coprolite.gd)
 var last_meal: String = ""
@@ -747,6 +756,20 @@ func _physics_tick(delta: float):
 		knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, delta * 2400.0)
 		return
 
+	if dead_play_cd > 0.0:
+		dead_play_cd -= delta
+	if dead_play > 0.0:
+		dead_play -= delta
+		velocity = Vector2.ZERO
+		if dead_play <= 0.0:
+			# Up again and off
+			$Sprite2D.scale.y = absf($Sprite2D.scale.y)
+			flee_timer = 1.6
+		return
+	if fauna_name in DEATH_FEIGNERS and dead_play_cd <= 0.0 and not dead and health > 0 \
+			and player.global_position.distance_to(global_position) < FEIGN_NEAR:
+		play_dead()
+		return
 	if stun_timer > 0:
 		stun_timer -= delta
 		return
@@ -1909,6 +1932,10 @@ func check_contact_damage():
 	if player.get("invincibility_time") > 0.0 or not player.has_method("touched_by"):
 		return
 	if player.touched_by(self):
+		# Venom first: the hit's own invincibility would shrug off the slow
+		if fauna_name in VENOM_BITERS and player.has_method("apply_slow"):
+			player.apply_slow(1.4, 0.65, "VENOM")
+			note_behaviour("venom")
 		player.take_damage(damage, killer_name())
 		taste_player()
 		slime_attacker()
@@ -2236,6 +2263,20 @@ func squirt_ink():
 
 # The tail comes off and thrashes where it fell; the lizard runs. A hunter
 # after it takes the tail instead, and for a moment you lose it too.
+func play_dead():
+	dead_play = randf_range(2.6, 3.4)
+	dead_play_cd = dead_play + 5.0
+	velocity = Vector2.ZERO
+	knockback_velocity = Vector2.ZERO
+	# Flipped on its back, legs drawn in
+	$Sprite2D.scale.y = -absf($Sprite2D.scale.y)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e.get("hunt_target") == self:
+			e.hunt_target = null
+	if player and is_instance_valid(player) and player.has_method("popup_text"):
+		player.popup_text(global_position + Vector2(0, -30), "PLAYING DEAD", Color(0.85, 0.85, 0.7))
+	note_behaviour("play_dead")
+
 func drop_tail():
 	tail_dropped = true
 	ink_hide = 1.0
@@ -2591,7 +2632,7 @@ func is_hunter() -> bool:
 	return FoodWeb.is_hunter(fauna_name) and not is_boss()
 
 func can_be_caught() -> bool:
-	return not dead and not elder and not is_burrowed() and not is_enrolled() and ink_hide <= 0.0 and in_cover == null and is_in_group("enemies")
+	return not dead and not elder and not is_burrowed() and not is_enrolled() and ink_hide <= 0.0 and in_cover == null and dead_play <= 0.0 and is_in_group("enemies")
 
 # Too busy with a meal (or the chase) to look round for you
 func hunt_focus() -> float:
