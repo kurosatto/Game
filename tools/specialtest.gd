@@ -523,7 +523,7 @@ func t_mudflow():
 	check(not is_instance_valid(victim) or victim.dead, "the animal by the slope is buried")
 	check(g.buried.size() >= 1, "it lies there as a fossil (%d)" % g.buried.size())
 	check(spared == null or (is_instance_valid(spared) and not spared.dead), "the one beyond the line is spared")
-	check(main.behaviours_seen.has("obrution"), "burial goes in the journal")
+	check(main.hud.journal.any(func(j): return j[0] == "BURIED ALIVE"), "burial goes in the journal")
 	check(p.health >= 2 and not g.hurt_player, "standing beyond the line keeps you safe")
 	await snap("mudflow_settled", true)
 	var els0 = total(p.elements)

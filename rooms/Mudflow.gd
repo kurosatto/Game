@@ -17,6 +17,7 @@ const WAIT := 7.0      # seconds into the fight before it rumbles
 const TELL := 3.0      # rumbling, the reach line showing
 const SPEED := 300.0   # px/s the front slides
 const FRONT := 90.0    # how deep the billowing front is
+const BURIAL_FACT = "Most animals rot or are eaten when they die. The Burgess Shale animals were buried alive by mudflows sliding off a reef cliff, sealed away from scavengers and oxygen, so even their guts, gills and legs were kept as dark films on the rock. Geologists call sudden burial like this obrution."
 
 var floor_num: int = 2
 var room: Node2D = null
@@ -149,8 +150,8 @@ func _bury():
 		if player and is_instance_valid(player):
 			player.popup_text(Vector2(front, area.position.y + 160.0) + gp, "BURIED!", Color(0.98, 0.76, 0.38))
 		var main = get_tree().get_first_node_in_group("main")
-		if main and main.has_method("note_behaviour"):
-			main.note_behaviour("obrution")
+		if main and main.get("hud") and main.hud.has_method("note_journal"):
+			main.hud.note_journal("BURIED ALIVE", BURIAL_FACT, "res://assets/fauna/marrella_sheet.png")
 	if player and is_instance_valid(player) and player.health > 0:
 		var pp = player.global_position - gp
 		if behind(pp, 10.0):

@@ -1232,6 +1232,8 @@ func process_armoured(delta: float):
 func armour_blocks() -> bool:
 	if enemy_type != "armoured" or not player or not is_instance_valid(player):
 		return false
+	if player.has_method("is_crusher") and player.is_crusher():
+		return false
 	return facing.dot((player.global_position - global_position).normalized()) > 0.45
 
 # Orthoceras: lines up, then jets shell-first across the room until it hits
@@ -2171,10 +2173,16 @@ func take_damage(amount: float):
 				m.kin_wary = KIN_WARY
 	if is_burrowed():
 		return
+	var crusher: bool = player != null and is_instance_valid(player) and player.has_method("is_crusher") and player.is_crusher()
 	if is_enrolled():
-		# Rolled up: the blow glances off the shell
-		SoundManager.play_sfx("hit_glance", randf_range(0.9, 1.1))
-		return
+		if not crusher:
+			# Rolled up: the blow glances off the shell
+			SoundManager.play_sfx("hit_glance", randf_range(0.9, 1.1))
+			return
+		# Shell crushers bite straight through the armour
+		amount *= 0.6
+		player.popup_text(global_position, "CRUNCH", Color(1.0, 0.8, 0.4))
+		note_behaviour("durophagy")
 	# Sketched from life this run (rooms/FieldSketch.gd): you know where it is soft
 	if player and is_instance_valid(player) and fauna_name != "" and player.get("sketched") and player.sketched.has(fauna_name):
 		amount *= FieldSketch.BONUS
