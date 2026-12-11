@@ -2223,6 +2223,8 @@ func check_contact_damage():
 		return
 	if player.get("invincibility_time") > 0.0 or not player.has_method("touched_by"):
 		return
+	if player.get("latch_on") == self:
+		return # a lamprey on its flank, out of reach of its jaws
 	if player.touched_by(self):
 		# Venom first: the hit's own invincibility would shrug off the slow
 		if fauna_name in VENOM_BITERS and player.has_method("apply_slow"):

@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting", "trapdoor", "cannibal", "healed_bite", "threat_display", "shell_shelter", "home_range", "wind_sense", "finless"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting", "trapdoor", "cannibal", "healed_bite", "threat_display", "shell_shelter", "home_range", "wind_sense", "finless", "latch"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -20,6 +20,7 @@ const FORM_PERKS = {
 	"hawking": ["dragonfly_line"],
 	"slime": ["hagfish"],
 	"durophagy": ["chimaera", "horseshoe_crab"],
+	"latch": ["lamprey"],
 }
 
 static func perks_for(form_id: String) -> Array:
@@ -109,6 +110,9 @@ const ALL = {
 	"finless": {"pic": "fauna/sacabambaspis", "title": "NO PAIRED FINS",
 		"fact": "The first fish, like Sacabambaspis and Arandaspis, had no paired fins, only a tail. They could drive forward but could not brake, hover or turn sharply, and swung round in wide arcs. Paired fins came later, and in time became the arms and legs of four-limbed animals, yours too if you are one.",
 		"short": "Finless fish turn in wide arcs: cut them off"},
+	"latch": {"pic": "lineages/sea_lamprey", "title": "LATCHED ON",
+		"fact": "A lamprey fastens onto a bigger fish with the round, toothed sucker of its mouth, rasps a wound with its tongue and feeds on blood and flesh, riding along for days. Priscomyzon, a lamprey 360 million years old, already had the sucker. Dash into an animal to latch on; dash again to let go.",
+		"short": "Dash into an animal to latch on and feed"},
 	"cannibal": {"pic": "lineages/shark_line", "title": "EATING ITS OWN",
 		"fact": "Fossil droppings of the river shark Orthacanthus hold the teeth of young xenacanth sharks, maybe its own kind: the young grew up in shallow nurseries, and the adults ate them when they could. Pike and many sharks still eat their own young.",
 		"short": "Grown xenacanth sharks eat young of their kind"},
