@@ -7,7 +7,7 @@ extends RefCounted
 
 # Each one's "pic" is a sheet under assets/ ("fauna/x" or "lineages/x")
 # shown beside it on the BEHAVIOURS page of the fossil record
-const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting", "trapdoor", "cannibal", "healed_bite"]
+const ORDER = ["many_eyes", "flash", "confusion", "cover", "scavenge", "migration", "kin", "carrion_feeder", "silk", "electro", "pry", "hawking", "ambush", "lurk", "rush", "egg_case", "sandstorm", "aposematism", "platyceras", "boss_feeds", "klepto", "enrol", "juvenile", "parent_care", "autotomy", "coprolite", "mat_grazing", "slime", "courtship", "stumps", "worm_hunt", "play_dead", "venom", "spines", "durophagy", "basking", "stampede", "jet", "brood", "sweep_feeding", "territory", "dark_senses", "righting", "trapdoor", "cannibal", "healed_bite", "threat_display"]
 
 # The behaviours a playable form brings with it (each is checked the same
 # way in play: by the form's ancestry), named on its evolution card
@@ -94,6 +94,9 @@ const ALL = {
 	"healed_bite": {"pic": "fauna/olenoides", "title": "HEALED BITES",
 		"fact": "Many Cambrian trilobites carry healed bites: a W-shaped notch in the shell edge, its rim grown back thick. About seven in ten are on the right side, so predators struck from one side, or trilobites turned one way to get away. A trilobite that escapes heals; leave one alone and it will too.",
 		"short": "Trilobites that escape heal their bites"},
+	"threat_display": {"pic": "lineages/scorpion", "title": "THREAT DISPLAY",
+		"fact": "Before a fight, many animals warn: a scorpion rears up with claws open and tail arched, a mantis shrimp spreads its folded strikers wide. A fight costs both sides, so a warning that works saves them both. Back off from one, and it settles down.",
+		"short": "Back off from a warning and it settles"},
 	"cannibal": {"pic": "lineages/shark_line", "title": "EATING ITS OWN",
 		"fact": "Fossil droppings of the river shark Orthacanthus hold the teeth of young xenacanth sharks, maybe its own kind: the young grew up in shallow nurseries, and the adults ate them when they could. Pike and many sharks still eat their own young.",
 		"short": "Grown xenacanth sharks eat young of their kind"},

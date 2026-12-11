@@ -987,6 +987,8 @@ func process_mood(delta: float):
 			become_hostile()
 		return
 	var reach = aggro_radius * player_notice() * hunt_focus() * dark_sight()
+	if process_display(delta, to_p, reach):
+		return
 	if d < reach:
 		if in_dark_room() and fauna_name in DARK_SENSERS and temper != "timid":
 			note_behaviour("dark_senses")
@@ -1010,6 +1012,48 @@ func process_mood(delta: float):
 	for i in get_slide_collision_count():
 		if get_slide_collision(i).get_collider() == player:
 			notice()
+
+# Threat display: a scorpion rears up with its claws open and tail over its
+# back, a mantis shrimp spreads its folded strikers wide (the "meral
+# spread"). A warning first, to save a fight that would cost both sides:
+# step back and it settles; stay and it attacks.
+const THREATENERS = ["Pulmonoscorpius", "Tyrannophontes"]
+const DISPLAY_TIME := 1.8
+const DISPLAY_REST := 5.0
+var display_time: float = 0.0
+var display_cd: float = 0.0
+
+func process_display(delta: float, to_p: Vector2, reach: float) -> bool:
+	if fauna_name not in THREATENERS or juvenile:
+		return false
+	var d = to_p.length()
+	if display_time <= 0.0:
+		if display_cd > 0.0:
+			display_cd -= delta
+			return false
+		if d >= reach or lurk_settled:
+			return false
+		display_time = DISPLAY_TIME
+		show_mood("!", Color(1.0, 0.7, 0.3))
+		SoundManager.play_sfx("hit_glance", 0.6, -10.0)
+		note_behaviour("threat_display")
+	display_time -= delta
+	velocity = Vector2.ZERO
+	face_sprite(to_p, delta, 14.0, idle_face_offset())
+	# Reared up and swaying, claws or strikers flashing open
+	var rear = 1.0 + 0.16 * clamp((DISPLAY_TIME - display_time) * 4.0, 0.0, 1.0) + 0.04 * sin(anim_timer * 18.0)
+	$Sprite2D.scale = Vector2.ONE * base_scale * rear
+	if body_art and fmod(display_time, 0.55) < delta:
+		drawn_strike()
+	if display_time > 0.0:
+		return true
+	display_cd = DISPLAY_REST
+	$Sprite2D.scale = Vector2.ONE * base_scale
+	if d < reach * 0.85:
+		become_hostile() # you were warned
+	else: # you backed off, and so does it
+		show_mood("~", Color(0.75, 0.85, 1.0))
+	return false
 
 # Courtship: a fossil pair of Falcatus from Bear Gulch, Montana, has the
 # male holding the female's fin with the hooked spine on his head, and the

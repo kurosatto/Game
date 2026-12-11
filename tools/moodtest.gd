@@ -63,7 +63,8 @@ func test_type(room, p, floor_num: int, type: String, f: Dictionary):
 	var near_pos = a.position + Vector2(-(a.aggro_radius * 0.45), 0)
 	if t == "docile":
 		near_pos = a.position + Vector2(-(a.aggro_radius + 90.0), 0)
-	await hold(p, room, near_pos, 90)
+	# Scorpions and mantis shrimps warn first (Enemy.THREATENERS)
+	await hold(p, room, near_pos, 90 + (int(a.DISPLAY_TIME * 60) + 20 if f.name in a.THREATENERS else 0))
 	var near_mood = a.mood
 	if t == "docile":
 		check(a.mood == "calm", "%s docile ignores you nearby" % f.name)
