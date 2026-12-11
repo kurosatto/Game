@@ -15,7 +15,7 @@ const PAPER = Color(0.95, 0.9, 0.78)
 
 # "extinction" (OXYGEN CRASH and the other countdown rooms, rooms/Extinction.gd)
 # is out of the pool: kuro didn't like it (2026-11-26)
-const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont"]
+const KINDS = ["vent", "tar", "dig", "frenzy", "nest", "tide", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning"]
 
 # Which eras each kind can turn up in. No brood care, hunters lying in wait
 # or animal sidekicks before the Cambrian; no glowing animals known on land
@@ -80,10 +80,12 @@ const ERAS = {
 	"hallucigenia": [2],
 	# Conodonts: known only from their teeth until 1983 (Promissum, Soom Shale)
 	"conodont": [3],
+	# Funisia at Ediacara: clumps of tubes all one size, settled from one spawning
+	"spawning": [1],
 }
 
 # Rooms with nothing to fight when you walk in: open doors, open ground
-const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont"]
+const PEACEFUL = ["vent", "dig", "extinction", "nest", "ambush", "procession", "drought", "brachiopods", "cupreef", "baitball", "mat", "stumps", "upwelling", "nursery", "ash", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning"]
 
 const Worlds = preload("res://data/Worlds.gd")
 
@@ -143,6 +145,7 @@ static func title(kind: String, f: int) -> String:
 		"tully": return "TULLY MONSTER"
 		"hallucigenia": return "HALLUCIGENIA"
 		"conodont": return "CONODONT TEETH"
+		"spawning": return "MASS SPAWNING"
 	return kind.to_upper()
 
 static func fact(kind: String, f: int) -> String:
@@ -195,6 +198,8 @@ static func fact(kind: String, f: int) -> String:
 			return BAITBALL[Worlds.era(f) if Worlds.era(f) in BAITBALL else 3].fact
 		"trapdoors":
 			return "Arthrolycosa belonged to the Mesothelae, spiders with a segmented belly, and one family of them still lives in Southeast Asia: Liphistius. It waits in a burrow under a hinged silk lid, with lines of silk fanned out over the ground around it. A footfall on a line, and it rushes out and drags the prey under. Spiders hunted this way long before any spun a web to catch flying insects."
+		"spawning":
+			return "Funisia grew in clumps of soft tubes on the Ediacaran sea floor, and every tube in a clump is the same age. They spawned all at once."
 		"conodont":
 			return "Tiny teeth of calcium phosphate lie all over the sea floor. For 130 years they were all anyone knew of the animal that grew them."
 		"hallucigenia":
@@ -264,6 +269,7 @@ static func how(kind: String, f: int) -> String:
 		"meadow": return "Thick sea lilies everywhere: slip between them to hide, or to stalk."
 		"procession": return "They're blind and walk by touch. Take them from the back and the line walks on; hit the middle and it breaks."
 		"trapdoors": return "Tread softly near silk lines: creep up or shoot a lid to flush its spider out dazed."
+		"spawning": return "Wait for the spawn, then swim through the cloud to eat it."
 		"conodont": return "Gather the glinting teeth for phosphorus. Gather enough, and meet their owner."
 		"hallucigenia": return "It is shy: rush near it and it scurries off. Hold still close by to sketch it."
 		"tully": return "It is shy: rush near it and it darts off. Hold still close by to sketch it."

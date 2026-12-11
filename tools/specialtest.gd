@@ -112,7 +112,7 @@ func _initialize():
 	for i in 20:
 		await process_frame
 	p = main.player
-	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "deal", "run"]
+	var tests = ["vent", "tar", "dig", "frenzy", "extinction", "nest", "tide", "follower", "ambush", "glow", "dark", "fire", "molt", "procession", "meadow", "drought", "treefall", "brachiopods", "current", "cupreef", "baitball", "dunes", "mudflow", "mat", "stumps", "upwelling", "nursery", "dawn", "ash", "anoxia", "trapdoors", "fall", "range", "hyoliths", "tully", "hallucigenia", "conodont", "spawning", "deal", "run"]
 	for t in tests:
 		if only != "" and not (t in only.split(",")):
 			continue
@@ -725,6 +725,44 @@ func t_hallucigenia():
 	check(main.hud.journal.any(func(j): return j[0] == "HALLUCIGENIA"), "it goes in the journal")
 	await frames(20, room().global_position + g.pos + Vector2(-120, 80))
 	await snap("hallucigenia_right", true)
+
+func t_spawning():
+	preload("res://data/Worlds.gd").sea = false
+	var d = await setup("spawning", 1)
+	check(not main.in_combat(), "the spawning room has open doors")
+	var g = feature("Spawning.gd")
+	check(g != null and g.state.clumps.size() == g.CLUMPS, "clumps of Funisia tubes")
+	if g == null:
+		return
+	check(not g.state.spawned, "they wait before spawning")
+	g.time = g.SPAWN_AT - 0.8
+	await frames(20, Vector2(300, 900))
+	await snap("spawning_swell", true)
+	await frames(40, Vector2(300, 900))
+	check(g.state.spawned and g.spawn.size() > 20, "every clump spawns at once (%d)" % g.spawn.size())
+	await frames(30, Vector2(300, 900))
+	await snap("spawning", true)
+	var els0 = total(p.elements)
+	for i in 60:
+		if g.spawn.is_empty():
+			break
+		var s = g.spawn[0]
+		await frames(2, room().global_position + s.pos)
+		if int(g.state.eaten) >= g.NOTE_AT:
+			break
+	var orbs = room().get_children().filter(func(c): return c.get_script() and c.get_script().resource_path.ends_with("BiomassOrb.gd")).size()
+	check(int(g.state.eaten) >= g.NOTE_AT, "you eat the spawn (%d)" % int(g.state.eaten))
+	check(orbs > 0 or total(p.elements) > els0, "spawn gives P")
+	check(main.hud.journal.any(func(j): return j[0] == "MASS SPAWNING"), "it goes in the journal")
+	for s in g.spawn:
+		s.age = g.DRIFT_LIFE - 0.05
+	await frames(10, Vector2(300, 900))
+	check(g.state.settled.size() > 0, "the rest settles as a new clump")
+	await snap("spawning_settled", true)
+	main.load_room(main.current_room_pos)
+	await frames(10, Vector2(300, 900))
+	var g2 = feature("Spawning.gd")
+	check(g2 != null and g2.state.spawned and g2.state.settled.size() > 0, "a revisit keeps the new tubes, no second spawning")
 
 func t_conodont():
 	preload("res://data/Worlds.gd").sea = false

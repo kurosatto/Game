@@ -62,6 +62,7 @@ func begin(first: bool):
 		"tully": _tully()
 		"hallucigenia": _hallucigenia()
 		"conodont": _conodont()
+		"spawning": _spawning()
 	if first and kind != "ambush":
 		introduce()
 
@@ -432,6 +433,11 @@ func _anoxia(first: bool):
 func _tully():
 	peaceful()
 	add_feature("TullyMonster.gd", {"room": room, "state": state})
+
+# ---- Mass spawning: Funisia clumps release spawn all at once ----
+func _spawning():
+	peaceful()
+	add_feature("Spawning.gd", {"room": room, "state": state})
 
 # ---- Conodont teeth: gather them and meet the animal behind them ----
 func _conodont():
