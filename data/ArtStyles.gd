@@ -70,6 +70,10 @@ render_mode unshaded;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float dark_lum = 0.05;
 uniform float light_lum = 0.45;
+// Where the world's origin lands on screen, in screen pixels (InkFilter.gd):
+// paper grain, hatching and pixel grids are pinned to the world so they
+// travel with it when the camera follows, instead of sliding over it
+uniform vec2 world_px = vec2(0.0);
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -140,7 +144,7 @@ uniform float boil_step = 0.0;
 
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
-	vec2 fc = FRAGCOORD.xy;
+	vec2 fc = FRAGCOORD.xy - world_px;
 	float boil = boil_step * 17.0;
 	vec2 w = vec2(vnoise(fc / 40.0 + boil), vnoise(fc / 40.0 + vec2(7.0, 3.0) + boil)) - 0.5;
 	vec2 uv = SCREEN_UV + w * wobble * 2.0 * px;
@@ -170,8 +174,8 @@ const CHUNKY_PIXEL = """
 const float BLOCK = 6.0;
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
-	vec2 cell = floor(FRAGCOORD.xy / BLOCK);
-	vec2 uv = (cell + 0.5) * BLOCK * px;
+	vec2 cell = floor((FRAGCOORD.xy - world_px) / BLOCK);
+	vec2 uv = ((cell + 0.5) * BLOCK + world_px) * px;
 	vec3 c = tame_magenta(expose(tex(uv)), 0.85);
 	float l = luma(c);
 	float outline = 0.0;
@@ -202,8 +206,8 @@ const PIXEL_16BIT = """
 const float BLOCK = 3.0;
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
-	vec2 cell = floor(FRAGCOORD.xy / BLOCK);
-	vec2 uv = (cell + 0.5) * BLOCK * px;
+	vec2 cell = floor((FRAGCOORD.xy - world_px) / BLOCK);
+	vec2 uv = ((cell + 0.5) * BLOCK + world_px) * px;
 	vec3 c = tame_magenta(expose(tex(uv)), 0.8);
 	float l = luma(c);
 	float outline = 0.0;
@@ -237,8 +241,8 @@ float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75);
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
-	vec2 cell = floor(FRAGCOORD.xy / BLOCK);
-	vec2 uv = (cell + 0.5) * BLOCK * px;
+	vec2 cell = floor((FRAGCOORD.xy - world_px) / BLOCK);
+	vec2 uv = ((cell + 0.5) * BLOCK + world_px) * px;
 	vec3 c = tame_magenta(expose(tex(uv)), 0.8);
 	// The floor: the sample's night blue, dithered like everything else
 	vec3 bg = mix(vec3(0.10, 0.15, 0.27), vec3(0.05, 0.08, 0.16), SCREEN_UV.y);
@@ -309,7 +313,7 @@ uniform vec3 paper : source_color = vec3(0.93, 0.89, 0.79);
 uniform vec3 ink : source_color = vec3(0.20, 0.15, 0.11);
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
-	vec2 fc = FRAGCOORD.xy;
+	vec2 fc = FRAGCOORD.xy - world_px;
 	vec2 uv = SCREEN_UV;
 	vec3 c = tex(uv);
 	float l = luma(c);
@@ -339,7 +343,7 @@ const WATERCOLOUR = """
 uniform vec3 paper : source_color = vec3(0.97, 0.95, 0.90);
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
-	vec2 fc = FRAGCOORD.xy;
+	vec2 fc = FRAGCOORD.xy - world_px;
 	vec2 bleed = (vec2(vnoise(fc / 25.0), vnoise(fc / 25.0 + 9.0)) - 0.5) * 7.0;
 	vec2 uv = SCREEN_UV + bleed * px;
 	vec3 c = vec3(0.0);
@@ -398,7 +402,7 @@ void fragment() {
 const SOFT_3D = """
 void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
-	vec2 fc = FRAGCOORD.xy;
+	vec2 fc = FRAGCOORD.xy - world_px;
 	vec2 uv = SCREEN_UV;
 	vec3 c = (tex(uv) * 2.0 + tex(uv + vec2(1.5, 0.0) * px) + tex(uv - vec2(1.5, 0.0) * px)
 		+ tex(uv + vec2(0.0, 1.5) * px) + tex(uv - vec2(0.0, 1.5) * px)) / 6.0;

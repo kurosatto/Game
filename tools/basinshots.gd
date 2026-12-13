@@ -54,7 +54,7 @@ func _initialize():
 			for i in 60: await process_frame
 			main.hud.item_banner.visible = false
 			await snap("era%d_x%d" % [floor_num, int(spot)])
-			check(absf(main.camera.position.x - main.camera_x_for(room, spot)) < 4.0, "camera follows to x %d (at %d)" % [spot, main.camera.position.x])
+			check(absf(main.camera.position.x - main.camera_pos_for(room, main.player.drawn_position()).x) < 4.0, "camera follows to x %d (at %d)" % [spot, main.camera.position.x])
 		var door = room.door_nodes[nb]
 		check(door.open_pass and door.is_open, "pass to the next basin is open")
 		room.begin_fight()
@@ -68,7 +68,7 @@ func _initialize():
 		var p = main.player.global_position.x
 		var nr = main.current_room_node
 		check(p > -nr.side_margin and p < 1920 + nr.side_margin, "player is inside the next basin (x %d)" % p)
-		check(absf(main.camera.position.x - main.camera_x_for(nr, p)) < 40.0, "camera framed on arrival")
+		check(absf(main.camera.position.x - main.camera_pos_for(nr, main.player.global_position).x) < 40.0, "camera framed on arrival")
 		main.hud.item_banner.visible = false
 		await snap("era%d_after_pass" % floor_num)
 	print("FAILS ", fails)

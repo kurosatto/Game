@@ -155,16 +155,17 @@ func _process(delta: float):
 	var local_pos = rect.get_global_transform_with_canvas().affine_inverse() * screen_pos
 	mat.set_shader_parameter("rect_size", rect.size)
 	mat.set_shader_parameter("center", local_pos)
-	mat.set_shader_parameter("radius", light_radius())
+	# Sight is measured in the world; the close camera (Main.gd) scales it on screen
+	var zoom = player.get_canvas_transform().get_scale().x
+	mat.set_shader_parameter("radius", light_radius() * zoom)
 	# Pitch dark has a hard edge: the glimmer stops close to your body
-	mat.set_shader_parameter("softness", radius * 0.6 * (1.0 - 0.55 * pitch))
+	mat.set_shader_parameter("softness", radius * 0.6 * (1.0 - 0.55 * pitch) * zoom)
 	mat.set_shader_parameter("darkness", darkness)
 	# Fully black past radius + softness (see the shader); a margin for the
 	# frame the body moves before the fog does
-	var zoom = player.get_canvas_transform().get_scale().x
 	if cave <= 0.0 and darkness >= 0.999 and visible and rect.visible and zoom > 0.0:
 		InkBatch.fog_center = player.drawn_position()
-		InkBatch.fog_radius = (light_radius() + radius * 0.6) / zoom + 24.0
+		InkBatch.fog_radius = light_radius() + radius * 0.6 + 24.0
 	else:
 		InkBatch.fog_radius = -1.0
 	# No lit patch around doorways (kuro: no lights on doors): the inked
