@@ -92,12 +92,56 @@ func camera_x_for(room, x: float) -> float:
         return 960.0
     return clampf(x, lo, hi)
 
+# Close camera (SettingsManager.close_camera): the view leans in so what you
+# can see fills the screen instead of a small lit spot in a black room, then
+# glides after you, a little ahead of where you swim. Never past the room.
+const CAM_MAX_ZOOM := 1.8
+var cam_zoom: float = 1.0
+var cam_look := Vector2.ZERO
+
+# How close to frame a sight this wide (world px, VisionFog.light_radius()):
+# the soft edge of sight reaches just inside the top and bottom of the screen
+func zoom_for_sight(sight: float) -> float:
+    if not SettingsManager.close_camera or sight <= 0.0:
+        return 1.0
+    var half_h = get_viewport().get_visible_rect().size.y * 0.5
+    return clampf(half_h * 0.95 / (sight * 1.6), 1.0, CAM_MAX_ZOOM)
+
+# Where the camera sits to frame a spot in a room at a zoom
+func camera_pos_for(room, at: Vector2, zoom: float = -1.0) -> Vector2:
+    if zoom <= 0.0:
+        zoom = cam_zoom
+    var m: float = room.side_margin if room and is_instance_valid(room) else 0.0
+    var half = get_viewport().get_visible_rect().size * 0.5 / zoom
+    var lo = Vector2(-m + half.x, half.y)
+    var hi = Vector2(1920.0 + m - half.x, 1080.0 - half.y)
+    var out = Vector2(960.0, 540.0)
+    if lo.x < hi.x:
+        out.x = clampf(at.x, lo.x, hi.x)
+    if lo.y < hi.y:
+        out.y = clampf(at.y, lo.y, hi.y)
+    return out
+
+func _target_zoom() -> float:
+    var fog = get_node_or_null("VisionFog")
+    if fog == null or not fog.has_method("light_radius"):
+        return 1.0
+    # The eased sight, ignoring cave/pitch dimming so dark rooms don't lurch
+    return zoom_for_sight(fog.radius)
+
 func _process(delta: float):
     # Follow the player across an open basin
     if not is_transitioning and current_room_node and is_instance_valid(current_room_node) and player:
-        var want = camera_x_for(current_room_node, player.global_position.x)
-        camera.position.x = lerpf(camera.position.x, want, 1.0 - exp(-delta * 8.0))
-        camera.position.y = 540.0
+        cam_zoom = lerpf(cam_zoom, _target_zoom(), 1.0 - exp(-delta * 2.5))
+        camera.zoom = Vector2(cam_zoom, cam_zoom)
+        # Follow the body where it is drawn this frame (it is interpolated)
+        # and lean a little toward where it is heading
+        var ahead: Vector2 = player.velocity * 0.14 if "velocity" in player else Vector2.ZERO
+        cam_look = cam_look.lerp(ahead.limit_length(110.0), 1.0 - exp(-delta * 3.0))
+        var want = camera_pos_for(current_room_node, player.drawn_position() + cam_look)
+        camera.position = camera.position.lerp(want, 1.0 - exp(-delta * 7.0))
+        # Now, so the fog and sense marks drawn this frame use this view
+        camera.force_update_scroll()
         # The chart's "you are here" moves along an open basin
         if current_room_node.side_margin > 400.0 and Engine.get_process_frames() % 12 == 0 and hud.minimap_ctrl:
             hud.minimap_ctrl.queue_redraw()
@@ -327,7 +371,10 @@ func load_room(grid_pos: Vector2i):
     
     update_ambient_lighting(room_data.type)
     
-    camera.position = Vector2(camera_x_for(current_room_node, player.global_position.x if player else 960.0), 540)
+    cam_zoom = _target_zoom()
+    camera.zoom = Vector2(cam_zoom, cam_zoom)
+    cam_look = Vector2.ZERO
+    camera.position = camera_pos_for(current_room_node, player.global_position if player else Vector2(960, 540))
     hud.update_minimap(dungeon_rooms, current_room_pos)
 
 # Mid-fight: no growing until the room is clear (HUD.show_grow_screen)
@@ -412,7 +459,8 @@ func _on_room_transition_requested(direction: Vector2i):
         local_enter_pos = Vector2(260 - margin, 540) # Spawn well right of left door
         
     var target_player_world_pos = local_enter_pos + room_offset
-    var target_cam_pos = Vector2(camera_x_for(next_room_node, local_enter_pos.x), 540) + room_offset
+    cam_look = Vector2.ZERO
+    var target_cam_pos = camera_pos_for(next_room_node, local_enter_pos) + room_offset
     
     SoundManager.play_sfx("door_open", 1.1, -4.0)
     
@@ -433,7 +481,7 @@ func _on_room_transition_requested(direction: Vector2i):
         current_room_node.position = Vector2.ZERO
         current_room_node.room_transition_requested.connect(_on_room_transition_requested)
         
-        camera.position = Vector2(camera_x_for(current_room_node, local_enter_pos.x), 540)
+        camera.position = camera_pos_for(current_room_node, local_enter_pos)
         player.global_position = local_enter_pos
         player.velocity = Vector2.ZERO
         player.door_cooldown = 0.4

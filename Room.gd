@@ -73,6 +73,11 @@ func setup_room(data, floor_number: int):
     
     # 3. Add Ambient Bioluminescent Particles tailored to room theme
     spawn_ambient_particles()
+    # Drifting plankton, spores or ash drawn in ink, stirred as you pass
+    var life = preload("res://rooms/AmbientLife.gd").new()
+    life.name = "AmbientLife"
+    life.setup(self, current_floor, side_margin)
+    add_child(life)
     # Ash, or dead plankton at sea, over the whole Great Dying floor
     if Worlds.finale and floor_number >= 5:
         var ash = preload("res://rooms/AshFall.gd").new()

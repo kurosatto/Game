@@ -206,12 +206,15 @@ func _draw():
 	var to_local = get_global_transform_with_canvas().affine_inverse()
 	var world_to_screen = to_local * player.get_canvas_transform()
 	var center = world_to_screen * player.drawn_position()
-	var radius: float = fog.light_radius()
+	# Sight and sense reach are world distances; the close camera scales them
+	var zoom: float = world_to_screen.get_scale().x
+	var radius: float = fog.light_radius() * zoom
 	# With no light at all the senses are all you have, and they reach further.
 	# An eyeless form lives like that all the time.
 	var boost: float = 1.0 + 0.3 * fog.pitch
 	if _eyeless():
 		boost = max(boost, EYELESS_REACH)
+	boost *= zoom
 	var enemies = _alive_enemies()
 
 	# ── Smell: scent trails, and where a keen nose says it's going ──

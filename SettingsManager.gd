@@ -12,6 +12,8 @@ var music_volume: float = 0.8
 var window_mode_index: int = 1 # Default 1920x1080 (Full HD)
 var aim_assist: bool = true # touch shots bend onto a nearby animal (Player.aim_assist)
 var screen_shake: bool = true
+# The camera leans in to frame what you can see and follows you (Main.gd)
+var close_camera: bool = true
 var vibration: bool = true # phone buzz and pad rumble (buzz())
 # The whole world's look (data/ArtStyles.gd), chosen on the main menu
 var art_style: String = "sepia"
@@ -47,6 +49,7 @@ func load_settings():
         window_mode_index = config.get_value("display", "window_mode_v2", default_window_mode())
         aim_assist = config.get_value("controls", "aim_assist", true)
         screen_shake = config.get_value("graphics", "screen_shake", true)
+        close_camera = config.get_value("graphics", "close_camera", true)
         vibration = config.get_value("controls", "vibration", true)
         art_style = config.get_value("graphics", "art_style", "sepia")
         if not preload("res://data/ArtStyles.gd").ids().has(art_style):
@@ -99,6 +102,7 @@ func save_settings():
     config.set_value("display", "window_mode_v2", window_mode_index)
     config.set_value("controls", "aim_assist", aim_assist)
     config.set_value("graphics", "screen_shake", screen_shake)
+    config.set_value("graphics", "close_camera", close_camera)
     config.set_value("controls", "vibration", vibration)
     config.set_value("graphics", "art_style", art_style)
     config.save(config_path)

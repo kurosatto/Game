@@ -56,5 +56,10 @@ func _process(_delta: float):
 		mat.set_shader_parameter("floor_seen", Vector3(-1, -1, -1))
 	# The sepia line redraws six times a second; the count wraps so it never grows large
 	mat.set_shader_parameter("boil_step", floor(boil_time * 6.0))
+	# Pin the paper and hatching to the world while the camera follows
+	var vp := get_viewport()
+	if vp:
+		var xf: Transform2D = vp.get_final_transform() * vp.get_canvas_transform()
+		mat.set_shader_parameter("world_px", xf.origin)
 	mat.set_shader_parameter("light_lum", light)
 	mat.set_shader_parameter("dark_lum", light * 0.12)
