@@ -1472,8 +1472,12 @@ func t_deal():
 	var SR = preload("res://data/SpecialRooms.gd")
 	var seen := {}
 	var W = preload("res://data/Worlds.gd")
-	# Enough runs that one-era kinds (DUNE SEA, CUP REEF...) turn up too
-	for run in 60:
+	# Enough runs that one-era kinds (DUNE SEA, CUP REEF...) turn up too:
+	# at least 60, then on until every kind has been dealt (sea era 6 has
+	# many kinds sharing a few rooms, so the rarest is ~1 in 24 runs)
+	for run in 300:
+		if run >= 60 and seen.size() == SR.KINDS.size():
+			break
 		# Half the runs take the sea world on floors 4 and 5
 		W.sea = run % 2 == 1
 		for f in range(1, 6):

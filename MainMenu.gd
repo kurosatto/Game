@@ -289,7 +289,7 @@ func show_more():
 		fullscreen_btn = button("", SettingsManager.toggle_fullscreen)
 		_update_fullscreen_text(SettingsManager.is_fullscreen())
 		items.append(fullscreen_btn)
-	items.append(button("MUSIC CREDITS", show_music_credits))
+	items.append(button("CREDITS", show_music_credits))
 	for b in items:
 		b.custom_minimum_size = Vector2(560, 80)
 		b.add_theme_font_size_override("font_size", 24)
@@ -305,6 +305,10 @@ func show_more():
 		bits.append("Furthest: era %d" % runs.best_era)
 	var stats = label("  ·  ".join(bits), 20, TITLE_INK.lerp(PAPER, 0.3))
 	list.add_child(stats)
+	list.add_child(label("v" + game_version(), 18, TITLE_INK.lerp(PAPER, 0.5)))
+
+static func game_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 
 var fullscreen_btn: Button
 
@@ -513,8 +517,12 @@ func show_lineage_grow():
 	area.add_child(preload("res://LineageGrow.gd").new())
 
 func show_music_credits():
-	var list = open_overlay("MUSIC CREDITS")
-	var intro = label("All music is from OpenGameArt.org. Thank you to the artists!", 22, SOFT)
+	var list = open_overlay("CREDITS")
+	var made = label("Evo Roguelike: Primordial Genesis  ·  v%s\nA game by kurosatto" % game_version(), 24, SOFT)
+	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	list.add_child(made)
+	list.add_child(HSeparator.new())
+	var intro = label("MUSIC  ·  all from OpenGameArt.org. Thank you to the artists!", 22, SOFT)
 	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	list.add_child(intro)
 	list.add_child(HSeparator.new())
@@ -524,6 +532,22 @@ func show_music_credits():
 	var note = label("CC-BY 4.0: creativecommons.org/licenses/by/4.0  ·  CC0: public domain", 18, UI.MUTED)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	list.add_child(note)
+	list.add_child(HSeparator.new())
+	var fonts = label("FONTS", 22, SOFT)
+	fonts.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	list.add_child(fonts)
+	row(list, "Fredoka", "by the Fredoka Project Authors  ·  SIL Open Font License 1.1", ACCENT)
+	row(list, "DejaVu Sans (symbols)", "Bitstream Vera based free licence  ·  dejavu-fonts.github.io", ACCENT)
+	row(list, "Noto Color Emoji (subset)", "Google  ·  SIL Open Font License 1.1", ACCENT)
+	list.add_child(HSeparator.new())
+	var engine = label("ENGINE", 22, SOFT)
+	engine.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	list.add_child(engine)
+	row(list, "Made with Godot Engine", "godotengine.org/license", ACCENT)
+	var lic = label(Engine.get_license_text(), 14, UI.MUTED)
+	lic.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	lic.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(lic)
 
 # Challenges are pictures of the lineage each one opens: lit when done,
 # dark while locked. Tapping one shows its goal underneath; nothing else is

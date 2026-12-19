@@ -11,6 +11,8 @@ config_version=5
 [application]
 
 config/name="Evo Roguelike"
+config/version="1.0.0"
+config/description="Evolve from an ancient cell through real lineages, from the Ediacaran to the Carboniferous."
 run/main_scene="res://MainMenu.tscn"
 config/icon="res://icon.png"
 ; The Android back button pauses the run instead of closing the app
