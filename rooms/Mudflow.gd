@@ -198,7 +198,12 @@ func _mud_body(x: float, a: float):
 	var steps = 18
 	for i in steps + 1:
 		var y = lerp(area.position.y, area.end.y, float(i) / steps)
-		pts.append(Vector2(x + side * (sin(y * 0.021 + time * 1.3) * 14.0 + sin(y * 0.05) * 6.0), y))
+		var fx = x + side * (sin(y * 0.021 + time * 1.3) * 14.0 + sin(y * 0.05) * 6.0)
+		# a thin early trickle must not wave back past the slope's foot, or
+		# the outline crosses itself and the mud can't be drawn at all
+		if side * (fx - edge()) < 2.0:
+			fx = edge() + side * 2.0
+		pts.append(Vector2(fx, y))
 	pts.append(Vector2(edge(), area.end.y))
 	pen.begin(self)
 	pen.draw_colored_polygon(pts, Color(MUD, a))

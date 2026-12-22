@@ -17,11 +17,10 @@ sepia ink sketchbook, with ten more styles to pick from.
 | Platform | Download |
 |---|---|
 | Browser (installable on phones via *Add to Home screen*) | https://kurosatto.github.io/Game/ |
-| Android | [EvoRoguelike.apk](https://github.com/kurosatto/Game/releases/latest/download/EvoRoguelike.apk) |
-| Windows | [EvoRoguelike.exe](https://github.com/kurosatto/Game/releases/latest/download/EvoRoguelike.exe) |
+| Android | [EvoRoguelike.apk](https://github.com/kurosatto/Game/releases/download/android-latest/EvoRoguelike.apk) |
+| Windows | [EvoRoguelike.exe](https://github.com/kurosatto/Game/releases/download/windows-latest/EvoRoguelike.exe) |
 
-The `android-latest` and `windows-latest` releases are rebuilt on every push to
-`main`; numbered releases (`v1.0.0`, ...) are the stable versions.
+Both downloads are rebuilt from `main` on every push.
 
 ## Controls
 
