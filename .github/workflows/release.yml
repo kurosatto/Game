@@ -1,0 +1,58 @@
+# Stable versioned releases. When the Android or Windows build of main
+# finishes, this copies its files from android-latest / windows-latest onto the
+# release named after config/version in project.godot (v1.0.0, ...), creating
+# it the first time, with docs/release-notes/v<version>.md as its notes. So to
+# ship a new version: bump config/version (and the export presets), add its
+# notes file, and push to main. An existing version's files are refreshed by
+# each later build until the version is bumped.
+name: Versioned release
+
+on:
+  workflow_run:
+    workflows: ["Android build", "Windows build"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: versioned-release-${{ github.event.workflow_run.name }}
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Copy the build onto the versioned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ github.event.workflow_run.name }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          ver=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)
+          test -n "$ver"
+          tag="v$ver"
+          notes="docs/release-notes/$tag.md"
+          [ -f "$notes" ] || { echo "Evo Roguelike $ver" > /tmp/notes.md; notes=/tmp/notes.md; }
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            # Both builds may race here; the loser just finds it made
+            gh release create "$tag" --target "$SHA" --title "Evo Roguelike $ver" \
+              --notes-file "$notes" --latest || sleep 5
+          fi
+          mkdir -p dl
+          if [ "$BUILD" = "Android build" ]; then src=android-latest; else src=windows-latest; fi
+          gh release download "$src" --dir dl --clobber
+          have=$(gh release view "$tag" --json assets --jq '.assets[].name')
+          for f in dl/*; do
+            if echo "$have" | grep -qx "$(basename "$f")"; then
+              echo "$tag already has $(basename "$f")"
+            else
+              gh release upload "$tag" "$f"
+            fi
+          done
+          gh release edit "$tag" --latest

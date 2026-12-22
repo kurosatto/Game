@@ -69,4 +69,4 @@ jobs:
           gh release delete windows-latest --cleanup-tag --yes || true
           gh release create windows-latest \
             build/windows/EvoRoguelike.exe build/windows/EvoRoguelike-windows.zip \
-            --target "$GITHUB_SHA" --title "Windows build (latest)" --notes "$notes" --latest
+            --target "$GITHUB_SHA" --title "Windows build (latest)" --notes "$notes" --latest=false
