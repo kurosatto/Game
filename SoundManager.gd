@@ -265,7 +265,14 @@ func _show_now_playing():
         music_badge.add_child(music_badge_label)
     music_badge_label.text = "MUSIC #%d" % track_info[current_track].get("num", 0)
     music_badge.reset_size()
-    now_playing_label.text = "Music " + text
+    # The corner number is for picking favourites on test builds; released
+    # (export-release) builds only show the name as each track starts
+    music_badge.visible = OS.is_debug_build()
+    if OS.is_debug_build():
+        now_playing_label.text = "Music " + text
+    else:
+        var t = track_info.get(current_track, {})
+        now_playing_label.text = "♪ %s · %s" % [t.title, t.artist]
     # bottom middle (clear of the touch sticks in the corners), sized to the text
     now_playing_box.reset_size()
     var vp = now_playing_box.get_viewport_rect().size
