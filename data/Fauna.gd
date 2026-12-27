@@ -48,7 +48,7 @@ const FLOORS = {
 		"fly": {"name": "Meganeura", "temper": "predator", "idle": "patrol", "fact": "A Carboniferous griffinfly with a wingspan of about 70 cm.", "tint": Color(0.7, 1.0, 0.85), "scale": 1.15, "speed": 1.2, "behavior": "weave"},
 		"pacer": {"name": "Pulmonoscorpius", "temper": "territorial", "idle": "ambush", "fact": "A Carboniferous land scorpion about 70 cm long.", "tint": Color(1.0, 1.0, 1.0), "scale": 1.2, "speed": 1.05, "behavior": "lunge", "shoot_delay": 1.6},
 		"swarm": {"name": "Archimylacris", "temper": "timid", "idle": "forage", "fact": "A Carboniferous roachoid, one of the cockroach-like insects that crowded the coal-swamp floor.", "tip": "They come in packs and scatter when one is hit.", "tint": Color(1.0, 1.0, 1.0), "scale": 1.0, "speed": 1.0},
-		"snarer": {"name": "Helenodora", "temper": "wary", "idle": "ambush", "fact": "A Carboniferous velvet worm from the Mazon Creek fossil beds. Living velvet worms squirt jets of sticky slime to snare their prey.", "tip": "Its slime glues you down for a moment; dash through it or keep moving.", "tint": Color(1.0, 1.0, 1.0), "scale": 1.0, "speed": 1.0},
+		"snarer": {"name": "Helenodora", "temper": "wary", "idle": "ambush", "fact": "A Carboniferous velvet worm from the Mazon Creek fossil beds. Living velvet worms squirt jets of sticky slime to snare their prey.", "tip": "Its slime glues you down for a moment; keep moving.", "tint": Color(1.0, 1.0, 1.0), "scale": 1.0, "speed": 1.0},
 	},
 	5: {
 		"fly": {"name": "Lystrosaurus", "temper": "docile", "idle": "graze", "fact": "A tusked synapsid that survived the end-Permian extinction and spread across the Early Triassic world.", "tint": Color(1.0, 1.0, 1.0), "scale": 1.2, "speed": 1.1, "behavior": "burst"},

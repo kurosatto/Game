@@ -112,7 +112,7 @@ const ALL = {
 		"short": "Finless fish turn in wide arcs: cut them off"},
 	"latch": {"pic": "lineages/sea_lamprey", "title": "LATCHED ON",
 		"fact": "A lamprey fastens onto a bigger fish with the round, toothed sucker of its mouth, rasps a wound with its tongue and feeds on blood and flesh, riding along for days. Priscomyzon, a lamprey 360 million years old, already had the sucker. Dash into an animal to latch on; dash again to let go.",
-		"short": "Dash into an animal to latch on and feed"},
+		"short": "Swim into an animal to latch on and feed"},
 	"cannibal": {"pic": "lineages/shark_line", "title": "EATING ITS OWN",
 		"fact": "Fossil droppings of the river shark Orthacanthus hold the teeth of young xenacanth sharks, maybe its own kind: the young grew up in shallow nurseries, and the adults ate them when they could. Pike and many sharks still eat their own young.",
 		"short": "Grown xenacanth sharks eat young of their kind"},

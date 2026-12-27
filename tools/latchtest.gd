@@ -1,6 +1,7 @@
 # latchtest.gd
-# Lampreys latch on (Player.LATCHERS): dash into a bigger animal, hang on its
-# flank feeding, out of reach of its jaws, then let go.
+# Lampreys latch on (Player.LATCHERS): swim into a bigger animal, hang on its
+# flank feeding, out of reach of its jaws, then let go (after a while, or by
+# pulling away).
 # Run: godot --headless --path . -s res://tools/latchtest.gd
 extends SceneTree
 var failures := 0
@@ -44,19 +45,17 @@ func _initialize():
 	e.health = 400.0
 	p.current_character_id = "sea_lamprey"
 	check(p.is_latcher(), "a sea lamprey is a latcher")
-	p.escape_style = "dart"
 	p.global_position = e.global_position + Vector2(-110, 0)
-	p.dash_direction = Vector2.RIGHT
-	p.dash_cooldown = 0.0
 	main.behaviour_quiet_until = 0
-	p.perform_bio_dash()
+	Input.action_press("move_right")
 	var latched := false
-	for i in 30:
+	for i in 60:
 		await physics_frame
 		if p.latch_on == e:
 			latched = true
 			break
-	check(latched, "dashing into a bigger animal, it latches on")
+	Input.action_release("move_right")
+	check(latched, "swimming into a bigger animal, it latches on")
 	var hp0 = e.health
 	var php = p.health
 	var gap0 = p.global_position - e.global_position
@@ -70,6 +69,20 @@ func _initialize():
 	for i in int(p.LATCH_TIME * 60):
 		await physics_frame
 	check(p.latch_on == null, "it lets go after a while")
+	# Pulling away lets go at once
+	for i in 90: await physics_frame
+	p.global_position = e.global_position + Vector2(-110, 0)
+	Input.action_press("move_right")
+	for i in 60:
+		await physics_frame
+		if p.latch_on == e:
+			break
+	Input.action_release("move_right")
+	check(p.latch_on == e, "it latches on again")
+	Input.action_press("move_left")
+	for i in 3: await physics_frame
+	Input.action_release("move_left")
+	check(p.latch_on == null, "pulling away lets go")
 	p.current_character_id = "ancestral_collar_cell"
 	check(not p.is_latcher(), "a cell can't latch")
 	# Mantis shrimps smash shells (Player.CRUSHERS)

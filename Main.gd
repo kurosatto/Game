@@ -37,8 +37,6 @@ func _ready():
     player.dna_changed.connect(hud.update_dna)
     player.elements_changed.connect(hud.update_elements)
     player.player_died.connect(_on_player_died)
-    if hud.has_method("update_discharge_cooldown"):
-        player.discharge_updated.connect(hud.update_discharge_cooldown)
     hud.evolution_selected.connect(_on_evolution_selected)
     hud.adaptation_selected.connect(player.apply_adaptation)
     player.creature_changed.connect(_on_player_creature_changed)
@@ -61,8 +59,6 @@ func setup_inputs():
         "shoot_right": [KEY_L],
         "shoot_up": [KEY_I],
         "shoot_down": [KEY_K],
-        "dash": [KEY_SHIFT, KEY_SPACE],
-        "discharge": [KEY_E, KEY_Q]
     }
     for action in inputs:
         if not InputMap.has_action(action):
@@ -71,11 +67,6 @@ func setup_inputs():
             var ev = InputEventKey.new()
             ev.physical_keycode = key
             InputMap.action_add_event(action, ev)
-            
-    # Also bind Middle Mouse Button to discharge
-    var mouse_ev = InputEventMouseButton.new()
-    mouse_ev.button_index = MOUSE_BUTTON_MIDDLE
-    InputMap.action_add_event("discharge", mouse_ev)
 
 func is_basin_room(grid_pos: Vector2i) -> bool:
     return dungeon_rooms.has(grid_pos) and preload("res://Room.gd").is_basin(dungeon_rooms[grid_pos])

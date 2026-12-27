@@ -5,8 +5,6 @@ signal health_changed(health, max_health)
 signal stats_changed(dna, keys)
 signal dna_changed(current_dna, max_dna, level)
 signal elements_changed(elements, growable)
-signal dash_updated(current_cooldown, max_cooldown)
-signal discharge_updated(current_cooldown, max_cooldown)
 signal player_died
 signal creature_changed(character_name, clade, color)
 
@@ -49,14 +47,13 @@ var current_weapon: String = "vesicle"
 var current_weapon_name: String = "Engulf (phagocytosis)"
 var melee_arc_bonus: float = 0.0
 var current_tear_perks: Dictionary = {}
-var current_dash_perks: Dictionary = {}
 var current_passive: String = "none"
 var vision: int = 1 # 1-10, see Lineages.VISION; Main.gd passes it to VisionFog
 var sense: int = 1 # 1-10, best non-visual sense, see Lineages.SENSES
 # How close animals must come before they notice you (Lineages.STEALTH times
 # the Cryptic Colouring adaptation); see notice_mult()
 var stealth: float = 1.0
-var cloak_time: float = 0.0 # ink, smoke or a camouflage dash: hard to see
+var cloak_time: float = 0.0 # ink or smoke: hard to see
 var sense_kind: String = ""
 # Every non-visual sense the form has, {name: 1-10} (Lineages.SENSE_PROFILES);
 # the best one also takes the +sense bonuses. SenseHints.gd turns each into its own effect.
@@ -79,8 +76,6 @@ var photo_timer: float = 0.0
 var ink_on_hurt: float = 0.0
 var decompose: bool = false # kills burst into a harmful cloud (Enemy.die)
 var alarm_freeze: float = 0.0 # kills freeze animals nearby (Enemy.die)
-var ram_mult: float = 0.0 # dashing hits animals for this x damage
-var ram_hit: Array = [] # animals already rammed this dash
 var paralyse: bool = false # spine pricks stun
 
 # Adaptations (data/Adaptations.gd) stack and survive evolution. Eating prey
@@ -101,14 +96,13 @@ var armour: int = 0
 var regen_on_clear: int = 0
 var autotomy: bool = false # shed the first hit after each cleared room
 var autotomy_ready: bool = false
-var iframe_bonus: float = 0.0 # extra untouchable time on dash or escape
+var iframe_bonus: float = 0.0 # extra untouchable time after a hit
 var crit_chance: float = 0.0 # Enemy.take_damage doubles this share of hits
 # Kinds of animal sketched from life this run (rooms/FieldSketch.gd): hit harder
 var sketched: Dictionary = {}
 var symbionts: float = 0.0 # each stack heals half a heart per 12 biomass
 var symbiont_meter: float = 0.0
 var thorns: float = 0.0 # enemies pressing against you take this x damage
-var zap_power: float = 0.0
 # Snared by velvet-worm slime or slowed by venom (Enemy.gd)
 var slow_timer: float = 0.0
 var slow_mult: float = 1.0
@@ -136,21 +130,9 @@ const InkCloud = preload("res://rooms/InkCloud.gd")
 const Difficulty = preload("res://data/Difficulty.gd")
 const TearScript = preload("res://Tear.gd")
 
-# Bio-Hydro Dash
+# Read by PlayerBody (shared with animals and bosses, which do lunge): the
+# player has no dash, so it never stretches into one
 var is_dashing: bool = false
-var escape_style: String = "dart" # Lineages.ESCAPES: forms that can't dash
-var rooted_time: float = 0.0 # holding still during a withdraw/bristle escape
-var dash_timer: float = 0.0
-var dash_duration: float = 0.22
-var dash_speed: float = 900.0
-var dash_direction: Vector2 = Vector2.UP
-var dash_cooldown: float = 0.0
-var max_dash_cooldown: float = 0.9
-
-# Bio-Electric Discharge (Replaces legacy bombs with tactical ability)
-var discharge_cooldown: float = 0.0
-var max_discharge_cooldown: float = 4.5
-var discharge_radius: float = 290.0
 
 # Visual animation & cooldowns
 var swim_time: float = 0.0
@@ -177,8 +159,6 @@ func emit_all_signals():
     health_changed.emit(health, max_health)
     stats_changed.emit(dna_biomass, keys)
     emit_biomass()
-    dash_updated.emit(dash_cooldown, max_dash_cooldown)
-    discharge_updated.emit(discharge_cooldown, max_discharge_cooldown)
     creature_changed.emit(current_character_name, current_character_clade, current_modulate)
 
 # Physics interpolation draws the player between its last two physics ticks.
@@ -204,16 +184,6 @@ func _physics_process(delta: float):
     if shoot_cooldown > 0:
         shoot_cooldown -= delta
         
-    if dash_cooldown > 0:
-        dash_cooldown -= delta
-        dash_updated.emit(dash_cooldown, max_dash_cooldown)
-        
-    if discharge_cooldown > 0:
-        discharge_cooldown = max(0.0, discharge_cooldown - delta)
-        discharge_updated.emit(discharge_cooldown, max_discharge_cooldown)
-        
-    if rooted_time > 0:
-        rooted_time -= delta
     if cloak_time > 0:
         cloak_time -= delta
     if bite_chain_time > 0:
@@ -303,91 +273,35 @@ func _physics_process(delta: float):
                     if tear.has_node("Sprite2D"):
                         tear.get_node("Sprite2D").modulate = Color(0.3, 1.2, 1.5)
 
-    # 1. Movement & Bio-Hydro Dash
+    # 1. Movement
     var move_dir = Vector2.ZERO
     move_dir.x = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
     move_dir.y = Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
-    
-    if move_dir != Vector2.ZERO:
-        dash_direction = move_dir.normalized()
 
-    # Latched on (lampreys): the dash button lets go
-    if latch_on != null and Input.is_action_just_pressed("dash"):
-        end_latch()
-    # Trigger Bio-Dash (Spacebar / Shift / Right-Click)
-    if (Input.is_action_just_pressed("dash") or Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)) and dash_cooldown <= 0 and not is_dashing:
-        perform_bio_dash()
+    var slowed = slow_mult if slow_timer > 0 else 1.0
+    var want = move_dir.normalized() * speed * slowed
+    # A short ramp instead of instant on/off: full speed in about
+    # 0.06 s, stopped or turned round in about 0.045 s. Enough to give
+    # the body weight (and the legs and fins a clean start), too short
+    # to feel slow to dodge.
+    var reverse = want.length_squared() < 1.0 or want.dot(walk_velocity) < 0.0
+    var rate = speed / (STOP_TIME if reverse else ACCEL_TIME)
+    walk_velocity = walk_velocity.move_toward(want, rate * delta)
+    velocity = walk_velocity + recoil_velocity
+    move_and_slide()
 
-    # Trigger Bio-Electric Discharge (E / Q / Middle-Click)
-    if (Input.is_action_just_pressed("discharge") or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE)) and discharge_cooldown <= 0:
-        perform_bio_discharge()
-
-    if is_dashing:
-        dash_timer -= delta
-        velocity = dash_direction * (lineages.ESCAPE_STYLES.crawl.speed if escape_style == "crawl" else dash_speed)
-        move_and_slide()
-        if escape_style != "crawl":
-            spawn_dash_particles()
-        
-        # Slipstream shockwave
-        if current_dash_perks.get("slipstream", false):
-            var enemies = get_tree().get_nodes_in_group("enemies")
-            for e in enemies:
-                if is_instance_valid(e) and reach_dist(e, global_position) < 120.0:
-                    var push = (e.global_position - global_position).normalized()
-                    if e.has_method("apply_knockback"):
-                        e.apply_knockback(push * 420.0, 0.25)
-
-        # Bony head shield: ram each animal once per dash
-        if ram_mult > 0.0:
-            for e in get_tree().get_nodes_in_group("enemies"):
-                if is_instance_valid(e) and not ram_hit.has(e) and reach_dist(e, global_position) < body_radius(e, 30.0) + 40.0:
-                    ram_hit.append(e)
-                    e.take_damage(damage * ram_mult)
-                    HitFX.impact(get_parent(), e.global_position, dash_direction, Color(0.95, 0.85, 0.6), 1.4)
-                    if is_instance_valid(e) and e.has_method("apply_knockback"):
-                        e.apply_knockback(dash_direction * 380.0, 0.3)
-
-        # Lampreys fasten onto a bigger animal with their sucker mouth
-        if is_latcher() and latch_cd <= 0.0 and latch_on == null:
-            for e in get_tree().get_nodes_in_group("enemies"):
-                if is_instance_valid(e) and not e.get("dead") and not (e.has_method("is_boss") and e.is_boss()) \
-                        and reach_dist(e, global_position) < body_radius(e, 30.0) + 42.0:
-                    start_latch(e)
-                    break
-
-        # Contact dash damage (Bastion, Arthropleura, Scolopendra, Roller Titan)
-        var slam_dmg = current_dash_perks.get("slam_damage", 0.0)
-        if slam_dmg > 0:
-            var enemies = get_tree().get_nodes_in_group("enemies")
-            for e in enemies:
-                if is_instance_valid(e) and reach_dist(e, global_position) < 100.0:
-                    if e.has_method("take_damage"):
-                        e.take_damage(slam_dmg)
-
-        # Poison acid slime trail (Eurypterid, Pulmonoscorpius, Plague Scorpion)
-        if current_dash_perks.get("poison_trail", false) and randf() < 0.35:
-            spawn_dash_acid_pool()
-
-        if dash_timer <= 0:
-            is_dashing = false
-            # Come out of the dash still moving, not from a standstill
-            walk_velocity = dash_direction * speed
-    else:
-        var slowed = slow_mult if slow_timer > 0 else 1.0
-        var want = Vector2.ZERO if rooted_time > 0 else move_dir.normalized() * speed * slowed
-        if rooted_time > 0:
-            walk_velocity = Vector2.ZERO
-        else:
-            # A short ramp instead of instant on/off: full speed in about
-            # 0.06 s, stopped or turned round in about 0.045 s. Enough to give
-            # the body weight (and the legs and fins a clean start), too short
-            # to feel slow to dodge.
-            var reverse = want.length_squared() < 1.0 or want.dot(walk_velocity) < 0.0
-            var rate = speed / (STOP_TIME if reverse else ACCEL_TIME)
-            walk_velocity = walk_velocity.move_toward(want, rate * delta)
-        velocity = walk_velocity + recoil_velocity
-        move_and_slide()
+    # Lampreys fasten onto a bigger animal they swim into with their sucker
+    # mouth, and let go when you pull away (or after a while)
+    if latch_on != null:
+        if move_dir.length() > 0.5 and move_dir.normalized().dot(latch_offset.normalized()) > 0.5:
+            end_latch()
+    elif is_latcher() and latch_cd <= 0.0 and move_dir.length() > 0.5:
+        for e in get_tree().get_nodes_in_group("enemies"):
+            if is_instance_valid(e) and not e.get("dead") and not (e.has_method("is_boss") and e.is_boss()) \
+                    and reach_dist(e, global_position) < body_radius(e, 30.0) + 30.0 \
+                    and move_dir.normalized().dot(e.global_position - global_position) > 0.0:
+                start_latch(e)
+                break
     recoil_velocity = recoil_velocity.move_toward(Vector2.ZERO, delta * 900.0)
     if latch_cd > 0.0:
         latch_cd -= delta
@@ -396,12 +310,7 @@ func _physics_process(delta: float):
 
     # Dynamic Swimming Squash & Stretch + Multi-Frame Cilia Animation
     var prev_scale: Vector2 = $Sprite2D.scale
-    if rooted_time > 0:
-        # Hunkered down during an escape: drawn small and still (withdraw)
-        # or puffed up (bristle, tubules)
-        var hunker = 0.72 if escape_style == "withdraw" else 1.2
-        $Sprite2D.scale = $Sprite2D.scale.lerp(Vector2(hunker, hunker), min(1.0, delta * 20.0))
-    elif move_dir != Vector2.ZERO:
+    if move_dir != Vector2.ZERO:
         swim_time += delta * 11.0
         # Drawn bodies animate their own limbs, so they only flex a little
         var flex = 0.04 if body_art and body_art.visible else 0.15
@@ -421,16 +330,15 @@ func _physics_process(delta: float):
         $Sprite2D.scale *= Vector2(1.0 + 0.22 * shot_kick * kick, 1.0 - 0.18 * shot_kick * kick)
         shot_kick = max(0.0, shot_kick - delta / 0.12)
     if body_art and body_art.visible:
-        # Ease between swimming, idling and hunkering instead of snapping
+        # Ease between swimming and idling instead of snapping
         $Sprite2D.scale = prev_scale.lerp($Sprite2D.scale, 1.0 - exp(-delta * 18.0))
 
     # Face the aim while attacking, otherwise the way we swim
     if aim_hold > 0:
         aim_hold -= delta
-    elif move_dir != Vector2.ZERO and rooted_time <= 0:
+    elif move_dir != Vector2.ZERO:
         face_dir = move_dir.normalized()
-    if not is_dashing:
-        $Sprite2D.rotation = lerp_angle($Sprite2D.rotation, face_dir.angle() + heading_offset, delta * (16.0 if aim_hold > 0 else 9.0))
+    $Sprite2D.rotation = lerp_angle($Sprite2D.rotation, face_dir.angle() + heading_offset, delta * (16.0 if aim_hold > 0 else 9.0))
 
     # 2. Shooting: 8-Direction Keyboard + Mouse Aim
     handle_shooting()
@@ -534,147 +442,6 @@ func _draw():
                 var p2 = p1 + Vector2(cos(a + sin(t * 7.0 + i) * 0.4), sin(a + sin(t * 7.0 + i) * 0.4)) * 9.0
                 draw_line(p1, p2, cilia_col, 2.0, true)
 
-func perform_bio_dash():
-    if escape_style != "dart":
-        perform_escape()
-        return
-    is_dashing = true
-    dash_timer = dash_duration
-    dash_cooldown = max_dash_cooldown
-    ram_hit.clear()
-    
-    var iframe_dur = current_dash_perks.get("invulnerable_duration", 0.28) + iframe_bonus
-    invincibility_time = iframe_dur
-    
-    SoundManager.play_sfx("dash")
-    
-    # Camouflage active stealth (Phantom Cuttlefish)
-    if current_dash_perks.get("camouflage", false):
-        hide_from_animals(1.5)
-        $Sprite2D.modulate.a = 0.25
-        var tw = create_tween()
-        tw.tween_interval(1.5)
-        tw.tween_property($Sprite2D, "modulate:a", 1.0, 0.3)
-    
-    # Seismic Room Quake (Scolopendra Earth-Crusher)
-    if current_dash_perks.get("seismic", false):
-        var enemies = get_tree().get_nodes_in_group("enemies")
-        for e in enemies:
-            if is_instance_valid(e) and e.has_method("apply_stun"):
-                e.apply_stun(2.0)
-        var main = get_tree().get_first_node_in_group("main")
-        if main and main.has_method("shake_camera"):
-            main.shake_camera(18.0)
-        SoundManager.play_sfx("explosion", 0.8, 3.0)
-
-    # Cavitation Burst (Mantis, Stomatopod Supernova)
-    if current_dash_perks.get("cavitation_burst", false):
-        var enemies = get_tree().get_nodes_in_group("enemies")
-        for e in enemies:
-            if is_instance_valid(e) and reach_dist(e, global_position) < 160.0:
-                if e.has_method("take_damage"):
-                    e.take_damage(12.0)
-                if e.has_method("apply_stun"):
-                    e.apply_stun(1.5)
-        SoundManager.play_sfx("explosion", 1.4, 2.0)
-        var main = get_tree().get_first_node_in_group("main")
-        if main and main.has_method("shake_camera"):
-            main.shake_camera(12.0)
-
-    # Smoke / Ink Cloud (Abyssal Kraken Squid, Architeuthis Void Squid)
-    if current_dash_perks.get("smoke_cloud", false):
-        spawn_dash_smoke_cloud()
-
-    # Web Snare (Trapdoor Silk Reaper)
-    if current_dash_perks.get("web_snare", false):
-        spawn_dash_web_snare()
-
-    # Rolling Boulder (Ironclad Roller Titan)
-    if current_dash_perks.get("rolling_boulder", false):
-        invincibility_time = max(invincibility_time, dash_duration + 0.15)
-        var tw = create_tween()
-        tw.tween_property($Sprite2D, "rotation", $Sprite2D.rotation + TAU * 2.0, dash_duration)
-
-    $Sprite2D.scale = Vector2(1.45, 0.65)
-    $Sprite2D.rotation = dash_direction.angle() + heading_offset
-    face_dir = dash_direction
-    aim_hold = 0.0
-
-# The dash button for forms that can't dart (see Lineages.ESCAPES): a clam
-# clamps shut, an urchin raises its spines, a sea cucumber throws sticky
-# threads, a sea hare inks.
-func perform_escape():
-    var st: Dictionary = lineages.ESCAPE_STYLES[escape_style]
-    if escape_style == "crawl":
-        # Let go of the sea floor and scramble off on the arms: a short,
-        # slow dart in the stick direction, dragging the stalk
-        is_dashing = true
-        dash_timer = st.time
-        dash_cooldown = max_dash_cooldown
-        ram_hit.clear()
-        invincibility_time = max(invincibility_time, st.invulnerable + iframe_bonus)
-        SoundManager.play_sfx("dash", 0.6)
-        face_dir = dash_direction
-        aim_hold = 0.0
-        return
-    dash_cooldown = max_dash_cooldown
-    invincibility_time = max(invincibility_time, st.invulnerable + iframe_bonus)
-    rooted_time = st.rooted
-    SoundManager.play_sfx("dash", 0.7)
-    var radius: float = st.get("radius", 0.0)
-    var hit: float = damage * st.get("damage", 0.0) + current_dash_perks.get("slam_damage", 0.0)
-    # Ramming items (Bony Head Shield) work through the escape too: the
-    # spines, shell or clamp-down jolt everything close by
-    if ram_mult > 0.0:
-        hit += damage * ram_mult
-        radius = max(radius, 120.0)
-    for e in get_tree().get_nodes_in_group("enemies"):
-        if not is_instance_valid(e) or reach_dist(e, global_position) > radius:
-            continue
-        if hit > 0 and e.has_method("take_damage"):
-            e.take_damage(hit)
-        if not is_instance_valid(e):
-            continue
-        if st.has("knockback") and e.has_method("apply_knockback"):
-            e.apply_knockback((e.global_position - global_position).normalized() * st.knockback, 0.3)
-        if st.has("stun") and e.has_method("apply_stun"):
-            e.apply_stun(st.stun)
-    match escape_style:
-        "withdraw":
-            spawn_escape_ring(radius, current_modulate)
-        "bristle":
-            spawn_escape_ring(radius, Color(1.0, 0.85, 0.6))
-        "tubules":
-            spawn_dash_web_snare()
-            spawn_escape_ring(radius, Color(1.0, 1.0, 0.9))
-        "ink":
-            spawn_dash_smoke_cloud()
-            $Sprite2D.modulate.a = 0.35
-            var tw = create_tween()
-            tw.tween_interval(1.2)
-            tw.tween_property($Sprite2D, "modulate:a", 1.0, 0.3)
-
-# What the dash button says for this form (DASH, HIDE, SPINE, STICK, INK)
-func dash_label() -> String:
-    return lineages.ESCAPE_STYLES[escape_style].label if escape_style != "dart" else "DASH"
-
-func spawn_escape_ring(radius: float, col: Color):
-    var ring = Line2D.new()
-    ring.width = 4.0
-    ring.default_color = col
-    var pts = PackedVector2Array()
-    for i in range(25):
-        var a = (float(i) / 24.0) * TAU
-        pts.append(Vector2(cos(a), sin(a)) * 12.0)
-    ring.points = pts
-    ring.position = global_position
-    get_parent().add_child(ring)
-    var tw = ring.create_tween()
-    tw.set_parallel(true)
-    tw.tween_property(ring, "scale", Vector2.ONE * (radius / 12.0), 0.25)
-    tw.tween_property(ring, "modulate:a", 0.0, 0.25)
-    tw.chain().tween_callback(ring.queue_free)
-
 # Multiplier on how close animals must come to notice you (Enemy.process_mood).
 # Most animals spot movement first, so holding still helps; so does hiding in
 # a shell or behind ink.
@@ -715,11 +482,11 @@ func is_crusher() -> bool:
         _crusher = CRUSHERS.any(func(c): return line.has(c))
     return _crusher
 
-# Lampreys (and their sea and pouched kin) dash onto another animal and
+# Lampreys (and their sea and pouched kin) swim onto another animal and
 # hang on by the toothed sucker of their mouth, rasping a wound and feeding
 # on blood and flesh. Fossil lampreys like Priscomyzon (360 million years
 # old) already had the sucker. Hanging on, the host can't bite you: it
-# thrashes about with you on its flank. Dash again to let go.
+# thrashes about with you on its flank. Swim away from it to let go.
 const LATCHERS = ["lamprey"]
 const LATCH_TIME := 3.2
 const LATCH_TICK := 0.5
@@ -744,8 +511,6 @@ func start_latch(e: Node2D):
     latch_tick = LATCH_TICK
     var off = global_position - e.global_position
     latch_offset = off.normalized() * max(10.0, body_radius(e, 30.0) * 0.85) if off.length() > 0.1 else Vector2(body_radius(e, 30.0) * 0.85, 0)
-    is_dashing = false
-    dash_timer = 0.0
     walk_velocity = Vector2.ZERO
     popup_text(global_position + Vector2(0, -60), "LATCHED", Color(1.0, 0.6, 0.5))
     SoundManager.play_sfx("atk_bite", 0.8, -4.0)
@@ -828,8 +593,6 @@ func notice_mult() -> float:
         m *= 0.6 # one face in the crowd
     if velocity.length() < 20.0:
         m *= 0.7
-    if rooted_time > 0:
-        m *= 0.5
     if cloak_time > 0:
         m *= 0.3
     return m
@@ -852,180 +615,6 @@ func squirt_ink(duration: float):
     cloud.hides_animals = false
     get_parent().add_child(cloud)
 
-func spawn_dash_smoke_cloud():
-    hide_from_animals(1.2)
-    var cloud = Area2D.new()
-    cloud.position = global_position
-    cloud.collision_layer = 0
-    cloud.collision_mask = 2
-    
-    var col = CollisionShape2D.new()
-    var shape = CircleShape2D.new()
-    shape.radius = 65.0
-    col.shape = shape
-    cloud.add_child(col)
-    
-    var ink = InkCloud.new()
-    ink.radius = 90.0
-    ink.life = 1.6
-    ink.fade = 0.6
-    ink.hides_animals = false
-    cloud.add_child(ink)
-    
-    get_parent().add_child(cloud)
-    
-    var timer_node = Timer.new()
-    timer_node.wait_time = 0.35
-    timer_node.autostart = true
-    cloud.add_child(timer_node)
-    timer_node.timeout.connect(func():
-        for body in cloud.get_overlapping_bodies():
-            if body.is_in_group("enemies"):
-                if body.has_method("take_damage"):
-                    body.take_damage(2.5)
-                if body.has_method("apply_stun") and randf() < 0.4:
-                    body.apply_stun(0.8)
-    )
-    var tw = get_tree().create_timer(3.5)
-    tw.timeout.connect(cloud.queue_free)
-
-func spawn_dash_web_snare():
-    var web = Area2D.new()
-    web.position = global_position
-    web.collision_layer = 0
-    web.collision_mask = 2
-    
-    var col = CollisionShape2D.new()
-    var shape = CircleShape2D.new()
-    shape.radius = 55.0
-    col.shape = shape
-    web.add_child(col)
-    
-    # Visual web silk rings
-    var line = Line2D.new()
-    line.width = 2.0
-    line.default_color = Color(0.9, 0.9, 1.0, 0.7)
-    var pts = PackedVector2Array()
-    for i in range(13):
-        var a = (float(i) / 12.0) * TAU
-        pts.append(Vector2(cos(a), sin(a)) * 50.0)
-    line.points = pts
-    web.add_child(line)
-    
-    get_parent().add_child(web)
-    
-    var timer_node = Timer.new()
-    timer_node.wait_time = 0.25
-    timer_node.autostart = true
-    web.add_child(timer_node)
-    timer_node.timeout.connect(func():
-        for body in web.get_overlapping_bodies():
-            if body.is_in_group("enemies") and body.has_method("apply_stun"):
-                body.apply_stun(1.5)
-    )
-    var tw = get_tree().create_timer(4.0)
-    tw.timeout.connect(web.queue_free)
-
-func spawn_dash_acid_pool():
-    var pool = Area2D.new()
-    pool.position = global_position
-    pool.collision_layer = 0
-    pool.collision_mask = 2
-    
-    var col = CollisionShape2D.new()
-    var shape = CircleShape2D.new()
-    shape.radius = 45.0
-    col.shape = shape
-    pool.add_child(col)
-    
-    var p = CPUParticles2D.new()
-    p.amount = 14
-    p.lifetime = 1.8
-    p.color = Color(0.4, 1.2, 0.1, 0.8)
-    p.initial_velocity_min = 5.0
-    p.initial_velocity_max = 20.0
-    pool.add_child(p)
-    
-    get_parent().add_child(pool)
-    
-    var timer_node = Timer.new()
-    timer_node.wait_time = 0.3
-    timer_node.autostart = true
-    pool.add_child(timer_node)
-    timer_node.timeout.connect(func():
-        for body in pool.get_overlapping_bodies():
-            if body.is_in_group("enemies") and body.has_method("take_damage"):
-                body.take_damage(2.0)
-    )
-    var tw = get_tree().create_timer(3.0)
-    tw.timeout.connect(pool.queue_free)
-
-func spawn_dash_particles():
-    var p = CPUParticles2D.new()
-    p.position = global_position
-    p.emitting = true
-    p.one_shot = true
-    p.explosiveness = 0.85
-    p.amount = 8
-    p.lifetime = 0.25
-    p.spread = 60.0
-    p.direction = -dash_direction
-    p.initial_velocity_min = 40.0
-    p.initial_velocity_max = 120.0
-    p.scale_amount_min = 2.0
-    p.scale_amount_max = 5.5
-    p.color = current_modulate * Color(1, 1, 1, 0.75)
-    get_parent().add_child(p)
-    var tw = get_tree().create_timer(0.3)
-    tw.timeout.connect(p.queue_free)
-
-func perform_bio_discharge():
-    discharge_cooldown = max_discharge_cooldown
-    discharge_updated.emit(discharge_cooldown, max_discharge_cooldown)
-    
-    SoundManager.play_sfx("zap")
-    
-    var main = get_tree().get_first_node_in_group("main")
-    if main and main.has_method("shake_camera"):
-        main.shake_camera(8.0)
-        
-    spawn_discharge_fx()
-    
-    # Clear enemy projectiles
-    var enemy_tears = get_tree().get_nodes_in_group("enemy_tears")
-    for tear in enemy_tears:
-        if is_instance_valid(tear):
-            var dist = global_position.distance_to(tear.global_position)
-            if dist <= discharge_radius:
-                spawn_electric_spark_line(global_position, tear.global_position)
-                if tear.has_method("destroy_tear"):
-                    tear.destroy_tear()
-                else:
-                    tear.queue_free()
-                    
-    var all_tears = get_tree().get_nodes_in_group("tears")
-    for tear in all_tears:
-        if is_instance_valid(tear) and tear.get("is_enemy_tear") == true:
-            if global_position.distance_to(tear.global_position) <= discharge_radius:
-                spawn_electric_spark_line(global_position, tear.global_position)
-                if tear.has_method("destroy_tear"):
-                    tear.destroy_tear()
-                else:
-                    tear.queue_free()
-
-    # Damage nearby enemies
-    var enemies = get_tree().get_nodes_in_group("enemies")
-    for e in enemies:
-        if is_instance_valid(e):
-            var dist = reach_dist(e, global_position)
-            if dist <= discharge_radius:
-                spawn_electric_spark_line(global_position, e.global_position)
-                if e.has_method("take_damage"):
-                    e.take_damage(damage * 1.8 * (1.0 + zap_power))
-                if e.has_method("apply_knockback"):
-                    var push_dir = (e.global_position - global_position).normalized()
-                    e.apply_knockback(push_dir * 500.0, 0.35 * (1.0 + 2.0 * zap_power))
-
 func spawn_electric_spark_line(from_pos: Vector2, to_pos: Vector2):
     var line = Line2D.new()
     line.width = 3.5
@@ -1046,25 +635,6 @@ func spawn_electric_spark_line(from_pos: Vector2, to_pos: Vector2):
     var tween = create_tween()
     tween.tween_property(line, "modulate:a", 0.0, 0.16)
     tween.tween_callback(line.queue_free)
-
-func spawn_discharge_fx():
-    var ring = Line2D.new()
-    ring.width = 4.0
-    ring.default_color = current_modulate * Color(1.2, 1.2, 1.5, 0.9)
-    var num_pts = 36
-    var pts = PackedVector2Array()
-    for i in range(num_pts + 1):
-        var a = (float(i) / float(num_pts)) * TAU
-        pts.append(Vector2(cos(a), sin(a)) * 12.0)
-    ring.points = pts
-    ring.position = global_position
-    get_parent().add_child(ring)
-    
-    var tween = create_tween()
-    tween.set_parallel(true)
-    tween.tween_property(ring, "scale", Vector2.ONE * (discharge_radius / 12.0), 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-    tween.tween_property(ring, "modulate:a", 0.0, 0.28)
-    tween.chain().tween_callback(ring.queue_free)
 
 func handle_shooting():
     if shoot_cooldown > 0:
@@ -1839,13 +1409,13 @@ func recompute_stats():
     var m = adaptation_mods()
     damage = (form_stats.damage + flat_damage) * (1.0 + m.get("damage", 0.0))
     speed = (form_stats.speed + flat_speed) * (1.0 + m.get("speed", 0.0))
+    # Stalked sea lilies can let go of the stalk and crawl on their arms
+    if fan_twist == "crawl":
+        speed *= 1.15
     fire_delay = max(0.06, max(0.08, form_stats.fire_delay - flat_fire) * item_fire_mult / (1.0 + m.get("fire", 0.0)))
     shot_speed = form_stats.shot_speed
     range_mult = 1.0 + m.get("range", 0.0)
     range_lifetime = 0.85 * range_mult
-    max_dash_cooldown = form_stats.dash_cd / (1.0 + m.get("dash_cd", 0.0))
-    max_discharge_cooldown = 4.5 / (1.0 + m.get("zap_cd", 0.0))
-    discharge_radius = 290.0 * (1.0 + m.get("zap_radius", 0.0))
     vision = clampi(form_stats.vision + int(m.get("vision", 0)), 0, 10)
     sense = clampi(form_stats.sense + int(m.get("sense", 0)), 1, 10)
     sense_profile = form_stats.get("senses", {}).duplicate()
@@ -1860,13 +1430,11 @@ func recompute_stats():
     crit_chance = m.get("crit", 0.0)
     symbionts = m.get("symbiont", 0.0)
     thorns = m.get("thorns", 0.0)
-    zap_power = m.get("zap_power", 0.0)
     stun_chance = m.get("stun", 0.0)
     photo_interval = m.get("photo", 0.0)
     ink_on_hurt = m.get("ink", 0.0)
     decompose = m.get("decompose", 0.0) > 0.0
     alarm_freeze = m.get("alarm", 0.0)
-    ram_mult = m.get("ram", 0.0)
     paralyse = m.get("paralyse", 0.0) > 0.0
 
     current_tear_perks = form_stats.perks.duplicate()
@@ -1947,29 +1515,24 @@ func apply_form(data: Dictionary):
     current_accessory = data.accessory
     current_weapon = data.get("weapon", "vesicle")
     current_weapon_name = data.get("weapon_name", "Engulf (phagocytosis)")
-    current_dash_perks = data.dash_perks
     current_passive = data.passive
     vision = lineages.get_vision(data)
     sense = lineages.get_sense(data)
     sense_kind = lineages.SENSES.get(data.id, [1, "Touch"])[1]
     sense_profile = lineages.sense_profile(data)
 
-    escape_style = lineages.get_escape(data)[0]
     var tw_: Array = lineages.fan_twist(data.id)
     fan_twist = tw_[0] if not tw_.is_empty() else ""
     fan_shots_caught = 0
     arm_regrow = 0.0
     if fan_twist == "shed":
         autotomy_ready = true
-    rooted_time = 0.0
     form_stats = {
         "speed": data.speed, "damage": data.damage, "fire_delay": data.fire_delay,
         "shot_speed": data.shot_speed, "attack_type": data.attack_type,
         "perks": data.tear_perks, "vision": vision, "sense": sense,
         "stealth": lineages.get_stealth(data),
         "senses": lineages.sense_profile(data),
-        "dash_cd": dash_cooldown_for_speed(data.speed) if escape_style == "dart" \
-            else lineages.ESCAPE_STYLES[escape_style].cooldown,
     }
     recompute_stats()
 
@@ -1980,12 +1543,6 @@ func apply_form(data: Dictionary):
         set_collision_mask_value(3, true)
 
     update_creature_visuals()
-
-# Slow forms (sea lilies, clams, sea cucumbers) recharge their dash sooner and
-# fast swimmers later, so a slow body can still dart out of trouble.
-# 0.54 s at 270 speed, 0.9 s at 440, 1.03 s from 505 up.
-static func dash_cooldown_for_speed(spd: float) -> float:
-    return 0.9 * clamp(spd / 440.0, 0.6, 1.15)
 
 func update_creature_visuals():
     if default_texture == null:
@@ -2124,7 +1681,7 @@ func touched_by(other: Node2D) -> bool:
     return art_gap(c) <= 0.0
 
 func take_damage(amount: int, source: String = ""):
-    if invincibility_time > 0 or is_dashing or health <= 0:
+    if invincibility_time > 0 or health <= 0:
         return
     # Autotomy: drop a limb or tail tip instead of taking the hit
     if autotomy_ready:
@@ -2148,7 +1705,7 @@ func take_damage(amount: int, source: String = ""):
     last_hurt_by = source if source != "" else nearest_attacker()
     
     # Invincibility frames (doubled for heavy carapace)
-    invincibility_time = Difficulty.PLAYER_IFRAMES * (2.0 if current_passive == "double_iframes" else 1.0)
+    invincibility_time = Difficulty.PLAYER_IFRAMES * (2.0 if current_passive == "double_iframes" else 1.0) + iframe_bonus
     
     SoundManager.play_sfx("player_hurt", 1.0)
     SoundManager.play_sfx("hurt_thud", randf_range(0.9, 1.05))
@@ -2181,7 +1738,7 @@ func take_damage(amount: int, source: String = ""):
 
 # Slime or venom: slower movement for a while (mult 0.5 = half speed)
 func apply_slow(duration: float, mult: float, label: String = ""):
-    if invincibility_time > 0 or is_dashing:
+    if invincibility_time > 0:
         return
     if slow_timer <= 0 and label != "":
         popup_text(global_position, label, Color(0.75, 1.0, 0.7))

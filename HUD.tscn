@@ -24,20 +24,6 @@ corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_discharge"]
-bg_color = Color(0.55, 0.82, 0.8, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_discharge_bg"]
-bg_color = Color(0.06, 0.04, 0.02, 0.7)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings"]
 bg_color = Color(0.17, 0.115, 0.08, 0.96)
 border_width_left = 4
@@ -143,26 +129,6 @@ custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_dna")
 max_value = 20.0
-show_percentage = false
-
-[node name="AbilityContainer" type="VBoxContainer" parent="HUDPanel/MarginContainer/HBoxContainer"]
-custom_minimum_size = Vector2(230, 0)
-layout_mode = 2
-alignment = 1
-
-[node name="AbilityLabel" type="Label" parent="HUDPanel/MarginContainer/HBoxContainer/AbilityContainer"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.9, 0.85, 1)
-theme_override_font_sizes/font_size = 17
-text = "[E / MMB] DISCHARGE"
-
-[node name="AbilityBar" type="ProgressBar" parent="HUDPanel/MarginContainer/HBoxContainer/AbilityContainer"]
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_discharge_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_discharge")
-max_value = 1.0
-value = 1.0
 show_percentage = false
 
 [node name="Spacer" type="Control" parent="HUDPanel/MarginContainer/HBoxContainer"]

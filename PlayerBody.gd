@@ -38,8 +38,8 @@ var crawl: float = 0.0    # amoeba crawl cycles, one per CRAWL_STEP px crawled
 var move: float = 0.0     # 0 idle .. 1 full speed
 var bend: float = 0.0     # body curve while turning
 var strike: float = 0.0   # 1 on attack, fades out
-var dash: float = 0.0     # 1 while dashing
-var tuck: float = 0.0     # 1 while withdrawn or hunkered (escape moves)
+var dash: float = 0.0     # 1 while lunging (animals and bosses)
+var tuck: float = 0.0     # 1 while rolled up or withdrawn (animals)
 var preview: bool = false # driven by the sheet renderer instead of a player
 # Worn by an era animal or a boss instead of the player (Enemy.gd,
 # bosses/DrawnBoss.gd): no paper halo, since that rim marks the player
@@ -210,7 +210,8 @@ func _process(delta: float):
 	atk += delta
 	_attack_curve()
 	dash = lerp(dash, 1.0 if player.is_dashing else 0.0, 1.0 - exp(-dt * (30.0 if player.is_dashing else 6.0)))
-	tuck = lerp(tuck, 1.0 if player.rooted_time > 0 else 0.0, 1.0 - exp(-dt * 10.0))
+	var rooted = player.get("rooted_time") # rolled-up animals; the player never hunkers
+	tuck = lerp(tuck, 1.0 if rooted != null and rooted > 0 else 0.0, 1.0 - exp(-dt * 10.0))
 	# Flinch when hurt
 	var hp = float(player.health)
 	if _last_hp >= 0.0 and hp < _last_hp:

@@ -1,7 +1,6 @@
 # PadInput.gd
 # Xbox-style gamepad support (also the Legion Go's built-in pad).
 #   Left stick / d-pad: move        Right stick: aim and shoot
-#   RT, RB or A: dash                LT, LB or X: ZAP
 #   Y: grow                          Start / View: pause
 # In menus the d-pad or left stick moves a highlight between buttons, A presses
 # and B goes back. Autoloaded, so every scene gets it without its own code.
@@ -14,7 +13,6 @@ signal mode_changed(pad: bool)
 var using_pad: bool = false
 
 const STICK_DEADZONE := 0.22
-const TRIGGER_DEADZONE := 0.35
 # Holding a direction in a menu repeats it after a moment
 const REPEAT_DELAY := 0.38
 const REPEAT_RATE := 0.11
@@ -53,14 +51,6 @@ func add_bindings():
 	# and B to close a drop-down list
 	_add_button("ui_accept", JOY_BUTTON_A)
 	_add_button("ui_cancel", JOY_BUTTON_B)
-	_ensure("dash", TRIGGER_DEADZONE)
-	_add_button("dash", JOY_BUTTON_A)
-	_add_button("dash", JOY_BUTTON_RIGHT_SHOULDER)
-	_add_trigger("dash", JOY_AXIS_TRIGGER_RIGHT)
-	_ensure("discharge", TRIGGER_DEADZONE)
-	_add_button("discharge", JOY_BUTTON_X)
-	_add_button("discharge", JOY_BUTTON_LEFT_SHOULDER)
-	_add_trigger("discharge", JOY_AXIS_TRIGGER_LEFT)
 
 func _ensure(action: String, deadzone: float):
 	if not InputMap.has_action(action):
@@ -74,13 +64,6 @@ func _add_button(action: String, button: JoyButton):
 	b.device = -1
 	b.button_index = button
 	InputMap.action_add_event(action, b)
-
-func _add_trigger(action: String, axis: JoyAxis):
-	var m = InputEventJoypadMotion.new()
-	m.device = -1
-	m.axis = axis
-	m.axis_value = 1.0
-	InputMap.action_add_event(action, m)
 
 func set_using_pad(on: bool):
 	if on == using_pad:

@@ -1,7 +1,7 @@
 # crinoidtest.gd
 # The crinoid line (sea lily -> stalked sea lily -> Endoxocrinus/Metacrinus,
 # and feather stars): the held filter fan digs fossil slabs open, stalked sea
-# lilies crawl off on the dash button, the bowl fan turns caught shots into
+# lilies crawl on their arms (a little faster), the bowl fan turns caught shots into
 # food, Metacrinus sheds arms and regrows them, feather stars swim with the
 # fan open, and the sea lily is slower and frailer than before.
 # Run: godot --headless --path . -s res://tools/crinoidtest.gd
@@ -57,17 +57,11 @@ func _initialize():
 	check(slab.broken, "holding the filter fan on a fossil slab digs it open (%d hits)" % slab.hits)
 	slab.queue_free()
 
-	# Stalked sea lily: CRAWL moves it a short way
+	# Stalked sea lily: crawling on its arms makes it a little faster
 	p.apply_form(form("isocrinid_sea_lily"))
-	check(p.dash_label() == "CRAWL", "stalked sea lily's button says %s" % p.dash_label())
-	p.dash_cooldown = 0.0
-	p.dash_direction = Vector2.DOWN
-	var start: Vector2 = p.global_position
-	p.perform_bio_dash()
-	for i in 30: await physics_frame
-	var moved = p.global_position.distance_to(start)
-	check(moved > 100.0 and moved < 300.0, "crawl carries it a short way (%.0f px)" % moved)
-	check(lineages.fan_twist("metacrinus")[0] == "shed" and lineages.get_escape(form("endoxocrinus"))[0] == "crawl", "descendants keep the crawl")
+	var sl = form("isocrinid_sea_lily")
+	check(p.fan_twist == "crawl" and p.speed > sl.speed * 1.1, "stalked sea lily crawls faster (%.0f vs %.0f)" % [p.speed, sl.speed])
+	check(lineages.fan_twist("metacrinus")[0] == "shed" and lineages.fan_twist("endoxocrinus")[0] == "bowl", "descendants have their own twists")
 
 	# Endoxocrinus: 5 caught shots feed it
 	p.apply_form(form("endoxocrinus"))

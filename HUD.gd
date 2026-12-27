@@ -57,8 +57,6 @@ var evolution_modal: Control = null
 @onready var floor_label = $HUDPanel/MarginContainer/HBoxContainer/FloorLabel
 @onready var dna_label = $HUDPanel/MarginContainer/HBoxContainer/DnaContainer/DnaLabel
 @onready var dna_bar = $HUDPanel/MarginContainer/HBoxContainer/DnaContainer/DnaBar
-@onready var ability_label = $HUDPanel/MarginContainer/HBoxContainer/AbilityContainer/AbilityLabel
-@onready var ability_bar = $HUDPanel/MarginContainer/HBoxContainer/AbilityContainer/AbilityBar
 @onready var settings_btn = $HUDPanel/MarginContainer/HBoxContainer/SettingsBtn
 
 @onready var minimap_ctrl = $MinimapContainer/Minimap
@@ -103,9 +101,6 @@ func restyle_panels():
     $SettingsModal/Panel.add_theme_stylebox_override("panel", UI.panel(UI.MEMBRANE, 28, 0.96, 0.0))
     var dna = $HUDPanel/MarginContainer/HBoxContainer/DnaContainer/DnaBar
     dna.add_theme_stylebox_override("fill", UI.bar_box(UI.LEAF))
-    var ability = $HUDPanel/MarginContainer/HBoxContainer/AbilityContainer/AbilityBar
-    ability.add_theme_stylebox_override("fill", UI.bar_box(UI.AQUA))
-    ability.add_theme_stylebox_override("background", UI.bar_box(UI.INK.darkened(0.5), 0.7))
     $SettingsModal.color = Color(UI.BACKDROP, $SettingsModal.color.a)
     UI.restyle_tree(self)
 
@@ -883,7 +878,7 @@ func _update_grow_portrait(player, taken: Dictionary):
         grow_caption.text = "You now"
 
 const GROW_STAT_NAMES = {"fire": "Attack rate", "range": "Reach", "crit": "Double-damage hits",
-    "dash_cd": "Dash recharge", "zap_power": "Zap power", "stealth": "Stealth"}
+    "stun": "Stunning hits", "stealth": "Stealth"}
 
 # What growing a part would change, as "Sight: Blind → Very poor"
 func _grow_changes(r: Dictionary, player) -> Array:
@@ -919,6 +914,8 @@ func _grow_changes(r: Dictionary, player) -> Array:
                 out.append("Heal per room ½♥ × %d → %d" % [int(m.get("regen", 0)), int(m.get("regen", 0) + d)])
             "knockback":
                 out.append("Knockback %d → %d" % [int(m.get("knockback", 0) / 260.0), int((m.get("knockback", 0) + d) / 260.0)])
+            "iframes":
+                out.append("Untouchable after a hit +%.2f s → +%.2f s" % [m.get("iframes", 0.0), m.get("iframes", 0.0) + d])
             "perk":
                 out.append("New: " + r.effect)
             _:
@@ -1105,19 +1102,6 @@ func use_touch_texts():
         $SettingsModal/Panel/Margin/VBox/DisplaySection.visible = false
     $GameOverScreen/Center/SubLabel.text = "Tap to try again"
     $VictoryScreen/Center/RestartLabel.text = "Tap to play again  ·  Back for the main menu"
-
-func update_discharge_cooldown(current_cd: float, max_cd: float):
-    if not is_instance_valid(ability_label) or not is_instance_valid(ability_bar):
-        return
-    if current_cd <= 0.0:
-        ability_bar.value = 1.0
-        ability_label.text = PadInput.prompt("[LB / LT] ZAP: READY", "ZAP: READY", "[E / MMB] DISCHARGE: READY")
-        ability_label.add_theme_color_override("font_color", UI.AQUA)
-    else:
-        var ratio = 1.0 - (current_cd / max(0.001, max_cd))
-        ability_bar.value = ratio
-        ability_label.text = PadInput.prompt("ZAP RECHARGING (%.1fs)", "ZAP RECHARGING (%.1fs)", "[E] RECHARGING (%.1fs)") % current_cd
-        ability_label.add_theme_color_override("font_color", UI.MUTED)
 
 var current_creature_name: String = "PRIMORDIAL PROTOZOA"
 
@@ -2255,19 +2239,6 @@ func _on_adaptation_clicked(id: String):
 var intro_card: Control = null
 var intro_ready_time: int = 0
 
-# The dash row of the era card; forms that can't dash name their escape
-func dash_row(form: Dictionary, touch: bool, pad: bool = false) -> Array:
-    var escape = lineages.get_escape(form)
-    if escape[0] == "dart":
-        if pad:
-            return ["DASH", "RT / RB / A to dart away, untouchable for a moment"]
-        if touch:
-            return ["DASH", "Tap DASH to dart away, untouchable for a moment"]
-        return ["DASH", "Space / Shift / right-click to dart away, untouchable for a moment"]
-    var label = lineages.escape_label(form)
-    var how = "RT / RB / A" if pad else (("Tap " + label) if touch else "Space / Shift / right-click")
-    return [label, "%s: %s, %s" % [how, escape[1].to_lower(), escape[2]]]
-
 # One page per floor: the era's name, you, and the controls, so a player can
 # start at once. The era's dates, fact and animals sit behind an ERA INFO
 # button. The game is frozen under it and any other tap, key, click or pad
@@ -2278,15 +2249,14 @@ var era_info_at: int = 0
 
 # The controls in a few words each: [what, how]
 func control_rows(form: Dictionary, touch: bool, pad: bool) -> Array:
-    var dash = lineages.escape_label(form)
     if pad:
-        return [["MOVE", "Left stick"], ["FIRE", "Right stick"], [dash, "RT"],
-            ["ZAP", "LT"], ["GROW", "Y"], ["PAUSE", "Start"]]
+        return [["MOVE", "Left stick"], ["FIRE", "Right stick"],
+            ["GROW", "Y"], ["PAUSE", "Start"]]
     if touch:
-        return [["MOVE", "Left thumb"], ["FIRE", "Right thumb"], [dash, "Tap " + dash],
-            ["ZAP", "Tap ZAP"], ["GROW", "Tap GROW"], ["PAUSE", "⏸"]]
-    return [["MOVE", "WASD"], ["FIRE", "IJKL / mouse"], [dash, "Space"],
-        ["ZAP", "E"], ["GROW", "G"], ["PAUSE", "Esc"]]
+        return [["MOVE", "Left thumb"], ["FIRE", "Right thumb"],
+            ["GROW", "Tap GROW"], ["PAUSE", "⏸"]]
+    return [["MOVE", "WASD"], ["FIRE", "IJKL / mouse"],
+        ["GROW", "G"], ["PAUSE", "Esc"]]
 
 func show_era_card(floor_num: int, form: Dictionary):
     var touch = TouchControls.should_show()

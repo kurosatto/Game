@@ -5,7 +5,7 @@
 # periods is full of fossil charcoal. A few seconds after you come in a
 # strike lands on the side away from you and a front of flame crosses the
 # room. Anything standing in it gets burnt, you and the animals alike, and
-# animals run ahead of it; dash through it, or stay ahead. The plants it
+# animals run ahead of it; cross it quickly, or stay ahead. The plants it
 # passes are charred, and once it has burnt out the ash holds phosphorus.
 extends Node2D
 
