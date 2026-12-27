@@ -7,20 +7,25 @@ extends CanvasLayer
 
 const SHADER_CODE = """
 shader_type canvas_item;
+// What is already drawn (the world after the art style pass, BackBufferCopy below)
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
 uniform vec2 rect_size = vec2(1920.0, 1080.0);
 uniform vec2 center = vec2(960.0, 540.0);
 uniform float radius = 400.0;
 uniform float softness = 300.0;
 uniform float darkness = 0.85;
-// Unseen parts of the screen are black, in every art style
+// Unseen parts are a soft blur, not black (kuro, 2026-12-27): shapes and
+// movement still read, details don't. blur_px is the widest smear on screen.
+uniform float blur_px = 18.0;
+// How much the blurred parts are dimmed toward fog_color (0 none, 1 black)
+uniform float dim = 0.3;
 uniform vec3 fog_color : source_color = vec3(0.0, 0.0, 0.0);
 uniform vec3 rim_color : source_color = vec3(0.55, 0.42, 0.3);
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-// Doorways stay visible even to a nearly blind form, so exits can be found
 // Glowing animals in a dark cave (rooms/GlowCritter.gd): x, y, radius
 uniform vec3 lights[12];
 uniform int light_count = 0;
-// 0 normally, 1 in a glowing cave: the fog turns to real darkness
+// 0 normally, 1 in a glowing cave or pitch-dark room: the fog turns to real darkness
 uniform float cave = 0.0;
 // How black the cave is: a glowing cave leaves a trace, a pitch-dark room none
 uniform float cave_alpha = 0.97;
@@ -31,10 +36,28 @@ void fragment() {
 	for (int i = 0; i < light_count; i++) {
 		a = min(a, smoothstep(lights[i].z * 0.35, lights[i].z, distance(p, lights[i].xy)));
 	}
+	if (a <= 0.002) {
+		discard;
+	}
 	vec3 col = fog_color;
+	if (cave < 0.999) {
+		// 12 taps on a golden-angle disc, turned per pixel so it reads as a
+		// soft smudge rather than ghosted copies; wider the further out
+		float spread = blur_px * smoothstep(0.0, 1.0, a);
+		vec2 px = SCREEN_PIXEL_SIZE * spread;
+		float turn = hash(floor(p)) * 6.2832;
+		vec3 sum = texture(screen_tex, SCREEN_UV).rgb;
+		for (int i = 1; i < 12; i++) {
+			float fi = float(i);
+			float ang = fi * 2.39996 + turn;
+			sum += texture(screen_tex, SCREEN_UV + vec2(cos(ang), sin(ang)) * sqrt(fi / 11.0) * px).rgb;
+		}
+		vec3 blurred = mix(sum / 12.0, fog_color, dim);
+		col = mix(blurred, fog_color, cave);
+	}
 	// A faint tint of the art style's rim colour where sight fades out
 	float rim = smoothstep(0.0, 0.5, a) * (1.0 - smoothstep(0.5, 1.0, a));
-	col = mix(col, rim_color, rim * 0.18 * (1.0 - cave));
+	col = mix(col, rim_color, rim * 0.12 * (1.0 - cave));
 	COLOR = vec4(col, a * mix(darkness, cave_alpha, cave));
 }
 """
@@ -73,6 +96,10 @@ func _ready():
 	follow_viewport_enabled = false
 	# The ink-sketch pass reads everything drawn so far, so it goes first
 	add_child(preload("res://InkFilter.gd").new())
+	# The blur reads the screen after the art style pass, not before it
+	var copy := BackBufferCopy.new()
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(copy)
 	rect = ColorRect.new()
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -91,8 +118,8 @@ func _ready():
 	add_child(hints)
 	set_vision(1, true)
 
-# The fog is black in every style (kuro asked for unseen parts to be black);
-# only the faint rim where sight fades follows the style (data/ArtStyles.gd)
+# Unseen parts blur and dim toward black in every style (kuro first asked for
+# black, then for blurry); only the faint rim follows the style (data/ArtStyles.gd)
 func apply_style(id: String):
 	var st: Dictionary = preload("res://data/ArtStyles.gd").get_style(id)
 	mat.set_shader_parameter("fog_color", Color(0, 0, 0))
@@ -111,7 +138,7 @@ func set_vision(rating: int, instant: bool = false):
 	# body and live by their other senses, which reach further (SenseHints.gd).
 	eyeless = r == 0
 	target_radius = EYELESS_RADIUS if eyeless else 180.0 + r * 40.0 # 220 px blind, 580 px for a dragonfly
-	# Past the soft edge it is solid black, whatever the eyes
+	# Past the soft edge it is a full blur, whatever the eyes
 	target_darkness = 1.0
 	if instant:
 		radius = target_radius
@@ -161,12 +188,9 @@ func _process(delta: float):
 	# Pitch dark has a hard edge: the glimmer stops close to your body
 	mat.set_shader_parameter("softness", radius * 0.6 * (1.0 - 0.55 * pitch) * zoom)
 	mat.set_shader_parameter("darkness", darkness)
-	# Fully black past radius + softness (see the shader); a margin for the
-	# frame the body moves before the fog does
-	if cave <= 0.0 and darkness >= 0.999 and visible and rect.visible and zoom > 0.0:
-		InkBatch.fog_center = player.drawn_position()
-		InkBatch.fog_radius = light_radius() + radius * 0.6 + 24.0
-	else:
-		InkBatch.fog_radius = -1.0
+	mat.set_shader_parameter("blur_px", 18.0 * zoom)
+	# Animals in the blur still show as smudges, so nothing past the edge of
+	# sight may skip its redraw (InkBatch.fog_radius culling stays off)
+	InkBatch.fog_radius = -1.0
 	# No lit patch around doorways (kuro: no lights on doors): the inked
 	# DoorMarks are drawn above the fog, so exits still show in the dark
