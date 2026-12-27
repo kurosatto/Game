@@ -1,6 +1,6 @@
 # padtest.gd
 # Drives the main menu and a run with fake gamepad presses and checks that
-# the highlight, sticks, dash, pause, grow and back all respond.
+# the highlight, sticks, pause, grow and back all respond.
 # Run: godot --headless --path . -s res://tools/padtest.gd
 # With SHOT_DIR=<folder> (and a window, e.g. xvfb-run at 1920x1200) it also
 # saves pictures of each screen (delete user://settings.cfg first to see the
@@ -138,11 +138,6 @@ func _initialize():
 	check(get_nodes_in_group("tears").size() > tears or p.shoot_cooldown > 0.0, "right stick shoots")
 	await snap("4_room_pad")
 	axis(JOY_AXIS_RIGHT_Y, 0.0)
-	await frames(30)
-	axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)
-	await frames(2)
-	check(p.is_dashing or p.dash_cooldown > 0.0, "right trigger dashes")
-	axis(JOY_AXIS_TRIGGER_RIGHT, 0.0)
 	await frames(30)
 	await button(JOY_BUTTON_START)
 	await frames(5)

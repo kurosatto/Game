@@ -28,8 +28,6 @@ Both downloads are rebuilt from `main` on every push.
 |---|---|---|---|
 | Move | WASD / arrows | left stick / d-pad | left stick |
 | Attack | mouse, or I J K L | right stick | right stick |
-| Dash or escape move | Shift / Space | RT / RB / A | DASH |
-| Zap | E / Q / middle mouse | LT / LB / X | ZAP |
 | Body screen | G | Y | BODY |
 | Pause | Esc | Start / View | back button |
 

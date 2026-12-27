@@ -5,7 +5,7 @@
 # it is hidden: aim assist won't lock onto an animal in ink (Player.aim_assist)
 # and hunters lose an inked animal (Enemy.can_be_caught). Squirted by inking
 # animals when hurt (Enemy.squirt_ink) and by inking forms you play
-# (Player.squirt_ink, Player.spawn_dash_smoke_cloud).
+# (Player.squirt_ink).
 extends Node2D
 
 const INK = Color(0.17, 0.1, 0.05)

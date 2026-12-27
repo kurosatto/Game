@@ -7,7 +7,7 @@
 #   stun (share of hits that stun), photo (seconds per half heart healed),
 #   ink (seconds hidden when hurt), decompose (kills burst in a cloud that
 #   hurts animals nearby), alarm (kills freeze animals nearby for this many
-#   seconds), ram (dash hits animals for this x damage), paralyse (spine
+#   seconds), paralyse (spine
 #   pricks stun), gift (adaptations granted on pickup).
 # Older items (onion, eye, hormones, cells) keep their flat bonuses in
 # Player.apply_item_upgrade().
@@ -53,10 +53,10 @@ const LIST = [
 		"effect": "Each kill freezes animals nearby for 1.2 s", "mods": {"alarm": 1.2}},
 	{"id": "headshield", "name": "Bony Head Shield",
 		"fact": "Jawless fishes like Cephalaspis wore a solid shield of bone over the head, hundreds of millions of years before jaws.",
-		"effect": "Dashing rams animals for 1.5x damage (an escape move hits everything close)", "mods": {"ram": 1.5}},
+		"effect": "Big hits do 1 less damage", "mods": {"armour": 1}},
 	{"id": "lateral_line", "name": "Lateral Line",
 		"fact": "A row of hair cells along a fish's flank feels the water move, so it can dodge a strike it never saw.",
-		"effect": "Dash or escape recharges 30% faster, +2 sense", "mods": {"dash_cd": 0.3, "sense": 2}},
+		"effect": "+2 sense, untouchable 0.2 s longer after a hit", "mods": {"iframes": 0.2, "sense": 2}},
 ]
 
 static func get_item(id: String) -> Dictionary:

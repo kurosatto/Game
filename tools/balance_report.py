@@ -6,9 +6,7 @@
 # Each form gets four factors relative to the starting cell, and a score:
 #   attack  = damage per second x spread x reach (melee arcs, shot range)
 #   toughness = health so far on this path x damage reduction, i-frames, regen
-#   move    = speed, plus the faster dash recharge slow forms get (Player.gd);
-#             forms with an escape move instead (Lineages.ESCAPES) count it
-#             as extra toughness and attack
+#   move    = speed (stalked sea lilies crawl 15% faster, Lineages.FAN_TWISTS)
 #   senses  = sight rating plus half the other sense
 #   score   = attack^1 x toughness^0.8 x move^1 x senses^0.3
 # Forms at the same evolution step should score close to each other; the
@@ -40,10 +38,6 @@ WEAPONS = {}
 for name, body in re.findall(r'"(\w+)": \{("melee".*?)\},?\n', section("const WEAPONS =", "static func weapon_stats")):
     WEAPONS[name] = body
 
-ESCAPES = dict(re.findall(r'"(\w+)": \["(\w+)"', section("const ESCAPES =", "const ESCAPE_STYLES")))
-# Forms without a dash: how much each escape is worth (toughness, attack)
-ESCAPE_VALUE = {"withdraw": (1.25, 1.0), "bristle": (1.1, 1.1), "tubules": (1.15, 1.05), "ink": (1.15, 1.05),
-                "crawl": (1.1, 1.0)}
 # Crinoid fan twists (Lineages.FAN_TWISTS): (toughness, attack) multipliers
 FAN_TWIST_VALUE = {"isocrinid_sea_lily": (1.0, 1.0), "endoxocrinus": (1.12, 1.0), "metacrinus": (1.15, 1.08),
                    "feather_star": (1.0, 1.08), "rosy_feather_star": (1.0, 1.08), "reef_feather_star": (1.0, 1.08)}
@@ -56,10 +50,6 @@ SPREAD = {"single": 1.0, "triple": 1.7, "5way": 2.1, "7way": 2.4, "boomerang": 1
           "needle": 1.33, "explosive": 1.5, "shrapnel": 1.3, "piercing": 1.2}
 BASE_SPEED = 390.0  # the starting cell
 BASE_HEALTH = 6
-
-def dash_cooldown(speed):
-    # Mirrors Player.dash_cooldown_for_speed()
-    return 0.9 * min(1.15, max(0.6, speed / 440.0))
 
 def attack(body):
     weapon = WEAPONS.get(text(body, "weapon") or "vesicle")
@@ -79,7 +69,7 @@ def attack(body):
         dps *= (shot_range / 520.0) ** 0.4
         if "stun" in weapon or "caustic" in weapon:
             dps *= 1.12
-    perks = body[body.index('"tear_perks"'):body.index('"dash_perks"')]
+    perks = body[body.index('"tear_perks"'):body.index('"passive"')]
     if "explosive" in perks or "electric" in perks or "piercing" in perks:
         dps *= 1.12
     if "homing" in perks:
@@ -111,12 +101,9 @@ def toughness(path, body):
 
 def move(body):
     speed = num(body, "speed")
-    if text(body, "id") in ESCAPES:
-        # No dash; the escape is counted in toughness and attack instead
-        return speed / (BASE_SPEED + 0.5 * 200.0 / dash_cooldown(BASE_SPEED))
-    # Each dash covers about 200 px; a faster recharge buys back distance
-    dash_px = 200.0 / dash_cooldown(speed)
-    return (speed + 0.5 * dash_px) / (BASE_SPEED + 0.5 * 200.0 / dash_cooldown(BASE_SPEED))
+    if text(body, "id") == "isocrinid_sea_lily":
+        speed *= 1.15
+    return speed / BASE_SPEED
 
 # Eyeless forms (vision 0) see only a hand's width past their body, but their
 # other senses reach further (SenseHints.EYELESS_REACH) and pitch-dark rooms
@@ -140,10 +127,6 @@ rows = []
 for path, body in FORMS.items():
     a = attack(body) / ref[0]
     t = toughness(path, body) / ref[1]
-    if text(body, "id") in ESCAPES:
-        tv, av = ESCAPE_VALUE[ESCAPES[text(body, "id")]]
-        t *= tv
-        a *= av
     tv, av = FAN_TWIST_VALUE.get(text(body, "id"), (1.0, 1.0))
     t *= tv
     a *= av

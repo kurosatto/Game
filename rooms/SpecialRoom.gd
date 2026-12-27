@@ -81,7 +81,7 @@ func introduce():
 		# Oxygen-rich air: warn every time, not just the first (kuro). The
 		# room also draws an inked fire sign where the lightning will land
 		main.set_meta(key, true)
-		var warn = "HIGH OXYGEN. Fire is coming: keep ahead of the flames or dash through"
+		var warn = "HIGH OXYGEN. Fire is coming: keep ahead of the flames"
 		main.hud.show_item_banner("WILDFIRE WARNING", SR.fact(kind, floor_num) + "\n" + SR.how(kind, floor_num), true, 3.6, warn)
 		return
 	if main.has_meta(key):

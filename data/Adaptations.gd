@@ -3,13 +3,13 @@
 # prey). Each is a real trait that evolved many times across animal lineages,
 # so any form can take it. They stay through evolution; Player.recompute_stats()
 # applies them on top of the current form.
-# "mods" keys: damage, fire, speed, range, dash_cd, zap_cd, zap_radius,
+# "mods" keys: damage, fire, speed, range,
 # biomass (fractions added together), hp (max health), vision, sense,
 # regen (half hearts healed on room clear), knockback, armour, perk,
 # autotomy (shed the first hit after each cleared room), iframes (seconds
-# added to dash/escape), crit (share of hits doing double), symbiont (heal
+# of untouchable time added after a hit), crit (share of hits doing double), symbiont (heal
 # half a heart per 12 biomass), thorns (contact damage x your damage),
-# zap_power (ZAP damage and stun), stealth (animals must come this share
+# stun (share of hits that stun), stealth (animals must come this share
 # closer before they notice you).
 # "once": can only be taken one time.
 extends RefCounted
@@ -29,10 +29,10 @@ const LIST = [
 		"effect": "+1 heart, healed now", "mods": {"hp": 2}},
 	{"id": "fast_twitch", "name": "Fast-Twitch Fibres",
 		"fact": "Fast-twitch muscle contracts quickly for escape bursts, which is how a squid or shrimp snaps away.",
-		"effect": "Dash or escape recharges 20% faster", "mods": {"dash_cd": 0.2}},
+		"effect": "Attack 10% faster", "mods": {"fire": 0.1}},
 	{"id": "ion_channels", "name": "Dense Ion Channels",
 		"fact": "More sodium and potassium channels let nerves and muscles fire stronger, faster signals.",
-		"effect": "ZAP recharges 20% faster, reaches 10% farther", "mods": {"zap_cd": 0.2, "zap_radius": 0.1}},
+		"effect": "+1 to your best other sense", "mods": {"sense": 1}},
 	{"id": "reach", "name": "Longer Appendages",
 		"fact": "Longer limbs, jaws or tentacles reach prey from a safer distance.",
 		"effect": "+15% attack range", "mods": {"range": 0.15}},
@@ -59,7 +59,7 @@ const LIST = [
 		"effect": "Shed the first hit after each room you clear", "mods": {"autotomy": 1}, "once": true},
 	{"id": "mauthner", "name": "Giant Escape Neurons",
 		"fact": "Fish Mauthner cells and the squid giant axon fire an escape in a few thousandths of a second.",
-		"effect": "Dash or escape keeps you untouchable 0.15 s longer", "mods": {"iframes": 0.15}},
+		"effect": "Untouchable 0.15 s longer after a hit", "mods": {"iframes": 0.15}},
 	{"id": "serrated", "name": "Serrated Edges",
 		"fact": "Saw-edged teeth grip and tear as they slice; Dimetrodon is the first land animal known to have had them.",
 		"effect": "15% of hits do double damage", "mods": {"crit": 0.15}},
@@ -74,7 +74,7 @@ const LIST = [
 		"effect": "Animals notice you 20% closer", "mods": {"stealth": 0.2}},
 	{"id": "electrocytes", "name": "Electric Organ",
 		"fact": "Stacks of electrocytes, modified muscle cells, evolved at least six separate times in fish.",
-		"effect": "ZAP hits 40% harder and stuns longer", "mods": {"zap_power": 0.4}},
+		"effect": "10% of hits stun", "mods": {"stun": 0.1}},
 ]
 
 # Biomass needed for the next adaptation; level counts adaptations taken

@@ -43,9 +43,9 @@ func _initialize():
 	var v = p.vision
 	p.apply_item_upgrade("glow_bacteria")
 	fails += check("glow bacteria vision %d -> %d" % [v, p.vision], p.vision == min(10, v + 2))
-	var dcd = p.max_dash_cooldown
+	var sn = p.sense
 	p.apply_item_upgrade("lateral_line")
-	fails += check("lateral line dash cd", p.max_dash_cooldown < dcd)
+	fails += check("lateral line sense %d -> %d, iframes +%.2f" % [sn, p.sense, p.iframe_bonus], p.sense > sn and p.iframe_bonus > 0.1)
 
 	# Chloroplasts heal over time
 	p.apply_item_upgrade("kleptoplasty")
@@ -62,14 +62,16 @@ func _initialize():
 	fails += check("ink hides %.1f" % p.cloak_time, p.cloak_time > 2.0)
 
 	# Stingers: hits stun (forced to 100% for the test)
+	# (a gifted adaptation can already stun a little: the electric organ)
+	var stun0 = p.stun_chance
 	p.apply_item_upgrade("nematocysts")
-	fails += check("stinger chance", is_equal_approx(p.stun_chance, 0.2))
+	fails += check("stinger chance %.2f" % p.stun_chance, is_equal_approx(p.stun_chance, stun0 + 0.2))
 	p.stun_chance = 1.0
 	room.spawn_enemy(Vector2(400, 300), "tank", 1)
 	var e = room.active_enemies.back()
 	e.take_damage(0.1)
 	fails += check("stinger stuns", e.stun_timer > 0.5)
-	p.stun_chance = 0.2
+	p.stun_chance = stun0 + 0.2
 
 	# Alarm pheromone and decomposers: a kill freezes and hurts animals nearby
 	p.apply_item_upgrade("alarm")
@@ -85,28 +87,10 @@ func _initialize():
 	for i in 20: await physics_frame
 	fails += check("decomposers hurt %.1f" % (nh - near.health), near.health < nh)
 
-	# Head shield: dashing through an animal rams it
+	# Head shield: armour against big hits
+	var arm = p.armour
 	p.apply_item_upgrade("headshield")
-	p.escape_style = "dart"
-	room.spawn_enemy(room.to_local(p.global_position) + Vector2(60, 0), "tank", 1)
-	var target = room.active_enemies.back()
-	target.process_mode = Node.PROCESS_MODE_DISABLED
-	var th = target.health
-	p.dash_cooldown = 0.0
-	p.dash_direction = Vector2.RIGHT
-	p.perform_bio_dash()
-	for i in 20: await physics_frame
-	fails += check("head shield rams %.1f" % (th - target.health), target.health < th)
-	# ...and an escape move (an echinoderm's spines) jolts what's close
-	if is_instance_valid(target):
-		target.global_position = p.global_position + Vector2(80, 0)
-		th = target.health
-		p.escape_style = "withdraw"
-		p.dash_cooldown = 0.0
-		p.perform_escape()
-		for i in 5: await physics_frame
-		fails += check("head shield works through an escape %.1f" % (th - target.health), not is_instance_valid(target) or target.health < th)
-		p.escape_style = "dart"
+	fails += check("head shield armour %d -> %d" % [arm, p.armour], p.armour == arm + 1)
 
 	# Tetrodotoxin: spine pricks paralyse
 	p.apply_item_upgrade("tetrodotoxin")
@@ -115,7 +99,7 @@ func _initialize():
 	# Items survive evolution
 	var n = p.items_found.size()
 	p.apply_evolution(1, 0)
-	fails += check("items survive evolution", p.items_found.size() == n and p.paralyse and p.ram_mult > 0.0)
+	fails += check("items survive evolution", p.items_found.size() == n and p.paralyse and p.armour > 0)
 
 	print("ITEMS done, %d failures" % fails)
 	quit()

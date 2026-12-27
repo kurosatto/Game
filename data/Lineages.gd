@@ -13,7 +13,7 @@
 # reptiles, cone snails, bombardier beetles...) have ranged weapons.
 # Speed follows the real animal: sea cucumbers and buried clams crawl (270-300),
 # squid, sharks and dragonflies race (580-640). Slow forms make up for it with
-# more health, harder hits and a faster dash recharge (Player.gd), fast ones
+# more health and harder hits, fast ones
 # are fragile; tools/balance_report.py scores every form against its siblings.
 # A form whose path has no children offers an in-clade upgrade instead
 # (see Player.apply_evolution), because no real split is known there.
@@ -39,7 +39,6 @@ const TREE = {
         "weapon": "vesicle",
         "weapon_name": "Lysosome exocytosis",
         "tear_perks": {},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "cilia"
     },
@@ -62,7 +61,6 @@ const TREE = {
         "weapon": "lash",
         "weapon_name": "Notochord tail lash",
         "tear_perks": {},
-        "dash_perks": {"slipstream": true},
         "passive": "none",
         "accessory": "fin"
     },
@@ -85,7 +83,6 @@ const TREE = {
         "weapon": "spines",
         "weapon_name": "Calcite spines",
         "tear_perks": {},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "horns"
     },
@@ -108,7 +105,6 @@ const TREE = {
         "weapon": "rasp",
         "weapon_name": "Radula rasp",
         "tear_perks": {"homing": true},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "shell"
     },
@@ -131,7 +127,6 @@ const TREE = {
         "weapon": "claw",
         "weapon_name": "Spiny limb strike",
         "tear_perks": {"knockback": 250.0},
-        "dash_perks": {},
         "passive": "retaliatory_spines",
         "accessory": "carapace"
     },
@@ -154,7 +149,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Hinged jaws",
         "tear_perks": {"knockback": 550.0},
-        "dash_perks": {"slam_damage": 6.0},
         "passive": "none",
         "accessory": "fin"
     },
@@ -177,7 +171,6 @@ const TREE = {
         "weapon": "rasp",
         "weapon_name": "Oral disc rasp",
         "tear_perks": {"vampiric": true},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "fin"
     },
@@ -200,7 +193,6 @@ const TREE = {
         "weapon": "filter",
         "weapon_name": "Filter fan",
         "tear_perks": {"knockback": 250.0},
-        "dash_perks": {},
         "passive": "regen",
         "accessory": "tentacles"
     },
@@ -223,7 +215,6 @@ const TREE = {
         "weapon": "spines",
         "weapon_name": "Calcite spines",
         "tear_perks": {},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "horns"
     },
@@ -246,7 +237,6 @@ const TREE = {
         "weapon": "arms",
         "weapon_name": "Tentacle grab",
         "tear_perks": {"homing": true},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "tentacles"
     },
@@ -269,7 +259,6 @@ const TREE = {
         "weapon": "rasp",
         "weapon_name": "Radula rasp",
         "tear_perks": {"knockback": 350.0},
-        "dash_perks": {},
         "passive": "damage_reduction",
         "accessory": "shell"
     },
@@ -292,7 +281,6 @@ const TREE = {
         "weapon": "clamp",
         "weapon_name": "Shell snap",
         "tear_perks": {"knockback": 400.0},
-        "dash_perks": {"slam_damage": 10.0},
         "passive": "double_iframes",
         "accessory": "shell"
     },
@@ -315,7 +303,6 @@ const TREE = {
         "weapon": "pincer",
         "weapon_name": "Chelicerae",
         "tear_perks": {"caustic": true},
-        "dash_perks": {"poison_trail": true},
         "passive": "none",
         "accessory": "stinger"
     },
@@ -338,7 +325,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Mandibles",
         "tear_perks": {"knockback": 400.0},
-        "dash_perks": {"slam_damage": 6.0},
         "passive": "none",
         "accessory": "carapace"
     },
@@ -361,7 +347,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Toothed jaws",
         "tear_perks": {"knockback": 450.0},
-        "dash_perks": {"slipstream": true},
         "passive": "regen",
         "accessory": "fin"
     },
@@ -384,7 +369,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Rows of teeth",
         "tear_perks": {"piercing": true, "electric": true},
-        "dash_perks": {"slipstream": true},
         "passive": "none",
         "accessory": "fin"
     },
@@ -407,7 +391,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Snapping jaws",
         "tear_perks": {"piercing": true},
-        "dash_perks": {"slipstream": true},
         "passive": "none",
         "accessory": "fin"
     },
@@ -430,7 +413,6 @@ const TREE = {
         "weapon": "rasp",
         "weapon_name": "Sucker-mouth rasp",
         "tear_perks": {"vampiric": true, "knockback": 200.0},
-        "dash_perks": {"slipstream": true},
         "passive": "none",
         "accessory": "fin"
     },
@@ -453,7 +435,6 @@ const TREE = {
         "weapon": "slime",
         "weapon_name": "Slime volley",
         "tear_perks": {},
-        "dash_perks": {"smoke_cloud": true},
         "passive": "damage_reduction",
         "accessory": "fin"
     },
@@ -476,7 +457,6 @@ const TREE = {
         "weapon": "arms",
         "weapon_name": "Tube-foot grip",
         "tear_perks": {},
-        "dash_perks": {},
         "passive": "regen",
         "accessory": "tentacles"
     },
@@ -499,7 +479,6 @@ const TREE = {
         "weapon": "spines",
         "weapon_name": "Calcite spines",
         "tear_perks": {"knockback": 300.0},
-        "dash_perks": {},
         "passive": "retaliatory_spines",
         "accessory": "horns"
     },
@@ -522,7 +501,6 @@ const TREE = {
         "weapon": "arms",
         "weapon_name": "Ninety tentacles",
         "tear_perks": {"knockback": 350.0, "homing": true},
-        "dash_perks": {},
         "passive": "damage_reduction",
         "accessory": "shell"
     },
@@ -545,7 +523,6 @@ const TREE = {
         "weapon": "arms",
         "weapon_name": "Tentacle strike",
         "tear_perks": {"homing": true},
-        "dash_perks": {"smoke_cloud": true},
         "passive": "none",
         "accessory": "tentacles"
     },
@@ -568,7 +545,6 @@ const TREE = {
         "weapon": "harpoon",
         "weapon_name": "Venom harpoon",
         "tear_perks": {"piercing": true, "caustic": true},
-        "dash_perks": {},
         "passive": "damage_reduction",
         "accessory": "shell"
     },
@@ -591,7 +567,6 @@ const TREE = {
         "weapon": "sting",
         "weapon_name": "Stolen stinging cells",
         "tear_perks": {"stun": true, "caustic": true},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "horns"
     },
@@ -614,7 +589,6 @@ const TREE = {
         "weapon": "clamp",
         "weapon_name": "Shell clap",
         "tear_perks": {},
-        "dash_perks": {"slipstream": true},
         "passive": "damage_reduction",
         "accessory": "shell"
     },
@@ -637,7 +611,6 @@ const TREE = {
         "weapon": "clamp",
         "weapon_name": "Shell snap",
         "tear_perks": {"knockback": 400.0},
-        "dash_perks": {"slam_damage": 10.0},
         "passive": "double_iframes",
         "accessory": "shell"
     },
@@ -652,7 +625,7 @@ const TREE = {
         "light_color": Color(0.6, 0.55, 0.4),
         "scale": Vector2(1.35, 1.35),
         "speed": 350.0,
-        "damage": 6.2,
+        "damage": 7.3,
         "fire_delay": 0.29,
         "shot_speed": 680.0,
         "max_health_add": 6,
@@ -660,7 +633,6 @@ const TREE = {
         "weapon": "pincer",
         "weapon_name": "Pincer legs",
         "tear_perks": {"knockback": 400.0},
-        "dash_perks": {"slam_damage": 10.0},
         "passive": "double_iframes",
         "accessory": "carapace"
     },
@@ -683,7 +655,6 @@ const TREE = {
         "weapon": "pincer",
         "weapon_name": "Pedipalp pincers",
         "tear_perks": {"caustic": true},
-        "dash_perks": {"poison_trail": true},
         "passive": "none",
         "accessory": "stinger"
     },
@@ -706,7 +677,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Venom claws",
         "tear_perks": {"knockback": 500.0},
-        "dash_perks": {"slam_damage": 12.0},
         "passive": "double_iframes",
         "accessory": "carapace"
     },
@@ -729,7 +699,6 @@ const TREE = {
         "weapon": "pincer",
         "weapon_name": "Claws",
         "tear_perks": {"piercing": true},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "carapace"
     },
@@ -752,7 +721,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Mandibles",
         "tear_perks": {},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "carapace"
     },
@@ -775,7 +743,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Mammal teeth",
         "tear_perks": {"vampiric": true, "knockback": 550.0},
-        "dash_perks": {"slam_damage": 10.0},
         "passive": "none",
         "accessory": "fin"
     },
@@ -798,7 +765,6 @@ const TREE = {
         "weapon": "tongue",
         "weapon_name": "Projectile tongue",
         "tear_perks": {"piercing": true, "boomerang": true},
-        "dash_perks": {"slipstream": true},
         "passive": "regen",
         "accessory": "horns"
     },
@@ -821,7 +787,6 @@ const TREE = {
         "weapon": "spit",
         "weapon_name": "Venom spit",
         "tear_perks": {"shrapnel": true},
-        "dash_perks": {"slam_damage": 14.0},
         "passive": "none",
         "accessory": "horns"
     },
@@ -844,7 +809,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Rows of teeth",
         "tear_perks": {"piercing": true, "electric": true},
-        "dash_perks": {"slipstream": true},
         "passive": "none",
         "accessory": "fin"
     },
@@ -867,7 +831,6 @@ const TREE = {
         "weapon": "sting",
         "weapon_name": "Venom fin spine",
         "tear_perks": {"caustic": true, "electric": true},
-        "dash_perks": {"slipstream": true},
         "passive": "none",
         "accessory": "fin"
     },
@@ -890,7 +853,6 @@ const TREE = {
         "weapon": "lash",
         "weapon_name": "Scute tail lash",
         "tear_perks": {"knockback": 450.0},
-        "dash_perks": {"slam_damage": 10.0},
         "passive": "damage_reduction",
         "accessory": "fin"
     },
@@ -913,7 +875,6 @@ const TREE = {
         "weapon": "jet",
         "weapon_name": "Archerfish water jet",
         "tear_perks": {"piercing": true},
-        "dash_perks": {"slipstream": true},
         "passive": "none",
         "accessory": "fin"
     },
@@ -936,7 +897,6 @@ const TREE = {
         "weapon": "arms",
         "weapon_name": "Stomach-out grip",
         "tear_perks": {"caustic": true},
-        "dash_perks": {},
         "passive": "regen",
         "accessory": "tentacles"
     },
@@ -959,7 +919,6 @@ const TREE = {
         "weapon": "lash",
         "weapon_name": "Whip-arm lash",
         "tear_perks": {"stun": true},
-        "dash_perks": {"camouflage": true, "invulnerable_duration": 1.5},
         "passive": "none",
         "accessory": "tentacles"
     },
@@ -982,7 +941,6 @@ const TREE = {
         "weapon": "spines",
         "weapon_name": "Venom spines",
         "tear_perks": {"shrapnel": true, "knockback": 450.0},
-        "dash_perks": {},
         "passive": "damage_reduction",
         "accessory": "horns"
     },
@@ -1005,7 +963,6 @@ const TREE = {
         "weapon": "slime",
         "weapon_name": "Cuvierian tubules",
         "tear_perks": {"knockback": 400.0},
-        "dash_perks": {},
         "passive": "damage_reduction_plus_reflect",
         "accessory": "tentacles"
     },
@@ -1028,7 +985,6 @@ const TREE = {
         "weapon": "arms",
         "weapon_name": "Hooked tentacle strike",
         "tear_perks": {"homing": true},
-        "dash_perks": {"smoke_cloud": true},
         "passive": "none",
         "accessory": "tentacles"
     },
@@ -1051,7 +1007,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Venom beak",
         "tear_perks": {"stun": true},
-        "dash_perks": {"camouflage": true, "invulnerable_duration": 1.5},
         "passive": "none",
         "accessory": "tentacles"
     },
@@ -1074,7 +1029,6 @@ const TREE = {
         "weapon": "sting",
         "weapon_name": "Tail sting",
         "tear_perks": {"caustic": true},
-        "dash_perks": {"poison_trail": true},
         "passive": "none",
         "accessory": "stinger"
     },
@@ -1097,7 +1051,6 @@ const TREE = {
         "weapon": "silk",
         "weapon_name": "Thrown silk",
         "tear_perks": {"stun": true},
-        "dash_perks": {"web_snare": true},
         "passive": "none",
         "accessory": "stinger"
     },
@@ -1120,7 +1073,6 @@ const TREE = {
         "weapon": "bite",
         "weapon_name": "Venom claws",
         "tear_perks": {"knockback": 600.0},
-        "dash_perks": {"seismic": true, "slam_damage": 15.0},
         "passive": "double_iframes",
         "accessory": "carapace"
     },
@@ -1135,7 +1087,7 @@ const TREE = {
         "light_color": Color(0.7, 0.75, 0.85),
         "scale": Vector2(1.45, 1.45),
         "speed": 320.0,
-        "damage": 9.3,
+        "damage": 12.0,
         "fire_delay": 0.22,
         "shot_speed": 740.0,
         "max_health_add": 10,
@@ -1143,7 +1095,6 @@ const TREE = {
         "weapon": "spray",
         "weapon_name": "Defensive spray",
         "tear_perks": {"knockback": 500.0},
-        "dash_perks": {"rolling_boulder": true, "slam_damage": 25.0},
         "passive": "double_iframes",
         "accessory": "carapace"
     },
@@ -1166,7 +1117,6 @@ const TREE = {
         "weapon": "smash",
         "weapon_name": "Club smash",
         "tear_perks": {"explosive": true, "stun": true, "knockback": 800.0},
-        "dash_perks": {"cavitation_burst": true},
         "passive": "none",
         "accessory": "clubs"
     },
@@ -1189,7 +1139,6 @@ const TREE = {
         "weapon": "pincer",
         "weapon_name": "Crusher claws",
         "tear_perks": {"piercing": true, "stun": true},
-        "dash_perks": {"slam_damage": 6.0},
         "passive": "none",
         "accessory": "carapace"
     },
@@ -1212,7 +1161,6 @@ const TREE = {
         "weapon": "claw",
         "weapon_name": "Spiny leg basket",
         "tear_perks": {"piercing": true},
-        "dash_perks": {},
         "passive": "flight",
         "accessory": "wings"
     },
@@ -1235,7 +1183,6 @@ const TREE = {
         "weapon": "spray",
         "weapon_name": "Boiling spray",
         "tear_perks": {"explosive": true},
-        "dash_perks": {"slam_damage": 8.0},
         "passive": "none",
         "accessory": "carapace"
     },
@@ -1250,7 +1197,7 @@ const TREE = {
         "light_color": Color(1.15, 0.60, 0.15),
         "scale": Vector2(1.35, 1.35),
         "speed": 230.0,
-        "damage": 16.5,
+        "damage": 14.0,
         "fire_delay": 0.24,
         "shot_speed": 680.0,
         "max_health_add": 4,
@@ -1258,7 +1205,6 @@ const TREE = {
         "weapon": "filter",
         "weapon_name": "Filter fan",
         "tear_perks": {"knockback": 250.0},
-        "dash_perks": {},
         "passive": "regen",
         "accessory": "tentacles"
     },
@@ -1273,7 +1219,7 @@ const TREE = {
         "light_color": Color(0.85, 0.60, 0.45),
         "scale": Vector2(1.35, 1.35),
         "speed": 360.0,
-        "damage": 6.6,
+        "damage": 7.2,
         "fire_delay": 0.24,
         "shot_speed": 680.0,
         "max_health_add": 6,
@@ -1281,7 +1227,6 @@ const TREE = {
         "weapon": "filter",
         "weapon_name": "Swimming fan",
         "tear_perks": {"knockback": 250.0},
-        "dash_perks": {"slipstream": true},
         "passive": "regen",
         "accessory": "tentacles"
     },
@@ -1296,7 +1241,7 @@ const TREE = {
         "light_color": Color(1.30, 0.60, 0.00),
         "scale": Vector2(1.35, 1.35),
         "speed": 220.0,
-        "damage": 24.0,
+        "damage": 21.5,
         "fire_delay": 0.24,
         "shot_speed": 680.0,
         "max_health_add": 6,
@@ -1304,7 +1249,6 @@ const TREE = {
         "weapon": "filter",
         "weapon_name": "Bowl fan",
         "tear_perks": {"knockback": 250.0},
-        "dash_perks": {},
         "passive": "regen",
         "accessory": "tentacles"
     },
@@ -1319,7 +1263,7 @@ const TREE = {
         "light_color": Color(1.00, 0.60, 0.30),
         "scale": Vector2(1.35, 1.35),
         "speed": 220.0,
-        "damage": 22.0,
+        "damage": 19.5,
         "fire_delay": 0.24,
         "shot_speed": 680.0,
         "max_health_add": 6,
@@ -1327,7 +1271,6 @@ const TREE = {
         "weapon": "filter",
         "weapon_name": "Many-armed fan",
         "tear_perks": {"knockback": 250.0},
-        "dash_perks": {},
         "passive": "regen",
         "accessory": "tentacles"
     },
@@ -1350,7 +1293,6 @@ const TREE = {
         "weapon": "filter",
         "weapon_name": "Swimming fan",
         "tear_perks": {"knockback": 250.0},
-        "dash_perks": {"slipstream": true},
         "passive": "regen",
         "accessory": "tentacles"
     },
@@ -1373,7 +1315,6 @@ const TREE = {
         "weapon": "filter",
         "weapon_name": "Swimming fan",
         "tear_perks": {"knockback": 250.0},
-        "dash_perks": {"slipstream": true},
         "passive": "regen",
         "accessory": "tentacles"
     },
@@ -1396,7 +1337,6 @@ const TREE = {
         "weapon": "rasp",
         "weapon_name": "Sucker-mouth rasp",
         "tear_perks": {"vampiric": true, "knockback": 200.0},
-        "dash_perks": {"slipstream": true},
         "passive": "none",
         "accessory": "fin"
     },
@@ -1419,7 +1359,6 @@ const TREE = {
         "weapon": "rasp",
         "weapon_name": "Sucker-mouth rasp",
         "tear_perks": {"vampiric": true, "knockback": 200.0},
-        "dash_perks": {"slipstream": true},
         "passive": "none",
         "accessory": "fin"
     },
@@ -1442,7 +1381,6 @@ const TREE = {
         "weapon": "slime",
         "weapon_name": "Slime volley",
         "tear_perks": {},
-        "dash_perks": {"smoke_cloud": true},
         "passive": "damage_reduction",
         "accessory": "fin"
     },
@@ -1465,7 +1403,6 @@ const TREE = {
         "weapon": "slime",
         "weapon_name": "Slime volley",
         "tear_perks": {},
-        "dash_perks": {"smoke_cloud": true},
         "passive": "damage_reduction",
         "accessory": "fin"
     },
@@ -1488,7 +1425,6 @@ const TREE = {
         "weapon": "arms",
         "weapon_name": "Ninety tentacles",
         "tear_perks": {"knockback": 350.0, "homing": true},
-        "dash_perks": {},
         "passive": "damage_reduction",
         "accessory": "shell"
     },
@@ -1511,7 +1447,6 @@ const TREE = {
         "weapon": "arms",
         "weapon_name": "Ninety tentacles",
         "tear_perks": {"knockback": 350.0, "homing": true},
-        "dash_perks": {},
         "passive": "damage_reduction",
         "accessory": "shell"
     },
@@ -1534,7 +1469,6 @@ const TREE = {
         "weapon": "harpoon",
         "weapon_name": "Venom harpoon",
         "tear_perks": {"piercing": true, "caustic": true},
-        "dash_perks": {},
         "passive": "damage_reduction",
         "accessory": "shell"
     },
@@ -1557,7 +1491,6 @@ const TREE = {
         "weapon": "rasp",
         "weapon_name": "Shell-drilling radula",
         "tear_perks": {"piercing": true},
-        "dash_perks": {},
         "passive": "damage_reduction",
         "accessory": "shell"
     },
@@ -1580,7 +1513,6 @@ const TREE = {
         "weapon": "sting",
         "weapon_name": "Stolen stinging cells",
         "tear_perks": {"stun": true, "caustic": true},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "horns"
     },
@@ -1603,7 +1535,6 @@ const TREE = {
         "weapon": "rasp",
         "weapon_name": "Radula rasp",
         "tear_perks": {"vampiric": true},
-        "dash_perks": {},
         "passive": "none",
         "accessory": "horns"
     },
@@ -1626,7 +1557,6 @@ const TREE = {
         "weapon": "clamp",
         "weapon_name": "Shell clap",
         "tear_perks": {},
-        "dash_perks": {"slipstream": true},
         "passive": "damage_reduction",
         "accessory": "shell"
     },
@@ -1649,7 +1579,6 @@ const TREE = {
         "weapon": "clamp",
         "weapon_name": "Shell clap",
         "tear_perks": {},
-        "dash_perks": {"slipstream": true},
         "passive": "double_iframes",
         "accessory": "shell"
     },
@@ -1672,7 +1601,6 @@ const TREE = {
         "weapon": "clamp",
         "weapon_name": "Shell snap",
         "tear_perks": {"knockback": 400.0},
-        "dash_perks": {"slam_damage": 10.0},
         "passive": "regen",
         "accessory": "shell"
     },
@@ -1695,7 +1623,6 @@ const TREE = {
         "weapon": "rasp",
         "weapon_name": "Shell drill",
         "tear_perks": {"knockback": 400.0},
-        "dash_perks": {"slam_damage": 10.0},
         "passive": "double_iframes",
         "accessory": "shell"
     },
@@ -1710,7 +1637,7 @@ const TREE = {
         "light_color": Color(0.75, 0.55, 0.25),
         "scale": Vector2(1.35, 1.35),
         "speed": 350.0,
-        "damage": 9.6,
+        "damage": 10.8,
         "fire_delay": 0.29,
         "shot_speed": 680.0,
         "max_health_add": 6,
@@ -1718,7 +1645,6 @@ const TREE = {
         "weapon": "pincer",
         "weapon_name": "Pincer legs",
         "tear_perks": {"knockback": 400.0},
-        "dash_perks": {"slam_damage": 10.0},
         "passive": "double_iframes",
         "accessory": "carapace"
     },
@@ -1741,7 +1667,6 @@ const TREE = {
         "weapon": "pincer",
         "weapon_name": "Pincer legs",
         "tear_perks": {"knockback": 400.0},
-        "dash_perks": {"slam_damage": 10.0},
         "passive": "double_iframes",
         "accessory": "carapace"
     }
@@ -2121,57 +2046,11 @@ const WEAPONS = {
     "smash": {"melee": true, "label": "smash with a cavitation echo", "reach": 130.0, "arc": 0.8, "damage": 3.0, "cooldown": 2.0, "knockback": 500.0, "stun": 0.8, "cavitation": true, "special": "Cavitation: the strike hits twice"},
 }
 
-# Escape moves for forms that cannot really dart away (a clam has no fins).
-# They replace the dash on the same button: [style, name, why]. Every other
-# form dashes. Styles (Player.gd perform_escape):
-#   withdraw: stay put, untouchable for a second, shove nearby enemies off
-#   bristle:  stay put briefly, stab everything around with raised spines
-#   tubules:  throw out sticky threads that glue nearby enemies in place
-#   ink:      leave a cloud that hurts and hides you, and keep crawling
-const ESCAPES = {
-    "early_mollusc": ["withdraw", "Pull into the shell", "the shell is a mollusc's first defence"],
-    "early_echinoderm": ["bristle", "Raise the spines", "calcite spines stand up when touched"],
-    "sea_lily": ["withdraw", "Curl the arms", "sea lilies roll their feathery arms into a tight ball"],
-    "free_moving_echinoderm": ["withdraw", "Clamp to the rock", "hundreds of suction tube feet hold on tight"],
-    "sea_snail": ["withdraw", "Pull into the shell", "a snail seals itself behind its operculum, a trapdoor on the foot"],
-    "bivalve": ["withdraw", "Clamp shut", "strong muscles slam the two shells together"],
-    "sea_star_line": ["withdraw", "Clamp to the rock", "tube feet grip so hard a wave cannot lift it"],
-    "spiny_echinozoan": ["bristle", "Raise the spines", "spines on ball joints swing toward a threat"],
-    "predatory_sea_snail": ["withdraw", "Seal the shell", "the operculum closes the shell like a door"],
-    "sea_slug_line": ["ink", "Ink cloud", "sea hares squirt purple ink that confuses predators"],
-    "burrowing_clam": ["withdraw", "Dig in", "a muscular foot pulls the clam down into the sand"],
-    "sea_star": ["withdraw", "Clamp to the rock", "tube feet grip so hard a wave cannot lift it"],
-    "sea_urchin": ["bristle", "Raise the spines", "spines on ball joints swing toward a threat"],
-    "sea_cucumber": ["tubules", "Sticky tubules", "some sea cucumbers shoot out sticky threads that tangle attackers"],
-    "isocrinid_sea_lily": ["crawl", "Let go and crawl", "stalked sea lilies break off the stalk and crawl away on their arms when a sea urchin comes to graze"],
-    "endoxocrinus": ["crawl", "Let go and crawl", "like all stalked sea lilies, it can drop off the stalk and crawl away on its arms"],
-    "metacrinus": ["crawl", "Let go and crawl", "like all stalked sea lilies, it can drop off the stalk and crawl away on its arms"],
-    "reef_feather_star": ["withdraw", "Curl the arms", "the arms roll into a tight ball"],
-    "cone_snail": ["withdraw", "Seal the shell", "the operculum closes the shell like a door"],
-    "moon_snail": ["withdraw", "Seal the shell", "pulls its big foot in and shuts the operculum"],
-    "nudibranch": ["bristle", "Flare the cerata", "stolen stinging cells in the cerata fire at attackers"],
-    "land_snail": ["withdraw", "Pull into the shell", "seals the shell with dried slime in dry weather"],
-    "oyster": ["withdraw", "Clamp shut", "a single strong muscle holds the shell shut"],
-    "giant_clam": ["withdraw", "Clamp shut", "the huge valves slowly close"],
-    "shipworm": ["withdraw", "Plug the burrow", "two pallets seal the tunnel entrance"],
-}
-
-# Button label and timing for each escape style. invulnerable and rooted in
-# seconds; cooldown replaces the dash recharge.
-const ESCAPE_STYLES = {
-    "withdraw": {"label": "HIDE", "invulnerable": 1.0, "rooted": 1.0, "cooldown": 2.0, "radius": 120.0, "knockback": 450.0},
-    "bristle": {"label": "SPINE", "invulnerable": 0.6, "rooted": 0.6, "cooldown": 1.6, "radius": 140.0, "knockback": 350.0, "damage": 2.0},
-    "tubules": {"label": "STICK", "invulnerable": 0.5, "rooted": 0.5, "cooldown": 2.4, "radius": 180.0, "stun": 2.0, "damage": 0.5},
-    "ink": {"label": "INK", "invulnerable": 0.8, "rooted": 0.0, "cooldown": 2.0},
-    # A short scramble on the arms, dragging the stalk: slower than a dart
-    "crawl": {"label": "CRAWL", "invulnerable": 0.45, "rooted": 0.0, "cooldown": 1.6, "speed": 560.0, "time": 0.32},
-}
-
 # What each crinoid adds to the filter fan, so the line changes every era:
 # id -> [twist, name, what it does]. Descendants keep their parent's twist
 # unless they have their own.
 const FAN_TWISTS = {
-    "isocrinid_sea_lily": ["crawl", "Arm crawl", "the dash button lets go of the sea floor and crawls a short way on the arms, as living stalked sea lilies do to escape grazing urchins"],
+    "isocrinid_sea_lily": ["crawl", "Arm crawl", "it can let go of the sea floor and crawl on its arms, as living stalked sea lilies do to escape grazing urchins, so it moves 15% faster"],
     "endoxocrinus": ["bowl", "Bowl fan", "the arms bend back into a bowl facing the current, the way Endoxocrinus feeds in the deep Caribbean. Every 5 shots caught in the fan are digested into half a heart"],
     "metacrinus": ["shed", "Shed an arm", "crinoids drop an arm to a predator and grow it back. Every 8 seconds a new arm is ready to lose instead of taking a hit, and the many arms make the fan wider"],
     "feather_star": ["swim", "Swimming fan", "free of the stalk, the arms beat to swim and stay spread while you move"],
@@ -2219,14 +2098,6 @@ const STEALTH = {
 # How close animals must come to notice this form (1.0 = normal)
 static func get_stealth(data: Dictionary) -> float:
     return STEALTH.get(data.get("id", ""), [1.0])[0]
-
-# Escape for a form: style ("dart" for a normal dash), name and why
-static func get_escape(data: Dictionary) -> Array:
-    return ESCAPES.get(data.get("id", ""), ["dart", "Dash", "darts away"])
-
-static func escape_label(data: Dictionary) -> String:
-    var style = get_escape(data)[0]
-    return ESCAPE_STYLES[style].label if ESCAPE_STYLES.has(style) else "DASH"
 
 static func weapon_stats(weapon: String) -> Dictionary:
     return WEAPONS.get(weapon, WEAPONS["vesicle"])
@@ -2291,23 +2162,9 @@ static func describe_perks(data: Dictionary) -> String:
     if not tears.is_empty():
         var tear_line = ", ".join(tears)
         lines.append(tear_line.left(1).to_upper() + tear_line.substr(1))
-    var dash_text = {
-        "slipstream": "Dash leaves a slipstream", "poison_trail": "Dash leaves a venom trail",
-        "smoke_cloud": "Dash releases a cloud", "web_snare": "Dash lays a silk snare",
-        "camouflage": "Dash turns you nearly invisible", "seismic": "Dash ends in a seismic stomp",
-        "cavitation_burst": "Dash fires a cavitation burst", "rolling_boulder": "Dash rolls you into an armored ball",
-    }
-    for key in data.dash_perks:
-        if dash_text.has(key):
-            lines.append(dash_text[key])
     if STEALTH.has(data.get("id", "")):
         var st = STEALTH[data.id]
         lines.append("Hard to spot (%s): animals notice you %d%% closer" % [st[1].to_lower(), int(round((1.0 - st[0]) * 100.0))])
-    var escape = get_escape(data)
-    if escape[0] != "dart":
-        lines.append("No dash: %s instead" % escape[1].to_lower())
-    if data.dash_perks.has("slam_damage"):
-        lines.append("%s hits for %d damage" % ["Dash" if escape[0] == "dart" else escape[1], int(data.dash_perks.slam_damage)])
     var passive_text = {
         "regen": "Regrows health over time", "flight": "Flies over obstacles",
         "retaliatory_spines": "Fires spines when hit", "double_iframes": "Longer invulnerability after hits",

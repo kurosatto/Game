@@ -22,7 +22,7 @@ const SOUND_VOLUMES: Dictionary = {
     "boss_roar":    -3.0,   # Boss rumble — cinematic
     "level_up":     -3.0,   # Level up fanfare — rewarding
     "dash":         -7.0,   # Water whoosh on dash
-    "zap":          -6.0,   # Bio-electric discharge
+    "zap":          -6.0,   # Electric crackle (no longer played: the ZAP button is gone)
     "evolve":       -4.0,   # Evolution card chosen
     "boss_intro":   -2.0,   # Boss room entered
     "room_clear":   -6.0,   # Last enemy in a room died
