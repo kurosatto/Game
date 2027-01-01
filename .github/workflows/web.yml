@@ -58,6 +58,9 @@ jobs:
           test -s build/web/index.manifest.json && test -s build/web/index.service.worker.js
           cat build/web/index.manifest.json
           touch build/web/.nojekyll
+          # Privacy policy for the Google Play listing:
+          # https://kurosatto.github.io/Game/privacy.html
+          cp docs/privacy.html build/web/privacy.html
 
       - uses: actions/upload-pages-artifact@v3
         with:

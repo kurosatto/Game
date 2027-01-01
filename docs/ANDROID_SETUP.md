@@ -57,15 +57,10 @@ Wireless debugging (Android 11+) also works: in Developer options, open
    top right of the editor to build and launch it on the phone.
    To get an APK file instead, use **Export Project**.
 
-For a Play Store release, create a release keystore:
-
-```powershell
-keytool -genkeypair -v -keystore release.keystore -alias release -keyalg RSA -keysize 2048 -validity 10000
-```
-
-Then set it under **Keystore → Release** in the export preset, and export an
-AAB (enable **Gradle Build → Use Gradle Build** and set **Export Format** to AAB).
-**Never commit the keystore or its password.**
+For Google Play, see [google-play/LAUNCH_STEPS.md](google-play/LAUNCH_STEPS.md):
+`tools\android\make_upload_key.bat` makes the upload key, and GitHub builds the
+AAB once the key is saved as repository secrets. **Never commit the keystore or
+its password.**
 
 ## 5. Notes for this project on mobile
 

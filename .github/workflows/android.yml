@@ -11,18 +11,30 @@
 #    which is private to this repo. GitHub drops a cache after 7 days without a
 #    build, which would mean one reinstall; setting the secret avoids that.
 # The version code is the workflow run number, so each build is an update.
+#
+# Google Play: when the secrets are set (make them with
+# tools/android/make_upload_key.bat), each build also makes EvoRoguelike.aab,
+# the Play Store file, signed with that upload key. Download it from the run's
+# Artifacts and upload it in Play Console. Without the secrets no AAB is made
+# for Play, so the throwaway cached key never becomes the Play upload key.
+# Pull requests build both files as a check but publish nothing.
 name: Android build
 
 on:
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - 'export_presets.cfg'
+      - 'project.godot'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-build
+  group: android-build-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -44,7 +56,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/godot
-          key: godot-${{ env.GODOT_VERSION }}-android
+          key: godot-${{ env.GODOT_VERSION }}-android-v2
 
       - name: Download Godot and the Android export templates
         if: steps.godot-cache.outputs.cache-hit != 'true'
@@ -54,7 +66,7 @@ jobs:
           curl -sSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
           unzip -q godot.zip && mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot && rm godot.zip
           curl -sSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          unzip -qj templates.tpz templates/android_release.apk templates/android_debug.apk templates/version.txt -d templates
+          unzip -qj templates.tpz templates/android_release.apk templates/android_debug.apk templates/android_source.zip templates/version.txt -d templates
           rm templates.tpz
 
       - name: Restore the signing key
@@ -78,6 +90,7 @@ jobs:
             echo "KS_USER=$KEYSTORE_ALIAS" >> "$GITHUB_ENV"
             echo "::add-mask::$KEYSTORE_PASS"
             echo "KS_PASS=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+            echo "PLAY_KEY=1" >> "$GITHUB_ENV"
           else
             if [ ! -s ~/android-signing/evo.keystore ]; then
               echo "No cached key yet, making one"
@@ -115,12 +128,47 @@ jobs:
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
           "$apksigner" verify --print-certs build/android/EvoRoguelike.apk
 
+      - name: Export the Google Play bundle (AAB)
+        if: env.PLAY_KEY == '1' || github.event_name == 'pull_request'
+        run: |
+          # The AAB needs Godot's Gradle build: install the build template into
+          # the project and switch the preset to Gradle + AAB for this export.
+          ~/godot/godot --headless --path . --install-android-build-template
+          test -d android/build
+          sed -i 's/^gradle_build\/use_gradle_build=.*/gradle_build\/use_gradle_build=true/; s/^gradle_build\/export_format=.*/gradle_build\/export_format=1/' export_presets.cfg
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$KS_PATH" \
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KS_USER" \
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KS_PASS" \
+            ~/godot/godot --headless --path . --export-release Android build/android/EvoRoguelike.aab
+          test -s build/android/EvoRoguelike.aab
+          ls -la build/android
+          # Show what Play will read: package, version and SDK levels
+          unzip -p build/android/EvoRoguelike.aab base/manifest/AndroidManifest.xml | strings | grep -iE 'sdk|version|mesta' | head -20 || true
+          jarsigner -verify build/android/EvoRoguelike.aab | tail -2
+
       - uses: actions/upload-artifact@v4
         with:
           name: EvoRoguelike-android
           path: build/android/EvoRoguelike.apk
 
+      - name: Keep the AAB for Google Play
+        if: env.PLAY_KEY == '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: EvoRoguelike-google-play-aab
+          path: build/android/EvoRoguelike.aab
+          retention-days: 90
+
+      - name: Keep the test AAB
+        if: env.PLAY_KEY != '1' && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: EvoRoguelike-aab-TEST-ONLY-not-for-play
+          path: build/android/EvoRoguelike.aab
+          retention-days: 3
+
       - name: Publish to the android-latest release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
