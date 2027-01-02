@@ -10,7 +10,7 @@ trilobites molt, griffinflies hold territory, hunters stalk real prey, and
 everything leaves its own trace fossil. The art is a naturalist's pen and
 sepia ink sketchbook, with ten more styles to pick from.
 
-**Version 1.0.0**
+**Version 1.0.1**
 
 ## Play
 

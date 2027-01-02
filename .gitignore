@@ -2,3 +2,9 @@
 .godot/
 *.translation
 build/
+
+# Signing keys: never commit
+*.keystore
+*.jks
+# Godot Android Gradle build template (CI installs it for the Play AAB)
+/android/

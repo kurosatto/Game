@@ -1,6 +1,6 @@
 # Credits
 
-**Evo Roguelike: Primordial Genesis** v1.0.0, a game by kurosatto.
+**Evo Roguelike: Primordial Genesis** v1.0.1, a game by kurosatto.
 The same credits are shown in-game under **Main menu → MORE → CREDITS**.
 
 ## Music
