@@ -42,7 +42,7 @@ func _initialize():
 		main.load_room(pos)
 		for i in 4: await process_frame
 		var room = main.current_room_node
-		var tall = get_nodes_in_group("obstacles").filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion() and String(o.get("slot_name")).begins_with("tall"))
+		var tall = get_nodes_in_group("obstacles").filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion() and str(o.get("slot_name")).begins_with("tall"))
 		check(tall.is_empty(), "room %s has no frond scenery (%d)" % [pos, tall.size()])
 		var n = fronds().size()
 		total += n

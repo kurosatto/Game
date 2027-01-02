@@ -37,7 +37,13 @@ Open the project in Godot 4.7.1 and export with the presets in
 `export_presets.cfg` (Android, Web, Windows Desktop). The GitHub workflows in
 `.github/workflows/` do the same on every push to `main`. Headless tests live
 in `tools/` and run with
-`godot --headless --path . -s res://tools/<name>.gd`.
+`godot --headless --path . -s res://tools/<name>.gd` (the quick set:
+`tools/run_quick_tests.sh`).
+
+Picking the project up? Start with [CLAUDE.md](CLAUDE.md), then
+[docs/DESIGN.md](docs/DESIGN.md) (design rules and decisions) and
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (code map, gotchas, builds,
+releases).
 
 ## Credits
 
