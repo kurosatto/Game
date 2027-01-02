@@ -120,7 +120,7 @@ All builds run in GitHub Actions on every push to `main`:
 | Workflow | Output |
 |---|---|
 | `web.yml` | GitHub Pages: https://kurosatto.github.io/Game/ (installable web app) |
-| `android.yml` | `EvoRoguelike.apk` on the `android-latest` release |
+| `android.yml` | `EvoRoguelike.apk` on the `android-latest` release; with the signing secrets set, also `EvoRoguelike.aab` for Google Play as the run artifact `EvoRoguelike-google-play-aab` (Gradle build, 90 days) |
 | `windows.yml` | `EvoRoguelike.exe` on the `windows-latest` release |
 | `release.yml` | Copies those onto the versioned release `v<config/version>` |
 | `tests.yml` | Quick tests |
@@ -131,6 +131,14 @@ push to `main`.
 
 Android package name: `com.mesta.evoroguelike`. The version code is the
 workflow run number, so each build installs as an update.
+
+**Google Play:** store texts, form answers, pictures and launch steps are in
+`docs/google-play/` (start with `LAUNCH_STEPS.md`). The upload key is made by
+`tools/android/make_upload_key.bat`; the AAB is only built when its secrets
+are set, so the cached fallback key never becomes the Play key. Privacy
+policy: `docs/privacy.html`, served at
+https://kurosatto.github.io/Game/privacy.html by `web.yml`. Store pictures:
+`tools/storeshots.gd`, `tools/_clean_*shots.gd`, `tools/make_play_graphics.py`.
 
 ## What lives outside the repo
 

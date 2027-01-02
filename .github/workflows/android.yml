@@ -130,11 +130,18 @@ jobs:
 
       - name: Export the Google Play bundle (AAB)
         if: env.PLAY_KEY == '1' || github.event_name == 'pull_request'
+        timeout-minutes: 30
         run: |
           # The AAB needs Godot's Gradle build: install the build template into
           # the project and switch the preset to Gradle + AAB for this export.
-          ~/godot/godot --headless --path . --install-android-build-template
-          test -d android/build
+          # (Done by hand like the editor does: --install-android-build-template
+          # opens the editor headless and never quits.)
+          mkdir -p android/build
+          unzip -q ~/godot/templates/android_source.zip -d android/build
+          touch android/build/.gdignore
+          printf '%s' "$(cat ~/godot/templates/version.txt)" > android/.build_version
+          cat android/.build_version; echo
+          test -f android/build/build.gradle
           sed -i 's/^gradle_build\/use_gradle_build=.*/gradle_build\/use_gradle_build=true/; s/^gradle_build\/export_format=.*/gradle_build\/export_format=1/' export_presets.cfg
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$KS_PATH" \
           GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KS_USER" \
