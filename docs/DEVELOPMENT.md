@@ -145,6 +145,8 @@ These can't be recovered from GitHub, so keep them backed up privately:
   Google Play, losing the upload key means asking Google support to reset it.
 - **Accounts:** the GitHub repo settings (Pages source = GitHub Actions),
   the Google Play Console account.
-- **Local work:** anything not pushed from the owner's own checkout.
+- **Local work:** anything not pushed from the owner's own checkout. The
+  branch `backup/local-2026-11-26` keeps one unmerged local edit (a redrawn
+  `assets/enemy_gusha.png`).
 - Design mock-ups, screenshots and music previews made during development are
   not in the repo. The decisions made from them are in DESIGN.md.
